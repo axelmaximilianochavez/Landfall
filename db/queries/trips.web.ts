@@ -11,6 +11,7 @@ export type NewTripInput = {
   baseCurrency?: string;
   destinations?: NewDestination[];
   companions?: string[];
+  selfName?: string;
 };
 
 /** No database on web (see db/client.web.ts), so there are never any trips. */

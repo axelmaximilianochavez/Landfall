@@ -43,6 +43,8 @@ export type NewTripInput = {
   destinations?: NewDestination[];
   /** Names of the people coming along, besides you. */
   companions?: string[];
+  /** Your name from the Account tab. Falls back to "Me". */
+  selfName?: string;
 };
 
 /**
@@ -50,8 +52,8 @@ export type NewTripInput = {
  *
  * The person row is not optional: db/schema/people.ts requires exactly one
  * `isSelf` person per trip, and expenses reference people, so a trip without
- * one cannot record a single expense. "Me" is a placeholder until there are
- * real accounts.
+ * one cannot record a single expense. It takes your name from the Account tab,
+ * or "Me" until you have set one.
  *
  * Synchronous because drizzle's expo-sqlite driver is a sync driver.
  */
@@ -62,6 +64,7 @@ export function createTrip({
   baseCurrency,
   destinations = [],
   companions = [],
+  selfName,
 }: NewTripInput): string {
   const tripId = newId();
 
@@ -71,7 +74,7 @@ export function createTrip({
       .run();
 
     tx.insert(people)
-      .values({ id: newId(), tripId, displayName: 'Me', isSelf: true })
+      .values({ id: newId(), tripId, displayName: selfName?.trim() || 'Me', isSelf: true })
       .run();
 
     for (const name of companions) {

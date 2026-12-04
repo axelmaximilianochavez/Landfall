@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LandfallLogo } from '@/components/landfall-logo';
@@ -30,7 +30,7 @@ export function JoinTripForm({
     <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <ScrollView contentContainerClassName="gap-6 px-6 pb-6 pt-8" keyboardShouldPersistTaps="handled">
           <View className="items-center gap-3">

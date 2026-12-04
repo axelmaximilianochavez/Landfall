@@ -22,6 +22,13 @@
       "when": 1788629511933,
       "tag": "0002_short_black_panther",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1791787275801,
+      "tag": "0003_chilly_nico_minoru",
+      "breakpoints": true
     }
   ]
 }

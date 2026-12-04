@@ -35,6 +35,15 @@ export type NewItemInput = {
   notes?: string | null;
   details?: ItemDetails | null;
   personIds?: string[];
+  place?: PlaceInput | null;
+};
+
+export type PlaceInput = {
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+  googlePlaceId: string;
 };
 
 const unavailable = () => {
@@ -54,6 +63,17 @@ export function createItem(_input: NewItemInput): string {
 
 export function updateItem(_input: UpdateItemInput): void {
   unavailable();
+}
+
+export type NewSegmentInput = {
+  tripId: string;
+  name: string;
+  startDate?: string | null;
+  endDate?: string | null;
+};
+
+export function addSegment(_input: NewSegmentInput): string {
+  return unavailable();
 }
 
 export function addPerson(_tripId: string, _displayName: string, _email?: string | null): string {

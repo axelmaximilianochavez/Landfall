@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { initialOf, personColor } from '@/components/ui/avatar-stack';
 import { isDatabaseAvailable } from '@/db';
 import { createTrip, type NewDestination } from '@/db/queries/trips';
+import { useProfile } from '@/lib/profile';
 
 export default function NewTrip() {
   const [title, setTitle] = useState('');
@@ -18,6 +19,7 @@ export default function NewTrip() {
   const [destinations, setDestinations] = useState<NewDestination[]>([]);
   const [companions, setCompanions] = useState<string[]>([]);
   const [companionDraft, setCompanionDraft] = useState('');
+  const { profile } = useProfile();
 
   const canSave = isDatabaseAvailable && title.trim().length > 0;
 
@@ -39,6 +41,7 @@ export default function NewTrip() {
       endDate,
       destinations: destinations.filter((d) => d.name.trim().length > 0),
       companions,
+      selfName: profile?.name,
     });
     // Straight into the trip you just made, and replace so Back returns to the list.
     router.replace(`/trip/${tripId}`);
@@ -48,7 +51,7 @@ export default function NewTrip() {
     <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <ScrollView contentContainerClassName="gap-[22px] px-5 pb-5 pt-6" keyboardShouldPersistTaps="handled">
           <View className="gap-[5px]">

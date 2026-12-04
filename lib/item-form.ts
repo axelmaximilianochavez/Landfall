@@ -89,6 +89,8 @@ export type ItemFormState = {
   phone: string;
   /** Opening hours, places only. */
   openingHours: string;
+  /** Website or any link for the place, places only. */
+  url: string;
   /** Everything the flight lookup filled in, carried through unedited. */
   lookup: FlightLookupFields | null;
   address: string;
@@ -156,6 +158,7 @@ export function formStateFromItem(item?: TimelineItem): ItemFormState {
       room: '',
       phone: '',
       openingHours: '',
+      url: '',
       lookup: null,
       address: '',
       note: '',
@@ -195,6 +198,7 @@ export function formStateFromItem(item?: TimelineItem): ItemFormState {
     room: details?.kind === 'lodging' ? (details.room ?? '') : '',
     phone: details?.kind === 'lodging' ? (details.phone ?? '') : '',
     openingHours: details?.kind === 'activity' ? (details.openingHours ?? '') : '',
+    url: details?.kind === 'activity' ? (details.url ?? '') : '',
     lookup:
       details?.kind === 'flight' && details.lookedUpAt
         ? {
@@ -228,6 +232,21 @@ export function formStateFromItem(item?: TimelineItem): ItemFormState {
     segmentId: item.segmentId,
     personIds: item.people.map((p) => p.personId),
   };
+}
+
+/**
+ * Makes a typed link openable. People paste "tabelog.com/…" without the
+ * scheme, which Linking cannot open, so a bare address gets https://.
+ * Anything that already names a scheme (https://, tel:, geo:) is left alone.
+ */
+export function normalizeUrl(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  // A bare scheme check would read "example.com:8080" as scheme "example.com",
+  // so only "scheme://" or a known slashless scheme counts.
+  const hasScheme =
+    /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) || /^(tel|mailto|sms|geo|maps):/i.test(trimmed);
+  return hasScheme ? trimmed : `https://${trimmed}`;
 }
 
 export type ItemPayload = {
@@ -318,6 +337,7 @@ export function itemPayloadFromState(state: ItemFormState): ItemPayload {
               kind: 'activity',
               address: blank(state.address),
               openingHours: blank(state.openingHours),
+              url: normalizeUrl(state.url),
             };
 
   return {

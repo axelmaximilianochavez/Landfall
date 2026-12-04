@@ -42,7 +42,37 @@
       "@react-native-community/datetimepicker",
       "expo-font",
       "expo-web-browser",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Landfall uses the camera to take photos of the places on your trip.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Landfall saves your trip photos to a Landfall album and shows them on the place.",
+          "savePhotosPermission": "Landfall saves your trip photos to a Landfall album.",
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Landfall records where each photo was taken."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#FF6A3D"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

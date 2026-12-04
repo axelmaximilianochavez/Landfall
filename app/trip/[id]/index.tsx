@@ -12,6 +12,7 @@ import { MoneySummary } from '@/components/money-summary';
 import { PersonRow } from '@/components/person-row';
 import { PersonSheet } from '@/components/person-sheet';
 import { TimelineItemCard } from '@/components/timeline-item-card';
+import { TripRouteMap } from '@/components/trip-route-map';
 import { TripTabBar, type TripTab } from '@/components/trip-tab-bar';
 import { AvatarStack, personColor } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
@@ -83,7 +84,14 @@ export default function TripDetail() {
           <AvatarStack names={names} size={28} ringClassName="border-background" />
         </View>
 
-        <ScrollView contentContainerClassName="px-5 pb-6 pt-[18px] gap-[22px]">
+        {/* The map is the whole area and pans by itself, so it lives outside
+            the scroll view the other tabs share. */}
+        {tab === 'route' ? <TripRouteMap tripId={trip.id} items={trip.items} /> : null}
+
+        <ScrollView
+          className={tab === 'route' ? 'hidden' : undefined}
+          contentContainerClassName="px-5 pb-6 pt-[18px] gap-[22px]"
+        >
           {tab === 'timeline' ? (
             groups.length ? (
               groups.map((group) => (

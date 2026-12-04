@@ -13,6 +13,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
+import { Reminders } from '@/components/reminders';
 import { Text } from '@/components/ui/text';
 import { useDatabaseInspector, useDatabaseMigrations } from '@/db';
 
@@ -58,17 +59,21 @@ export default function RootLayout() {
   // Order matters: expo-router places explicitly declared screens FIRST, and
   // React Navigation treats the first screen as the initial route.
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FAFAF7' } }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
-      <Stack.Screen name="dashboard" options={{ animation: 'fade' }} />
-      <Stack.Screen name="trip/[id]/index" />
-      <Stack.Screen name="trip/new" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="trip/[id]/add" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="trip/[id]/item/[itemId]" />
-      <Stack.Screen name="trip/[id]/edit/[itemId]" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="trip/[id]/expense/new" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="j/[code]" />
-    </Stack>
+    <>
+      {/* After migrations, since it reads the itinerary. */}
+      <Reminders />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FAFAF7' } }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+        <Stack.Screen name="dashboard" options={{ animation: 'fade' }} />
+        <Stack.Screen name="trip/[id]/index" />
+        <Stack.Screen name="trip/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="trip/[id]/add" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="trip/[id]/item/[itemId]" />
+        <Stack.Screen name="trip/[id]/edit/[itemId]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="trip/[id]/expense/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="j/[code]" />
+      </Stack>
+    </>
   );
 }

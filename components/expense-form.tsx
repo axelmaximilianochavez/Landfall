@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -125,7 +124,7 @@ export function ExpenseForm({ trip }: { trip: FullTrip }) {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
-      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
         <ScrollView contentContainerClassName="gap-5 px-5 pb-5 pt-4" keyboardShouldPersistTaps="handled">
           <View className="flex-row items-center justify-between">
             <Text variant="h1" className="text-[30px] leading-[30px]">

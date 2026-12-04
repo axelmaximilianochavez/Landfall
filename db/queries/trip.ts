@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableName, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableName, isNull } from 'drizzle-orm';
 
 import { newId } from '@/lib/id';
 
@@ -90,7 +90,60 @@ export type NewItemInput = {
   details?: ItemDetails | null;
   /** People on this item. Empty means "everyone", which we do not store. */
   personIds?: string[];
+  /**
+   * Where a stay or a place is, from the address autocomplete. Stored as the
+   * item's fromPlace. Undefined leaves the current one alone; null removes it.
+   */
+  place?: PlaceInput | null;
 };
+
+/** A located point, as the autocomplete resolves it. */
+export type PlaceInput = {
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+  googlePlaceId: string;
+};
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Points the item at `place`: rewrites the row it already has, or adds one.
+ * Rewriting rather than adding keeps one place per item, so editing an address
+ * five times does not leave four dead rows behind.
+ */
+function savePlace(tx: Tx, tripId: string, itemId: string, place: PlaceInput | null) {
+  const current = tx
+    .select({ fromPlaceId: items.fromPlaceId })
+    .from(items)
+    .where(eq(items.id, itemId))
+    .get()?.fromPlaceId;
+
+  if (!place) {
+    if (!current) return;
+    tx.update(items).set({ fromPlaceId: null }).where(eq(items.id, itemId)).run();
+    tx.update(places).set({ deletedAt: new Date() }).where(eq(places.id, current)).run();
+    return;
+  }
+
+  // lat/lng are INTEGER columns, but SQLite keeps a value that does not fit an
+  // integer exactly as REAL, so the decimals survive the round trip.
+  const values = {
+    name: place.name,
+    address: place.address,
+    lat: place.lat,
+    lng: place.lng,
+    googlePlaceId: place.googlePlaceId,
+  };
+  if (current) {
+    tx.update(places).set(values).where(eq(places.id, current)).run();
+  } else {
+    const placeId = newId();
+    tx.insert(places).values({ id: placeId, tripId, ...values }).run();
+    tx.update(items).set({ fromPlaceId: placeId }).where(eq(items.id, itemId)).run();
+  }
+}
 
 /** Adds an itinerary item and its passenger list in one transaction. */
 export function createItem({
@@ -104,6 +157,7 @@ export function createItem({
   notes = null,
   details = null,
   personIds = [],
+  place,
 }: NewItemInput): string {
   const itemId = newId();
 
@@ -115,6 +169,8 @@ export function createItem({
     for (const personId of personIds) {
       tx.insert(itemPeople).values({ id: newId(), itemId, personId }).run();
     }
+
+    if (place) savePlace(tx, tripId, itemId, place);
   });
 
   return itemId;
@@ -140,6 +196,7 @@ export function updateItem({
   notes = null,
   details = null,
   personIds = [],
+  place,
 }: UpdateItemInput): void {
   db.transaction((tx) => {
     tx.update(items)
@@ -151,7 +208,42 @@ export function updateItem({
     for (const personId of personIds) {
       tx.insert(itemPeople).values({ id: newId(), itemId: id, personId }).run();
     }
+
+    if (place !== undefined) {
+      const tripId = tx.select({ tripId: items.tripId }).from(items).where(eq(items.id, id)).get()?.tripId;
+      if (tripId) savePlace(tx, tripId, id, place);
+    }
   });
+}
+
+export type NewSegmentInput = {
+  tripId: string;
+  name: string;
+  startDate?: string | null;
+  endDate?: string | null;
+};
+
+/**
+ * Adds a destination to an existing trip, after the ones already there.
+ *
+ * Appended rather than slotted in by date: the list is "in visiting order" as
+ * the traveller typed it, and a destination may have no dates at all.
+ */
+export function addSegment({ tripId, name, startDate = null, endDate = null }: NewSegmentInput): string {
+  const id = newId();
+  db.transaction((tx) => {
+    const last = tx
+      .select({ sortOrder: segments.sortOrder })
+      .from(segments)
+      .where(eq(segments.tripId, tripId))
+      .orderBy(desc(segments.sortOrder))
+      .limit(1)
+      .get();
+    tx.insert(segments)
+      .values({ id, tripId, name, startDate, endDate, sortOrder: (last?.sortOrder ?? -1) + 1 })
+      .run();
+  });
+  return id;
 }
 
 /** Adds a traveller to an existing trip. */

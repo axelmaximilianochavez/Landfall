@@ -4,6 +4,7 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { base } from './_base';
 import { expenses } from './expenses';
 import { itemPeople } from './item-people';
+import { photos } from './photos';
 import { segments } from './segments';
 import { places } from './places';
 import { trips } from './trips';
@@ -166,6 +167,7 @@ export const itemsRelations = relations(items, ({ one, many }) => ({
   }),
   expenses: many(expenses),
   people: many(itemPeople),
+  photos: many(photos),
 }));
 
 export type Item = typeof items.$inferSelect;

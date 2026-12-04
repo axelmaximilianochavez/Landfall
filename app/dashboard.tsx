@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AccountView } from '@/components/account-view';
+import { HomeTabBar, type HomeTab } from '@/components/home-tab-bar';
 import { AvatarStack } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -49,59 +51,80 @@ function TripCard({ trip, onLongPress }: { trip: TripWithPeople; onLongPress: ()
   );
 }
 
+function TripsList({
+  trips,
+  error,
+  onLongPress,
+}: {
+  trips: TripWithPeople[];
+  error?: Error;
+  onLongPress: (trip: TripWithPeople) => void;
+}) {
+  return (
+    <FlatList
+      data={trips}
+      keyExtractor={(trip) => trip.id}
+      contentContainerClassName="gap-[18px] px-5 pb-7 pt-6"
+      ListHeaderComponent={
+        <View className="mb-[18px] flex-row items-center justify-between gap-4">
+          <Text variant="display">Your trips</Text>
+          <Button size="sm" className="rounded-[12px]" onPress={() => router.push('/trip/new')}>
+            <Text className="text-[14px]">New trip</Text>
+          </Button>
+        </View>
+      }
+      ListEmptyComponent={
+        error ? (
+          <View className="bg-card items-center gap-3 rounded-lg p-8">
+            <Text variant="title">Something went wrong</Text>
+            <Text variant="bodySm" className="text-muted-foreground text-center">
+              {error.message}
+            </Text>
+          </View>
+        ) : (
+          // Empty state from the design canvas (artboard 1b).
+          <View className="bg-card items-center gap-3 rounded-lg px-6 py-[34px]">
+            <View className="opacity-35">
+              <LandfallLogo size={40} />
+            </View>
+            <Text variant="title">Nothing booked yet</Text>
+            <Text
+              variant="bodySm"
+              className="text-muted-foreground max-w-[220px] text-center leading-[19px]"
+            >
+              Add a flight, a hotel or a place and it lands on the timeline in date order.
+            </Text>
+            <Button
+              className="mt-1 rounded-[12px] px-[22px] py-3"
+              onPress={() => router.push('/trip/new')}
+            >
+              <Text className="text-[14px]">Create your first trip</Text>
+            </Button>
+          </View>
+        )
+      }
+      renderItem={({ item }) => <TripCard trip={item} onLongPress={() => onLongPress(item)} />}
+    />
+  );
+}
+
 export default function Dashboard() {
   const { data: trips, error } = useTrips();
   // Trip awaiting delete confirmation, or null when no dialog is open.
   const [pendingDelete, setPendingDelete] = useState<TripWithPeople | null>(null);
+  const [tab, setTab] = useState<HomeTab>('trips');
 
   return (
-    <SafeAreaView edges={['top']} className="bg-background flex-1">
-      <FlatList
-        data={trips}
-        keyExtractor={(trip) => trip.id}
-        contentContainerClassName="gap-[18px] px-5 pb-7 pt-6"
-        ListHeaderComponent={
-          <View className="mb-[18px] flex-row items-center justify-between gap-4">
-            <Text variant="display">Your trips</Text>
-            <Button size="sm" className="rounded-[12px]" onPress={() => router.push('/trip/new')}>
-              <Text className="text-[14px]">New trip</Text>
-            </Button>
-          </View>
-        }
-        ListEmptyComponent={
-          error ? (
-            <View className="bg-card items-center gap-3 rounded-lg p-8">
-              <Text variant="title">Something went wrong</Text>
-              <Text variant="bodySm" className="text-muted-foreground text-center">
-                {error.message}
-              </Text>
-            </View>
-          ) : (
-            // Empty state from the design canvas (artboard 1b).
-            <View className="bg-card items-center gap-3 rounded-lg px-6 py-[34px]">
-              <View className="opacity-35">
-                <LandfallLogo size={40} />
-              </View>
-              <Text variant="title">Nothing booked yet</Text>
-              <Text
-                variant="bodySm"
-                className="text-muted-foreground max-w-[220px] text-center leading-[19px]"
-              >
-                Add a flight, a hotel or a place and it lands on the timeline in date order.
-              </Text>
-              <Button
-                className="mt-1 rounded-[12px] px-[22px] py-3"
-                onPress={() => router.push('/trip/new')}
-              >
-                <Text className="text-[14px]">Create your first trip</Text>
-              </Button>
-            </View>
-          )
-        }
-        renderItem={({ item }) => (
-          <TripCard trip={item} onLongPress={() => setPendingDelete(item)} />
+    <View className="bg-background flex-1">
+      <SafeAreaView edges={['top']} className="flex-1">
+        {tab === 'trips' ? (
+          <TripsList trips={trips} error={error} onLongPress={setPendingDelete} />
+        ) : (
+          <AccountView />
         )}
-      />
+      </SafeAreaView>
+
+      <HomeTabBar active={tab} onChange={setTab} />
 
       <ConfirmDialog
         visible={!!pendingDelete}
@@ -115,6 +138,6 @@ export default function Dashboard() {
           setPendingDelete(null);
         }}
       />
-    </SafeAreaView>
+    </View>
   );
 }

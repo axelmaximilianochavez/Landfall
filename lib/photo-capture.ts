@@ -1,0 +1,128 @@
+import { requireOptionalNativeModule } from 'expo';
+import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
+
+type MediaLibrary = typeof import('expo-media-library');
+
+/** The album photos land in, in the phone's own Photos / Gallery app. */
+export const ALBUM_NAME = 'Landfall';
+
+/**
+ * Whether this build can save to an album at all.
+ *
+ * Expo Go does not ship the media library's native module, and the package
+ * throws the moment it is imported without it — so it is never imported at
+ * the top of a file. This checks for the module without loading the package,
+ * and takePhoto() loads it only once it is known to be there.
+ */
+export const photosSupported = requireOptionalNativeModule('ExpoMediaLibraryNext') != null;
+
+export type CapturedPhoto = {
+  assetId: string;
+  uri: string;
+  takenAt: Date;
+  lat: number | null;
+  lng: number | null;
+  locationLabel: string | null;
+};
+
+export type CaptureResult =
+  | { ok: true; photo: CapturedPhoto }
+  | { ok: false; reason: 'unsupported' | 'canceled' | 'camera-denied' | 'library-denied' | 'failed' };
+
+/**
+ * Opens the native camera and files the shot in the Landfall album.
+ *
+ * Location is where the phone is at capture, from the device — not the photo's
+ * EXIF, which camera apps strip or leave out depending on their own settings.
+ * It is optional: refusing location still saves the photo.
+ */
+export async function takePhoto(): Promise<CaptureResult> {
+  if (!photosSupported) return { ok: false, reason: 'unsupported' };
+  const media: MediaLibrary = await import('expo-media-library');
+
+  const camera = await ImagePicker.requestCameraPermissionsAsync();
+  if (!camera.granted) return { ok: false, reason: 'camera-denied' };
+
+  // Read access as well as write: finding the existing Landfall album means
+  // looking through the library. Photos only — no video or audio prompt.
+  const library = await media.requestPermissionsAsync(false, ['photo']);
+  if (!library.granted) return { ok: false, reason: 'library-denied' };
+
+  // The prompt is answered BEFORE the camera opens — two system sheets at
+  // once fight each other. The fix itself then runs while the photo is being
+  // framed, so it is usually ready by the time the shutter goes.
+  const locationAllowed = await Location.requestForegroundPermissionsAsync()
+    .then((p) => p.granted)
+    .catch(() => false);
+  const where = locationAllowed ? locate() : Promise.resolve(null);
+
+  const shot = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 });
+  if (shot.canceled || !shot.assets?.[0]) return { ok: false, reason: 'canceled' };
+
+  try {
+    const asset = await saveToAlbum(media, shot.assets[0].uri);
+    const position = await where;
+    return {
+      ok: true,
+      photo: {
+        assetId: asset.id,
+        uri: await asset.getUri(),
+        takenAt: new Date(),
+        lat: position?.lat ?? null,
+        lng: position?.lng ?? null,
+        locationLabel: position ? await labelFor(position) : null,
+      },
+    };
+  } catch {
+    return { ok: false, reason: 'failed' };
+  }
+}
+
+/**
+ * Saves into the Landfall album, creating it the first time.
+ *
+ * Creating it MOVES the first photo in rather than copying, so it is not left
+ * behind in Pictures as a duplicate. The asset is read back from the new album
+ * because a move can give it a new identity on Android.
+ */
+async function saveToAlbum({ Album, Asset }: MediaLibrary, fileUri: string) {
+  const existing = await Album.get(ALBUM_NAME);
+  if (existing) return Asset.create(fileUri, existing);
+
+  const loose = await Asset.create(fileUri);
+  const album = await Album.create(ALBUM_NAME, [loose], true);
+  const [moved] = await album.getAssets();
+  return moved ?? loose;
+}
+
+type Position = { lat: number; lng: number };
+
+async function locate(): Promise<Position | null> {
+  try {
+    // A fix from the last minute is as good as a new one for "where was I",
+    // and costs nothing; otherwise ask for one, but do not wait forever.
+    const recent = await Location.getLastKnownPositionAsync({ maxAge: 60_000 });
+    const fix =
+      recent ??
+      (await Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 8_000)),
+      ]));
+    return fix ? { lat: fix.coords.latitude, lng: fix.coords.longitude } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 'Jongno-gu, Seoul' — the phone's own geocoder, so no API and no cost. */
+async function labelFor({ lat, lng }: Position): Promise<string | null> {
+  try {
+    const [address] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng });
+    if (!address) return null;
+    const parts = [address.district ?? address.subregion, address.city ?? address.region];
+    return [...new Set(parts.filter(Boolean))].join(', ') || null;
+  } catch {
+    return null;
+  }
+}

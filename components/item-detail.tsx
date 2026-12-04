@@ -1,5 +1,7 @@
 import { AntDesign } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +9,8 @@ import Svg, { Path } from 'react-native-svg';
 
 import { FlightRouteMap } from '@/components/flight-route-map';
 import { TopoBackdrop } from '@/components/topo-backdrop';
+import { ItemPhotos } from '@/components/item-photos';
+import { WeatherCard } from '@/components/weather-card';
 import { personColor } from '@/components/ui/avatar-stack';
 import { Text } from '@/components/ui/text';
 import type { FullTrip, TimelineItem } from '@/db/queries/trip';
@@ -14,6 +18,7 @@ import { updateItemDetails } from '@/db/queries/trip';
 import { formatDuration, toISODate } from '@/lib/date';
 import { countryFlag, formatMinutes, lookupFlight } from '@/lib/flight-lookup';
 import { formatMoney, toBaseMinor } from '@/lib/money';
+import { mapsUrlFor, staticMapUrl } from '@/lib/places';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { formatDayLabel, formatItemTime } from '@/lib/timeline';
 import { cn } from '@/lib/utils';
@@ -48,6 +53,24 @@ function shortDate(date: Date): string {
 }
 
 /** A label/value line in the details card. Renders nothing without a value. */
+/** Static map of a pinned place. Tapping it opens the place in Maps. */
+function PlaceMap({ lat, lng, onPress }: { lat: number; lng: number; onPress: () => void }) {
+  const uri = staticMapUrl(lat, lng, 600, 300);
+  if (!uri) return null;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Open in Maps"
+      className="bg-well overflow-hidden rounded-lg active:opacity-90"
+    >
+      {/* Each load of this image is billed, so it is cached on disk and
+          only fetched again if the pin moves (the URL changes). */}
+      <Image source={{ uri }} cachePolicy="disk" style={{ width: '100%', aspectRatio: 2 }} contentFit="cover" />
+    </Pressable>
+  );
+}
+
 function Row({ label, value, last }: { label: string; value?: string | null; last?: boolean }) {
   if (!value) return null;
   return (
@@ -164,7 +187,19 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
    * navigates you somewhere — not for a journey, where the route map above
    * already shows what there is to see.
    */
+  // The pinned place from the address autocomplete, when there is one.
+  const pin =
+    !transit && item.fromPlace?.lat != null && item.fromPlace.lng != null
+      ? { ...item.fromPlace, lat: item.fromPlace.lat, lng: item.fromPlace.lng }
+      : null;
+
   const openInMaps = () => {
+    // A pinned place opens exactly, by coordinates and place id, instead of
+    // hoping a text search lands on the right "Starbucks".
+    if (pin) {
+      Linking.openURL(mapsUrlFor(pin)).catch(() => {});
+      return;
+    }
     const query = transit ? (transit.to ?? transit.from ?? item.title) : (stay?.address ?? item.title);
     const url = Platform.select({
       ios: `maps://?q=${encodeURIComponent(query)}`,
@@ -172,6 +207,19 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
       default: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`,
     });
     Linking.openURL(url).catch(() => {});
+  };
+
+  const link = details?.kind === 'activity' ? details.url : undefined;
+
+  /**
+   * Web pages open in the in-app browser, so Back returns to the trip. Any
+   * other scheme (a maps or tel: link someone pasted) goes to the app that
+   * owns it.
+   */
+  const openLink = () => {
+    if (!link) return;
+    if (/^https?:/i.test(link)) WebBrowser.openBrowserAsync(link).catch(() => {});
+    else Linking.openURL(link).catch(() => {});
   };
 
   return (
@@ -382,6 +430,26 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                 </Pressable>
               ) : null}
 
+              {link ? (
+                <Pressable
+                  onPress={openLink}
+                  accessibilityRole="link"
+                  className={cn(
+                    'rounded-full px-4 py-[11px] active:opacity-70',
+                    onMap ? 'border-input bg-card border' : 'bg-[#FFFFFF1F]'
+                  )}
+                >
+                  <Text
+                    className={cn(
+                      'font-body-semibold text-[13px]',
+                      onMap ? 'text-foreground' : 'text-primary-foreground'
+                    )}
+                  >
+                    Website
+                  </Text>
+                </Pressable>
+              ) : null}
+
               {flight?.flightNumber && item.startAt ? (
                 <Pressable
                   onPress={refreshFlight}
@@ -419,6 +487,16 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
         </View>
 
         <View className="gap-4 px-5 pt-4">
+          {pin ? <PlaceMap lat={pin.lat} lng={pin.lng} onPress={openInMaps} /> : null}
+          {pin ? (
+            <WeatherCard
+              lat={pin.lat}
+              lng={pin.lng}
+              // A stay's day is its check-in; no date means "right now".
+              date={item.startAt ? toISODate(item.startAt) : null}
+            />
+          ) : null}
+
           {flight?.fromLat != null &&
           flight.fromLon != null &&
           flight.toLat != null &&
@@ -444,6 +522,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
             <Row label="Room" value={details?.kind === 'lodging' ? details.room : null} />
             <Row label="Phone" value={details?.kind === 'lodging' ? details.phone : null} />
             <Row label="Opens" value={details?.kind === 'activity' ? details.openingHours : null} />
+            <Row label="Link" value={link?.replace(/^https?:\/\/(www\.)?/i, '')} />
             <Row label="Airline" value={flight?.airline} />
             <Row label="Aircraft" value={flight?.aircraft} />
             <Row
@@ -516,6 +595,10 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
           ) : null}
 
           {item.notes ? <Text variant="hand">{item.notes}</Text> : null}
+
+          {/* Stays and places are somewhere you stand and take pictures; a
+              flight or a train leg is not. */}
+          {!transit ? <ItemPhotos tripId={trip.id} itemId={item.id} /> : null}
         </View>
       </ScrollView>
     </View>

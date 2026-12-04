@@ -5,6 +5,7 @@ import { base } from './_base';
 import { expenses } from './expenses';
 import { items } from './items';
 import { people } from './people';
+import { photos } from './photos';
 import { places } from './places';
 import { segments } from './segments';
 
@@ -38,6 +39,7 @@ export const tripsRelations = relations(trips, ({ many }) => ({
   places: many(places),
   items: many(items),
   expenses: many(expenses),
+  photos: many(photos),
 }));
 
 export type Trip = typeof trips.$inferSelect;

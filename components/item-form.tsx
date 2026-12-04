@@ -1,8 +1,11 @@
+import { AntDesign } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AddressField } from '@/components/address-field';
+import { DestinationSheet } from '@/components/destination-sheet';
 import { initialOf, personColor } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -10,7 +13,15 @@ import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Text } from '@/components/ui/text';
-import { createItem, deleteItem, updateItem, type FullTrip, type TimelineItem } from '@/db/queries/trip';
+import {
+  addSegment,
+  createItem,
+  deleteItem,
+  updateItem,
+  type FullTrip,
+  type TimelineItem,
+} from '@/db/queries/trip';
+import type { NewDestination } from '@/db/queries/trips';
 import { formatTripDates } from '@/lib/date';
 import { countryFlag, formatMinutes, lookupFlight, type FlightInfo } from '@/lib/flight-lookup';
 import {
@@ -22,6 +33,7 @@ import {
   type FormKind,
   type ItemFormState,
 } from '@/lib/item-form';
+import type { PickedPlace } from '@/lib/places';
 import { segmentForDate } from '@/lib/timeline';
 import { cn } from '@/lib/utils';
 
@@ -68,6 +80,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
   const [room, setRoom] = useState(initial.room);
   const [phone, setPhone] = useState(initial.phone);
   const [openingHours, setOpeningHours] = useState(initial.openingHours);
+  const [url, setUrl] = useState(initial.url);
   const [endDate, setEndDate] = useState<string | null>(initial.endDate);
   const [lookup, setLookup] = useState<FlightLookupFields | null>(initial.lookup);
   const [looking, setLooking] = useState(false);
@@ -75,6 +88,18 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
   // More than one leg can share a flight number, so we ask rather than guess.
   const [choices, setChoices] = useState<FlightInfo[] | null>(null);
   const [address, setAddress] = useState(initial.address);
+  // The located place behind the address, when it came from the autocomplete.
+  const [place, setPlace] = useState<PickedPlace | null>(() =>
+    item?.fromPlace?.lat != null && item.fromPlace.lng != null
+      ? {
+          name: item.fromPlace.name,
+          address: item.fromPlace.address ?? '',
+          lat: item.fromPlace.lat,
+          lng: item.fromPlace.lng,
+          googlePlaceId: item.fromPlace.googlePlaceId ?? '',
+        }
+      : null
+  );
   const [note, setNote] = useState(initial.note);
   const [date, setDate] = useState<string | null>(initial.date);
   const [time, setTime] = useState<string | null>(initial.time);
@@ -102,6 +127,17 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
     setPickedSegment(segmentId === id ? null : id);
   };
 
+  const [addingDestination, setAddingDestination] = useState(false);
+
+  // The trip is a live query, so the new pill appears on its own; picking it
+  // here is what makes the + read as "add and use this".
+  const createDestination = (destination: NewDestination) => {
+    const id = addSegment({ tripId: trip.id, ...destination });
+    setSegmentTouched(true);
+    setPickedSegment(id);
+    setAddingDestination(false);
+  };
+
   const toggle = (personId: string) =>
     setRiders(
       selected.includes(personId) ? selected.filter((p) => p !== personId) : [...selected, personId]
@@ -122,6 +158,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
     room,
     phone,
     openingHours,
+    url,
     lookup,
     address,
     note,
@@ -152,6 +189,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
         room,
         phone,
         openingHours,
+        url,
         lookup,
         address,
         note,
@@ -201,7 +239,10 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
 
   const save = () => {
     if (!canSave) return;
-    const shared = { ...payload, segmentId, personIds: selected };
+    // Transit items have no address; leave their place alone. Otherwise the pin
+    // is kept only while the field still shows the address it came from.
+    const pinned = isTransit ? undefined : place && place.address === address.trim() ? place : null;
+    const shared = { ...payload, segmentId, personIds: selected, place: pinned };
     if (item) updateItem({ id: item.id, ...shared });
     else createItem({ tripId: trip.id, ...shared });
     router.back();
@@ -218,7 +259,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
     <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <ScrollView contentContainerClassName="gap-[18px] px-5 pb-5 pt-4" keyboardShouldPersistTaps="handled">
           <View className="flex-row items-center justify-between">
@@ -409,41 +450,51 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
             </View>
           )}
 
-          {segments.length ? (
-            <View className="gap-[9px]">
-              <View className="gap-[3px]">
-                <Text variant="label">Destination</Text>
-                <Text variant="caption">
-                  {segmentTouched || !segmentId
+          {/* Always shown, even with no destinations yet, so the + is there
+              to add the first one. */}
+          <View className="gap-[9px]">
+            <View className="gap-[3px]">
+              <Text variant="label">Destination</Text>
+              <Text variant="caption">
+                {!segments.length
+                  ? 'None yet — tap + to add one.'
+                  : segmentTouched || !segmentId
                     ? 'Tap to change. Leave it off and the date decides.'
                     : 'Chosen from the date — tap to override.'}
-                </Text>
-              </View>
-              <View className="flex-row flex-wrap gap-2">
-                {segments.map((segment) => {
-                  const on = segment.id === segmentId;
-                  return (
-                    <Pressable
-                      key={segment.id}
-                      onPress={() => chooseSegment(segment.id)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: on }}
-                      className={cn('rounded-full px-[15px] py-[9px]', on ? 'bg-primary' : 'bg-well')}
-                    >
-                      <Text
-                        className={cn(
-                          'font-body-medium text-[13.5px]',
-                          on ? 'text-primary-foreground' : 'text-muted-foreground'
-                        )}
-                      >
-                        {segment.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              </Text>
             </View>
-          ) : null}
+            <View className="flex-row flex-wrap gap-2">
+              {segments.map((segment) => {
+                const on = segment.id === segmentId;
+                return (
+                  <Pressable
+                    key={segment.id}
+                    onPress={() => chooseSegment(segment.id)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    className={cn('rounded-full px-[15px] py-[9px]', on ? 'bg-primary' : 'bg-well')}
+                  >
+                    <Text
+                      className={cn(
+                        'font-body-medium text-[13.5px]',
+                        on ? 'text-primary-foreground' : 'text-muted-foreground'
+                      )}
+                    >
+                      {segment.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+              <Pressable
+                onPress={() => setAddingDestination(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Add a destination"
+                className="border-input h-[38px] w-[38px] items-center justify-center rounded-full border border-dashed active:opacity-70"
+              >
+                <AntDesign name="plus" size={15} color="#555861" />
+              </Pressable>
+            </View>
+          </View>
 
           {isTransit ? (
             <>
@@ -487,10 +538,18 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
               </View>
             </>
           ) : (
-            <View className="gap-[7px]">
-              <Text variant="label">Address</Text>
-              <Input value={address} onChangeText={setAddress} placeholder="10 Toegye-ro, Jung-gu" />
-            </View>
+            <AddressField
+              label="Address"
+              value={address}
+              onChangeText={setAddress}
+              picked={place}
+              onPick={(next) => {
+                setPlace(next);
+                // Picking "Gwangjang Market" with no name yet names the place too.
+                if (next && !name.trim()) setName(next.name);
+              }}
+              placeholder="10 Toegye-ro, Jung-gu"
+            />
           )}
 
           {kind === 'stay' ? (
@@ -515,6 +574,21 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
             <View className="gap-[7px]">
               <Text variant="label">Opening hours</Text>
               <Input value={openingHours} onChangeText={setOpeningHours} placeholder="06:00 – 17:00" />
+            </View>
+          ) : null}
+
+          {kind === 'place' ? (
+            <View className="gap-[7px]">
+              <Text variant="label">Website or link</Text>
+              <Input
+                value={url}
+                onChangeText={setUrl}
+                placeholder="tabelog.com/tokyo/…"
+                keyboardType="url"
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+              <Text variant="caption">{"The place's site, a booking page, or a maps link."}</Text>
             </View>
           ) : null}
 
@@ -599,6 +673,15 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
           </Button>
         </View>
       </KeyboardAvoidingView>
+
+      <DestinationSheet
+        visible={addingDestination}
+        tripStart={tripStart}
+        tripEnd={tripEnd}
+        suggestedStart={date}
+        onSubmit={createDestination}
+        onCancel={() => setAddingDestination(false)}
+      />
 
       {item ? (
         <ConfirmDialog
