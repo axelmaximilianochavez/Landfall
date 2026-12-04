@@ -37,6 +37,12 @@ logs/
 .env.*
 !.env.example
 
+# Google Cloud / Firebase keys
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
+*credentials*.json
+
 # typescript
 *.tsbuildinfo
 
