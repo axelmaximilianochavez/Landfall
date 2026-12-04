@@ -1,50 +1,260 @@
-# Welcome to your Expo app 👋
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo.svg" width="96" height="96" alt="Landfall logo: a globe cut by a horizon, with a flight path landing on an orange pin">
+  </picture>
+</p>
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+<h1 align="center">Landfall</h1>
 
-## Get started
+<p align="center">
+  A trip planner for groups.<br>
+  One timeline for flights, stays and places, with a route map, weather, shared costs and reminders.
+</p>
 
-1. Install dependencies
+<p align="center">
+  <img src="https://img.shields.io/badge/Expo-SDK%2057-000020?logo=expo&logoColor=white" alt="Expo SDK 57">
+  <img src="https://img.shields.io/badge/React%20Native-0.86-61DAFB?logo=react&logoColor=black" alt="React Native 0.86">
+  <img src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white" alt="TypeScript 6">
+  <img src="https://img.shields.io/badge/platform-iOS%20%7C%20Android-lightgrey" alt="Platforms: iOS and Android">
+  <img src="https://img.shields.io/badge/status-in%20development-FF6A3D" alt="Status: in development">
+</p>
 
-   ```bash
-   npm install
-   ```
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#tech-stack">Tech stack</a> ·
+  <a href="#third-party-apis">Third-party APIs</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#project-structure">Project structure</a> ·
+  <a href="#how-it-works">How it works</a>
+</p>
 
-2. Start the app
+---
 
-   ```bash
-   npx expo start
-   ```
+## About
 
-In the output, you'll find options to open the app in a
+Planning a trip with friends usually means a group chat, a spreadsheet and a lot of screenshots. Landfall puts it all in one place: what you are doing each day, where it is on the map, what the weather will be, and who paid for what.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+It is **local first**. Every trip is saved in SQLite on the phone, so the app works offline and needs no account. Online services are only used for flight details, address search, maps and weather.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Features
 
-## Get a fresh project
+### Plan the trip
 
-When you're ready, run:
+- **Destinations in order.** A destination can be a country, a city or one neighbourhood, so a weekend in two parts of Tokyo works the same as a trip across two countries.
+- **One timeline.** Flights, stays, transport and activities, grouped by destination and by day.
+- **Flight lookup.** Type a flight number and a date, and the airports and times fill in.
+- **Address search.** Find a hotel or a place by name and pin it on the map.
+
+### See it
+
+- **Route map.** The whole trip on a map, with numbered stops in timeline order.
+- **Flight map.** The route between two airports, drawn along the great circle the plane really flies.
+- **Weather.** The forecast for each stay or place on the day you are there.
+- **Place details.** A small map of the place and a link to open it in Google Maps.
+- **Photos.** Take photos of a stay or place in the app. They are saved to a "Landfall" album on the phone, with the location where each one was taken.
+
+### Share the costs
+
+- **People.** Add who is on the trip, and share an invite link (for now it only opens on the phone that made the trip).
+- **Expenses.** Log what each person paid and split it equally.
+- **Exact splits.** ¥1,000 between 3 people is ¥334 / ¥333 / ¥333. The split is worked out once and saved, so the balances always add up.
+- **Balances.** See who owes what on each trip. The Account tab shows what you paid and your share across all trips.
+
+### Get reminded
+
+- **Automatic reminders.** Local notifications made from the itinerary: 3 hours before a flight or transport, 1 hour before a stay or activity. Change the plan and the reminders update.
+
+## Tech stack
+
+| Area | Tools |
+|---|---|
+| App | [Expo](https://expo.dev) SDK 57, React Native 0.86, React 19.2 with the React Compiler, TypeScript 6 |
+| Navigation | [Expo Router](https://docs.expo.dev/router/introduction/) (file-based, typed routes), React Navigation bottom tabs |
+| Styling | [NativeWind](https://www.nativewind.dev) 4 (Tailwind CSS for React Native), shadcn-style UI components with `class-variance-authority` and `tailwind-merge` |
+| Data | `expo-sqlite`, [Drizzle ORM](https://orm.drizzle.team) with `drizzle-kit` migrations, Drizzle Studio plugin |
+| Maps and drawing | `react-native-maps`, `react-native-svg` |
+| Motion | Reanimated 4, Gesture Handler, `expo-haptics` |
+| Device | `expo-notifications`, `expo-image-picker`, `expo-media-library`, `expo-location`, `expo-clipboard` |
+| Fonts | Inter, Space Grotesk, JetBrains Mono, Caveat (Expo Google Fonts) |
+| Build | [EAS Build](https://docs.expo.dev/build/introduction/) |
+| Tooling | pnpm, ESLint (`eslint-config-expo`) |
+
+## Third-party APIs
+
+| Service | Used for | Key | Cost | Code |
+|---|---|---|---|---|
+| [AeroDataBox](https://aerodatabox.com) (RapidAPI) | Flight lookup by flight number | AeroDataBox key | RapidAPI plan | [`lib/flight-lookup.ts`](lib/flight-lookup.ts) |
+| [Google Places API (New)](https://developers.google.com/maps/documentation/places/web-service/op-overview) | Address search and place details | Google key | Pay as you go | [`lib/places.ts`](lib/places.ts) |
+| [Google Maps Static API](https://developers.google.com/maps/documentation/maps-static/overview) | Small map image on a place | Google key | Pay as you go | [`lib/places.ts`](lib/places.ts) |
+| [Maps SDK for Android](https://developers.google.com/maps/documentation/android-sdk/overview) | Route map on Android | Google key | Free for mobile maps | [`app.config.js`](app.config.js) |
+| [Open-Meteo](https://open-meteo.com) | Weather forecast | No key | Free for non-commercial use (CC BY 4.0) | [`lib/weather.ts`](lib/weather.ts) |
+
+On iOS the route map uses Apple Maps, so it needs no key. See [Environment variables](#environment-variables) for where the keys go.
+
+> [!WARNING]
+> Variables that start with `EXPO_PUBLIC_` are built into the app. Anyone who downloads a build can read them. Before a public release, these calls should move behind a small server. Until then, in the Google Cloud console:
+> - allow the key to call only **Places API (New)**, **Maps Static API** and **Maps SDK for Android**
+> - set a daily quota, so a bug or a leaked key cannot run up a bill
+
+**Keeping Google costs low.** Address search uses one session token per search and asks only for the cheapest fields (address and location). It also waits for you to stop typing and caches results. See the comment at the top of [`lib/places.ts`](lib/places.ts).
+
+**Open-Meteo licence.** The "Weather data by Open-Meteo.com" line on the weather card is required by the CC BY 4.0 licence. Keep it.
+
+## Getting started
+
+### What you need
+
+- [Node.js](https://nodejs.org) (current LTS) and [pnpm](https://pnpm.io)
+- Xcode (iOS simulator) or Android Studio (Android emulator), or a phone with [Expo Go](https://expo.dev/go)
+- API keys for AeroDataBox and Google Maps Platform (optional: the app runs without them, but flight lookup, address search and maps will not work)
+
+### Run it
 
 ```bash
-npm run reset-project
+git clone https://github.com/axelmaximilianochavez/Landfall.git
+cd Landfall
+pnpm install
+cp .env.example .env   # then add your keys
+pnpm start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Then press `i` for the iOS simulator, `a` for the Android emulator, or scan the QR code with Expo Go.
 
-## Learn more
+### Environment variables
 
-To learn more about developing your project with Expo, look at the following resources:
+| Name | What it is |
+|---|---|
+| `EXPO_PUBLIC_AERODATABOX_KEY` | RapidAPI key for AeroDataBox |
+| `EXPO_PUBLIC_GOOGLE_MAPS_KEY` | Google Maps Platform key (Places, Static Maps, Maps SDK for Android) |
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+`.env` is ignored by git. Never commit it.
 
-## Join the community
+### Scripts
 
-Join our community of developers creating universal apps.
+| Command | What it does |
+|---|---|
+| `pnpm start` | Start the Expo dev server |
+| `pnpm ios` / `pnpm android` | Start and open on iOS / Android |
+| `pnpm web` | Start on web (UI only, see below) |
+| `pnpm lint` | Run ESLint |
+| `pnpm db:generate` | Make a new SQL migration from the schema |
+| `pnpm db:studio` | Open Drizzle Studio |
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+> [!NOTE]
+> The web build shows the UI only. `expo-sqlite` on web is still alpha and its sync API times out, so database calls fail on purpose there. Use web for styling work, and a simulator or phone for everything else.
+
+### Build an APK with EAS
+
+```bash
+eas build --platform android --profile preview
+```
+
+| Profile | Output | Use |
+|---|---|---|
+| `development` | APK, dev client | Local development on a device |
+| `preview` | APK, internal | Testing on real phones |
+| `production` | App bundle, version auto-increment | Google Play |
+
+Keys for builds live in the EAS environment for each profile, not in `.env`.
+
+## Project structure
+
+```text
+Landfall/
+├── app/                      # Screens (Expo Router: one file = one route)
+│   ├── _layout.tsx           # Root layout: fonts and database migrations
+│   ├── index.tsx             # Sign-in screen (no accounts yet)
+│   ├── onboarding.tsx        # Three intro cards, shown once
+│   ├── dashboard.tsx         # Home: Trips and Account tabs
+│   ├── j/[code].tsx          # Where an invite link opens
+│   └── trip/
+│       ├── new.tsx           # New trip, with destinations in order
+│       └── [id]/             # One trip: Timeline, Route, People, Money tabs
+│           ├── add.tsx       # Add a flight, stay, transport or activity
+│           ├── item/         # Item details: map, weather, photos
+│           ├── edit/         # Edit an item
+│           └── expense/      # Add an expense
+├── components/               # Feature components: timeline cards, maps, forms, sheets
+│   └── ui/                   # Base UI kit: button, input, badge, tab bar, dialog
+├── db/
+│   ├── schema/               # Drizzle tables
+│   ├── queries/              # Reads and writes per feature (*.web.ts = web stubs)
+│   ├── live.ts               # Live queries that watch several tables
+│   └── use-migrations.ts     # Runs migrations when the app starts
+├── drizzle/                  # Generated SQL migrations
+├── lib/                      # Logic with no UI
+│   ├── flight-lookup.ts      # AeroDataBox client
+│   ├── places.ts             # Google Places and Static Maps client
+│   ├── weather.ts            # Open-Meteo client
+│   ├── split.ts, money.ts    # Expense splits, money in minor units
+│   ├── reminders.ts          # Which reminders should exist
+│   ├── route.ts, geo.ts      # Stops and legs for the route map
+│   └── timeline.ts           # Group items by destination and day
+├── assets/                   # App icons, splash, world map outline
+├── docs/                     # Images for this README
+├── app.json, app.config.js   # Expo config (app.config.js adds the Maps key)
+├── eas.json                  # EAS build profiles
+└── .env.example              # Copy to .env and add your keys
+```
+
+## How it works
+
+### Data model
+
+All data is in one SQLite database on the phone.
+
+```mermaid
+erDiagram
+    trips ||--o{ segments : "has destinations"
+    trips ||--o{ items : "has"
+    trips ||--o{ places : "has"
+    trips ||--o{ people : "has"
+    trips ||--o{ expenses : "has"
+    trips ||--o{ photos : "has"
+    segments |o--o{ items : "groups"
+    places |o--o{ items : "from / to"
+    items ||--o{ item_people : "who goes"
+    people ||--o{ item_people : ""
+    items ||--o{ photos : "has"
+    items |o--o{ expenses : "linked to"
+    people ||--o{ expenses : "paid"
+    expenses ||--o{ expense_shares : "split into"
+    people ||--o{ expense_shares : "owes"
+```
+
+| Table | What it holds |
+|---|---|
+| `trips` | A trip |
+| `segments` | Destinations, in visiting order |
+| `items` | Timeline entries: `flight`, `lodging`, `transport`, `activity` (extra fields per kind are stored as JSON) |
+| `places` | Pinned addresses with coordinates |
+| `people`, `item_people` | Who is on the trip, and who goes to each item |
+| `expenses`, `expense_shares` | What was paid, by whom, and each person's saved share |
+| `photos` | Photos of a stay or place, linked to the phone's Landfall album |
+
+### Design choices
+
+| Choice | Why |
+|---|---|
+| Money is saved as whole numbers in minor units (`1234` = ¥1,234 = $12.34) | No rounding errors in the balances |
+| Splits are worked out once and saved | The person who pays the extra yen never changes, so totals always match |
+| Reminders come from a pure function of the itinerary | The rules can be tested without a phone; the app only syncs the result with the scheduled notifications |
+| Custom live queries ([`db/live.ts`](db/live.ts)) | Drizzle's `useLiveQuery` only watches one table; screens with related data need to update when any of their tables changes |
+| The flight map is drawn as SVG, not map tiles | No provider or key needed, and it looks the same on iOS, Android and web |
+| Profile and onboarding flag are kept outside SQLite | They belong to the install, not to a trip |
+
+## Roadmap
+
+- [x] Trips, destinations and timeline
+- [x] Flight lookup and address search
+- [x] Route map, weather and photos
+- [x] Shared expenses and balances
+- [x] Reminders
+- [x] Android builds with EAS
+- [ ] A small server to hold the API keys
+- [ ] Real invite links (random tokens) and sharing trips between phones
+
+---
+
+<p align="center">Made by <a href="https://github.com/axelmaximilianochavez">Axel Chavez</a></p>

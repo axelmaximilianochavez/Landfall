@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 48 48" fill="none">
+  <!-- Landfall mark, "bone" tone for dark backgrounds (components/landfall-logo.tsx) -->
+  <circle cx="24" cy="24" r="20.5" stroke="#F7F5EE" stroke-width="2.4"/>
+  <path d="M4.6 29.5H43.4" stroke="#F7F5EE" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M9 8.5C22 12.5 27.5 19.5 29 28" stroke="#7CF29B" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="29.2" cy="29.5" r="3.6" fill="#FF6A3D"/>
+</svg>
