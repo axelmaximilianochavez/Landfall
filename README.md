@@ -255,6 +255,12 @@ erDiagram
 - [ ] A small server to hold the API keys
 - [ ] Real invite links (random tokens) and sharing trips between phones
 
+## License
+
+© 2026 Axel Chavez. All rights reserved.
+
+The source is public to read, not to reuse. You may not copy, change or publish this code, or use it in your own apps, without written permission.
+
 ---
 
 <p align="center">Made by <a href="https://github.com/axelmaximilianochavez">Axel Chavez</a></p>
