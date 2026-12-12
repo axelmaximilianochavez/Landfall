@@ -17,7 +17,7 @@ import type { FullTrip, TimelineItem } from '@/db/queries/trip';
 import { updateItemDetails } from '@/db/queries/trip';
 import { formatDuration, toISODate } from '@/lib/date';
 import { countryFlag, formatMinutes, lookupFlight } from '@/lib/flight-lookup';
-import { formatMoney, toBaseMinor } from '@/lib/money';
+import { formatInBase } from '@/lib/money';
 import { mapsUrlFor, staticMapUrl } from '@/lib/places';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { formatDayLabel, formatItemTime } from '@/lib/timeline';
@@ -540,7 +540,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
               last
               value={
                 expense
-                  ? `${formatMoney(toBaseMinor(expense.amountMinor, expense.rateToBaseMicros), trip.baseCurrency)}${
+                  ? `${formatInBase(expense, trip.baseCurrency)}${
                       payer ? ` · ${payer.isSelf ? 'you' : displayNameOf(payer)} paid` : ''
                     }`
                   : item.kind === 'activity'

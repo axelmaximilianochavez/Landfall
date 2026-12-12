@@ -1,8 +1,16 @@
 import { AntDesign } from '@expo/vector-icons';
-import { useState } from 'react';
+import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
+import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import ReanimatedSwipeable, {
+  SwipeDirection,
+  type SwipeableMethods,
+} from 'react-native-gesture-handler/ReanimatedSwipeable';
 
+import { DeleteExpenseDialog } from '@/components/delete-expense-dialog';
 import { Text } from '@/components/ui/text';
+import { deleteExpense } from '@/db/queries/expense';
 import type { TripExpense } from '@/db/queries/trip';
 import type { Person } from '@/db/schema';
 import { toISODate } from '@/lib/date';
@@ -11,6 +19,8 @@ import {
   CATEGORY_LABEL,
   asCategory,
   formatMoney,
+  isRatePending,
+  sharesInBase,
   toBaseMinor,
   type ExpenseCategory,
 } from '@/lib/money';
@@ -35,6 +45,88 @@ const TILE: Record<ExpenseCategory, string> = {
 
 type Filter = 'all' | ExpenseCategory | 'mine';
 
+/** Width of the panel behind a card. Swiping past half of it runs the action. */
+const ACTION_WIDTH = 96;
+
+function ActionPanel({ kind }: { kind: 'edit' | 'delete' }) {
+  const edit = kind === 'edit';
+  return (
+    <View
+      style={{ width: ACTION_WIDTH }}
+      className={cn('items-center justify-center gap-1', edit ? 'bg-foreground' : 'bg-owed-muted')}
+    >
+      <AntDesign name={edit ? 'edit' : 'delete'} size={18} color={edit ? '#FFFFFF' : '#C93B3B'} />
+      <Text
+        className={cn(
+          'font-body-semibold text-[12.5px]',
+          edit ? 'text-primary-foreground' : 'text-owed-strong'
+        )}
+      >
+        {edit ? 'Edit' : 'Delete'}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * An expense card you can swipe: right to edit, left to delete. The panel
+ * shows behind the card, inside the same rounded box. A long press also edits,
+ * like the timeline cards.
+ */
+function SwipeRow({
+  children,
+  onEdit,
+  onDelete,
+}: {
+  children: React.ReactNode;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const swipeable = useRef<SwipeableMethods>(null);
+  // One action per swipe: a second event in quick succession is ignored.
+  const lastRun = useRef(0);
+
+  const run = (action: () => void) => {
+    const now = Date.now();
+    if (now - lastRun.current < 800) return;
+    lastRun.current = now;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    swipeable.current?.close();
+    action();
+  };
+
+  return (
+    <ReanimatedSwipeable
+      ref={swipeable}
+      containerStyle={{ borderRadius: 16, overflow: 'hidden' }}
+      overshootLeft={false}
+      overshootRight={false}
+      renderLeftActions={() => <ActionPanel kind="edit" />}
+      renderRightActions={() => <ActionPanel kind="delete" />}
+      // On release past half the panel, not when the slide ends: closing the
+      // row here cancels the slide, so it never reports "open" a second time.
+      onSwipeableWillOpen={(direction) =>
+        run(direction === SwipeDirection.RIGHT ? onEdit : onDelete)
+      }
+    >
+      <Pressable
+        onLongPress={() => run(onEdit)}
+        delayLongPress={500}
+        accessibilityHint="Swipe right to edit, left to delete"
+        accessibilityActions={[
+          { name: 'edit', label: 'Edit' },
+          { name: 'delete', label: 'Delete' },
+        ]}
+        onAccessibilityAction={(event) =>
+          event.nativeEvent.actionName === 'edit' ? onEdit() : onDelete()
+        }
+      >
+        {children}
+      </Pressable>
+    </ReanimatedSwipeable>
+  );
+}
+
 export function ExpenseList({
   expenses,
   people,
@@ -47,6 +139,7 @@ export function ExpenseList({
   selfPersonId?: string | null;
 }) {
   const [filter, setFilter] = useState<Filter>('all');
+  const [pendingDelete, setPendingDelete] = useState<TripExpense | null>(null);
 
   const nameOf = (personId: string) => {
     const person = people.find((p) => p.id === personId);
@@ -111,7 +204,7 @@ export function ExpenseList({
 
       {[...byDay.entries()].map(([day, dayExpenses]) => {
         const dayTotal = dayExpenses.reduce(
-          (sum, e) => sum + toBaseMinor(e.amountMinor, e.rateToBaseMicros),
+          (sum, e) => sum + toBaseMinor(e.amountMinor, e, baseCurrency),
           0
         );
         return (
@@ -127,57 +220,81 @@ export function ExpenseList({
 
             {dayExpenses.map((expense) => {
               const category = asCategory(expense.category);
-              const mine = expense.shares.find((s) => s.personId === selfPersonId);
+              const pending = isRatePending(expense);
+              const mine = sharesInBase(expense, baseCurrency).find((s) => s.personId === selfPersonId);
               const iPaid = expense.paidByPersonId === selfPersonId;
-              const myShare = toBaseMinor(mine?.shareAmountMinor ?? 0, expense.rateToBaseMicros);
-              const inBase = toBaseMinor(expense.amountMinor, expense.rateToBaseMicros);
+              const myShare = mine?.minor ?? 0;
+              const inBase = toBaseMinor(expense.amountMinor, expense, baseCurrency);
               const owedToMe = iPaid ? inBase - myShare : 0;
 
               return (
-                <View
+                <SwipeRow
                   key={expense.id}
-                  className="bg-card flex-row items-center gap-3 rounded-lg p-[13px]"
+                  // navigate, not push: the same edit page never opens twice.
+                  onEdit={() => router.navigate(`/trip/${expense.tripId}/expense/edit/${expense.id}`)}
+                  onDelete={() => setPendingDelete(expense)}
                 >
-                  <View
-                    className="h-[38px] w-[38px] items-center justify-center rounded-[12px]"
-                    style={{ backgroundColor: TILE[category] }}
-                  >
-                    <AntDesign name={ICON[category]} size={16} color={CATEGORY_COLOR[category]} />
-                  </View>
+                  <View className="bg-card flex-row items-center gap-3 rounded-lg p-[13px]">
+                    <View
+                      className="h-[38px] w-[38px] items-center justify-center rounded-[12px]"
+                      style={{ backgroundColor: TILE[category] }}
+                    >
+                      <AntDesign name={ICON[category]} size={16} color={CATEGORY_COLOR[category]} />
+                    </View>
 
-                  <View className="flex-1 gap-[2px]">
-                    <Text variant="body" className="font-body-medium text-[14.5px]" numberOfLines={1}>
-                      {expense.description}
-                    </Text>
-                    <Text variant="caption" numberOfLines={1}>
-                      {nameOf(expense.paidByPersonId)} paid · splits {expense.shares.length}{' '}
-                      {expense.shares.length === 1 ? 'way' : 'ways'}
-                      {expense.currency !== baseCurrency
-                        ? ` · ${formatMoney(expense.amountMinor, expense.currency)}`
-                        : ''}
-                    </Text>
-                  </View>
+                    <View className="flex-1 gap-[2px]">
+                      <Text variant="body" className="font-body-medium text-[14.5px]" numberOfLines={1}>
+                        {expense.description}
+                      </Text>
+                      <Text variant="caption" numberOfLines={1}>
+                        {nameOf(expense.paidByPersonId)} paid · splits {expense.shares.length}{' '}
+                        {expense.shares.length === 1 ? 'way' : 'ways'}
+                        {expense.currency !== baseCurrency && !pending
+                          ? ` · ${formatMoney(expense.amountMinor, expense.currency)}`
+                          : ''}
+                      </Text>
+                    </View>
 
-                  <View className="items-end gap-[2px]">
-                    <Text variant="metricSm" className="text-[16px]">
-                      {formatMoney(inBase, baseCurrency)}
-                    </Text>
-                    {iPaid && owedToMe > 0 ? (
-                      <Text variant="caption" className="text-settled-strong">
-                        you&apos;re owed {formatMoney(owedToMe, baseCurrency)}
+                    <View className="items-end gap-[2px]">
+                      <Text variant="metricSm" className="text-[16px]">
+                        {pending
+                          ? formatMoney(expense.amountMinor, expense.currency)
+                          : formatMoney(inBase, baseCurrency)}
                       </Text>
-                    ) : !iPaid && myShare > 0 ? (
-                      <Text variant="caption" className="text-owed-strong">
-                        you owe {formatMoney(myShare, baseCurrency)}
-                      </Text>
-                    ) : null}
+                      {pending ? (
+                        <Text variant="caption">rate pending</Text>
+                      ) : iPaid && owedToMe > 0 ? (
+                        <Text variant="caption" className="text-settled-strong">
+                          you&apos;re owed {formatMoney(owedToMe, baseCurrency)}
+                        </Text>
+                      ) : !iPaid && myShare > 0 ? (
+                        <Text variant="caption" className="text-owed-strong">
+                          you owe {formatMoney(myShare, baseCurrency)}
+                        </Text>
+                      ) : null}
+                    </View>
                   </View>
-                </View>
+                </SwipeRow>
               );
             })}
           </View>
         );
       })}
+
+      {visible.length > 0 ? (
+        <Text variant="caption" className="text-center">
+          Swipe an expense right to edit it, left to delete it.
+        </Text>
+      ) : null}
+
+      <DeleteExpenseDialog
+        expense={pendingDelete}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) deleteExpense(pendingDelete.id);
+          setPendingDelete(null);
+        }}
+      />
     </View>
   );
 }

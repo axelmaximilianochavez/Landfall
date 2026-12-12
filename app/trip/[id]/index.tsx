@@ -17,6 +17,7 @@ import { TripTabBar, type TripTab } from '@/components/trip-tab-bar';
 import { AvatarStack, personColor } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { useFillPendingRates } from '@/db/queries/expense';
 import { invitePerson, resendInvite, useTrip } from '@/db/queries/trip';
 import { formatTripDates } from '@/lib/date';
 import { currencySymbol } from '@/lib/money';
@@ -46,12 +47,16 @@ function BackButton() {
   );
 }
 
+const NO_EXPENSES: never[] = [];
+
 export default function TripDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { trip, error } = useTrip(id);
   const [tab, setTab] = useState<TripTab>('timeline');
   // Id of the person whose invite sheet is open, or null when closed.
   const [invitingId, setInvitingId] = useState<string | null>(null);
+  // Expenses saved offline get their exchange rate once we are online.
+  useFillPendingRates(trip?.expenses ?? NO_EXPENSES, trip?.baseCurrency ?? '');
 
   if (error || !trip) {
     return (

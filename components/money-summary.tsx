@@ -10,6 +10,7 @@ import {
   categoryTotals,
   currencySymbol,
   formatMoney,
+  isRatePending,
   toBaseMinor,
   tripTotals,
 } from '@/lib/money';
@@ -33,10 +34,11 @@ export function MoneySummary({
   selfPersonId?: string | null;
   peopleCount: number;
 }) {
-  const { totalMinor, yourShareMinor } = tripTotals(expenses, selfPersonId);
+  const { totalMinor, yourShareMinor } = tripTotals(expenses, baseCurrency, selfPersonId);
   const empty = expenses.length === 0;
-  const categories = categoryTotals(expenses);
+  const categories = categoryTotals(expenses, baseCurrency);
   const perPerson = peopleCount > 0 ? Math.round(totalMinor / peopleCount) : 0;
+  const pendingCount = expenses.filter(isRatePending).length;
 
   // Spend per destination. Each expense counts once, against the FIRST leg its
   // date falls in — legs share a boundary day (Japan 12–15, Korea 15–16), so
@@ -47,7 +49,7 @@ export function MoneySummary({
     const day = toISODate(expense.spentAt);
     const leg = segments.find((segment) => isWithinSegment(day, segment));
     if (!leg) continue;
-    const inBase = toBaseMinor(expense.amountMinor, expense.rateToBaseMicros);
+    const inBase = toBaseMinor(expense.amountMinor, expense, baseCurrency);
     perSegmentTotals.set(leg.id, (perSegmentTotals.get(leg.id) ?? 0) + inBase);
   }
   const perSegment = segments
@@ -108,6 +110,14 @@ export function MoneySummary({
           ))}
         </View>
       )}
+
+      {pendingCount > 0 ? (
+        <Text variant="bodySm" className="text-[12.5px] leading-[18px] text-[#CFCBBE]">
+          {pendingCount === 1 ? '1 expense is' : `${pendingCount} expenses are`} waiting for an
+          exchange rate and not in these totals yet. Open the trip when you are online to add{' '}
+          {pendingCount === 1 ? 'it' : 'them'}.
+        </Text>
+      ) : null}
 
       {!empty ? (
         <>

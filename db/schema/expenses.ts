@@ -27,7 +27,9 @@ export const expenses = sqliteTable(
     currency: text('currency').notNull(),
 
     // Rate used to convert to trips.baseCurrency, captured at entry
-    // time and frozen. Stored * 1e6 as an integer.
+    // time and frozen. Stored * 1e6 as an integer, per WHOLE unit:
+    // 1 EUR = ¥174.42 is 174_420_000. 0 means saved offline, rate
+    // still to fetch (lib/money.ts RATE_PENDING).
     // If you look the rate up fresh on every render, last week's
     // dinner changes price every time you open the app.
     rateToBaseMicros: integer('rate_to_base_micros').notNull().default(1_000_000),

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Pressable,
@@ -10,29 +10,38 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CurrencyPicker } from '@/components/currency-picker';
+import { DeleteExpenseDialog } from '@/components/delete-expense-dialog';
 import { personColor } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { createExpense } from '@/db/queries/expense';
-import type { FullTrip } from '@/db/queries/trip';
+import { createExpense, deleteExpense, updateExpense } from '@/db/queries/expense';
+import type { FullTrip, TripExpense } from '@/db/queries/trip';
 import type { ItemKind } from '@/db/schema';
+import { toISODate } from '@/lib/date';
+import { getRate } from '@/lib/fx';
 import {
   CATEGORY_LABEL,
   EXPENSE_CATEGORIES,
+  RATE_PENDING,
+  asCategory,
   currencySymbol,
   decimalsFor,
   formatMoney,
   groupDigits,
+  isRatePending,
+  minorToInput,
   parseAmountToMinor,
+  rateToMicros,
   sanitizeAmountInput,
+  toBaseMinor,
   type ExpenseCategory,
 } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { evenShareMinor } from '@/lib/split';
 import { cn } from '@/lib/utils';
 
-/** The add-expense form. The route resolves the trip and renders this. */
 /** Longest amount the field accepts. Separators do not count. */
 const MAX_DIGITS = 7;
 
@@ -52,18 +61,66 @@ const KIND_DOT: Record<ItemKind, string> = {
   activity: 'bg-place',
 };
 
-export function ExpenseForm({ trip }: { trip: FullTrip }) {
-  const [amountText, setAmountText] = useState('');
-  const [description, setDescription] = useState('');
-  const [category, setCategory] = useState<ExpenseCategory>('food');
-  const [covers, setCovers] = useState<string[] | null>(null);
-  const [paidBy, setPaidBy] = useState<string | null>(null);
+/**
+ * The add-expense form, and the edit form when `expense` is given.
+ * The route resolves the trip and renders this.
+ */
+export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripExpense }) {
+  const editing = !!expense;
+  const [amountText, setAmountText] = useState(
+    expense ? minorToInput(expense.amountMinor, expense.currency) : ''
+  );
+  const [description, setDescription] = useState(expense?.description ?? '');
+  const [category, setCategory] = useState<ExpenseCategory>(
+    expense ? asCategory(expense.category) : 'food'
+  );
+  const [covers, setCovers] = useState<string[] | null>(
+    expense ? expense.shares.map((s) => s.personId) : null
+  );
+  const [paidBy, setPaidBy] = useState<string | null>(expense?.paidByPersonId ?? null);
   const [pickingPayer, setPickingPayer] = useState(false);
-  const [itemId, setItemId] = useState<string | null>(null);
+  const [itemId, setItemId] = useState<string | null>(expense?.itemId ?? null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const amountRef = useRef<TextInput>(null);
+  // An edit keeps the day it was spent, so its rate stays that day's rate.
+  const [spentAt] = useState(() => expense?.spentAt ?? new Date());
 
-  const currency = trip.baseCurrency;
+  const base = trip.baseCurrency;
+  // Used on this trip (newest first), then the trip currency. The last one
+  // used is the default, so in Europe you pick EUR once and it stays.
+  const recent = [...new Set([...trip.expenses.map((e) => e.currency).reverse(), base])];
+  const [currency, setCurrency] = useState(expense?.currency ?? recent[0]);
+  const foreign = currency !== base;
+
+  // Editing without changing the currency keeps the rate already saved.
+  const keptRate =
+    expense && currency === expense.currency && !isRatePending(expense)
+      ? expense.rateToBaseMicros
+      : null;
+
+  // Otherwise fetch the rate for the day. undefined while loading, null if it failed.
+  const [fetched, setFetched] = useState<{ currency: string; rate: number | null } | null>(null);
+  useEffect(() => {
+    if (currency === base || keptRate !== null) return;
+    let live = true;
+    getRate(currency, base, toISODate(spentAt)).then((rate) => {
+      if (live) setFetched({ currency, rate });
+    });
+    return () => {
+      live = false;
+    };
+  }, [currency, base, keptRate, spentAt]);
+  const rate = fetched?.currency === currency ? fetched.rate : undefined;
+  // No rate yet (offline): save anyway, the trip screen fills it in later.
+  const rateToBaseMicros = !foreign
+    ? 1_000_000
+    : (keptRate ?? (rate ? rateToMicros(rate) : RATE_PENDING));
+
   const amountMinor = parseAmountToMinor(amountText, currency);
+  const inBase =
+    foreign && amountMinor && rateToBaseMicros !== RATE_PENDING
+      ? toBaseMinor(amountMinor, { currency, rateToBaseMicros }, base)
+      : null;
   const people = trip.people;
   const self = people.find((p) => p.isSelf);
   const covered = covers ?? people.map((p) => p.id); // default: everyone
@@ -78,23 +135,36 @@ export function ExpenseForm({ trip }: { trip: FullTrip }) {
 
   const save = () => {
     if (!canSave || !amountMinor || !payerId) return;
-    createExpense({
-      tripId: trip.id,
+    const fields = {
       description: description.trim(),
       category,
       amountMinor,
       currency,
+      rateToBaseMicros,
       paidByPersonId: payerId,
-      spentAt: new Date(),
       coveredPersonIds: covered,
       itemId,
-    });
+    };
+    if (expense) updateExpense({ id: expense.id, ...fields });
+    else createExpense({ tripId: trip.id, spentAt, ...fields });
+    router.back();
+  };
+
+  const remove = () => {
+    if (!expense) return;
+    setConfirmingDelete(false);
+    deleteExpense(expense.id);
     router.back();
   };
 
   // Bookings you can attach this to. Anything already paid for drops off the
   // list, so the same flight cannot be expensed twice.
-  const spokenFor = new Set(trip.expenses.map((expense) => expense.itemId).filter(Boolean));
+  const spokenFor = new Set(
+    trip.expenses
+      .filter((other) => other.id !== expense?.id)
+      .map((other) => other.itemId)
+      .filter(Boolean)
+  );
   const linkable = trip.items.filter((item) => !spokenFor.has(item.id));
   const linkedItem = trip.items.find((item) => item.id === itemId);
 
@@ -122,13 +192,19 @@ export function ExpenseForm({ trip }: { trip: FullTrip }) {
     if (cleaned !== null) setAmountText(cleaned);
   };
 
+  const changeCurrency = (next: string) => {
+    setCurrency(next);
+    // '5.50' is fine in EUR but not in JPY, so clean the amount for the new one.
+    setAmountText(sanitizeAmountInput(amountText, next, MAX_DIGITS) ?? '');
+  };
+
   return (
     <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
       <KeyboardAvoidingView className="flex-1" behavior="padding">
         <ScrollView contentContainerClassName="gap-5 px-5 pb-5 pt-4" keyboardShouldPersistTaps="handled">
           <View className="flex-row items-center justify-between">
             <Text variant="h1" className="text-[30px] leading-[30px]">
-              Add expense
+              {editing ? 'Edit expense' : 'Add expense'}
             </Text>
             <Pressable onPress={() => router.back()} accessibilityRole="button">
               <Text variant="body" className="text-muted-foreground">
@@ -162,6 +238,15 @@ export function ExpenseForm({ trip }: { trip: FullTrip }) {
                 {amountText ? groupDigits(amountText) : placeholder}
               </Text>
             </View>
+            {inBase !== null ? (
+              <Text variant="mono" className="text-muted-foreground text-[13px]">
+                ≈ {formatMoney(inBase, base)}
+              </Text>
+            ) : foreign && amountMinor && keptRate === null && rate === null ? (
+              <Text variant="mono" className="text-muted-foreground text-[13px]">
+                {base} amount added when online
+              </Text>
+            ) : null}
             <TextInput
               ref={amountRef}
               value={amountText}
@@ -175,6 +260,8 @@ export function ExpenseForm({ trip }: { trip: FullTrip }) {
               className="opacity-0"
             />
           </Pressable>
+
+          <CurrencyPicker value={currency} onChange={changeCurrency} recent={recent} />
 
           <View className="gap-[7px]">
             <Text variant="label">What for</Text>
@@ -339,12 +426,25 @@ export function ExpenseForm({ trip }: { trip: FullTrip }) {
           </View>
         </ScrollView>
 
-        <View className="border-border bg-background/95 border-t px-5 pb-4 pt-3">
+        <View className="border-border bg-background/95 gap-[10px] border-t px-5 pb-4 pt-3">
+          {editing ? (
+            <Button variant="destructive" size="block" onPress={() => setConfirmingDelete(true)}>
+              <Text>Delete expense</Text>
+            </Button>
+          ) : null}
           <Button size="block" onPress={save} disabled={!canSave}>
-            <Text>Save expense</Text>
+            <Text>{editing ? 'Save changes' : 'Save expense'}</Text>
           </Button>
         </View>
       </KeyboardAvoidingView>
+
+      {expense ? (
+        <DeleteExpenseDialog
+          expense={confirmingDelete ? expense : null}
+          onConfirm={remove}
+          onCancel={() => setConfirmingDelete(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

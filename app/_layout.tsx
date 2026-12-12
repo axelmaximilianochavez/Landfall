@@ -12,6 +12,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Reminders } from '@/components/reminders';
 import { Text } from '@/components/ui/text';
@@ -58,8 +59,9 @@ export default function RootLayout() {
 
   // Order matters: expo-router places explicitly declared screens FIRST, and
   // React Navigation treats the first screen as the initial route.
+  // The root view lets swipe gestures work anywhere (expense list rows).
   return (
-    <>
+    <GestureHandlerRootView style={{ flex: 1 }}>
       {/* After migrations, since it reads the itinerary. */}
       <Reminders />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FAFAF7' } }}>
@@ -72,8 +74,9 @@ export default function RootLayout() {
         <Stack.Screen name="trip/[id]/item/[itemId]" />
         <Stack.Screen name="trip/[id]/edit/[itemId]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="trip/[id]/expense/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="trip/[id]/expense/edit/[expenseId]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="j/[code]" />
       </Stack>
-    </>
+    </GestureHandlerRootView>
   );
 }

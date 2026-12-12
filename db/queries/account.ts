@@ -55,7 +55,7 @@ export function useAccountSummary(today: string): { summary: AccountSummary | un
     const self = trip.people.find((p) => p.isSelf);
     if (!self || !trip.expenses.length) continue;
 
-    const [mine] = personBalances(trip.expenses, [self.id]);
+    const [mine] = personBalances(trip.expenses, [self.id], trip.baseCurrency);
     const entry = byCurrency.get(trip.baseCurrency) ?? {
       currency: trip.baseCurrency,
       paidMinor: 0,

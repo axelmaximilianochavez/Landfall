@@ -22,7 +22,62 @@ const SYMBOLS: Record<string, string> = {
   MXN: 'MX$',
   BRL: 'R$',
   INR: '₹',
+  HKD: 'HK$',
+  NZD: 'NZ$',
+  TWD: 'NT$',
+  VND: '₫',
+  PHP: '₱',
 };
+
+/**
+ * Currencies you can log an expense in. The first 30 are the ones Frankfurter
+ * has (lib/fx.ts); the rest come from the backup source.
+ */
+export const CURRENCIES: { code: string; name: string }[] = [
+  { code: 'AUD', name: 'Australian dollar' },
+  { code: 'BRL', name: 'Brazilian real' },
+  { code: 'CAD', name: 'Canadian dollar' },
+  { code: 'CHF', name: 'Swiss franc' },
+  { code: 'CNY', name: 'Chinese yuan' },
+  { code: 'CZK', name: 'Czech koruna' },
+  { code: 'DKK', name: 'Danish krone' },
+  { code: 'EUR', name: 'Euro' },
+  { code: 'GBP', name: 'British pound' },
+  { code: 'HKD', name: 'Hong Kong dollar' },
+  { code: 'HUF', name: 'Hungarian forint' },
+  { code: 'IDR', name: 'Indonesian rupiah' },
+  { code: 'ILS', name: 'Israeli shekel' },
+  { code: 'INR', name: 'Indian rupee' },
+  { code: 'ISK', name: 'Icelandic króna' },
+  { code: 'JPY', name: 'Japanese yen' },
+  { code: 'KRW', name: 'South Korean won' },
+  { code: 'MXN', name: 'Mexican peso' },
+  { code: 'MYR', name: 'Malaysian ringgit' },
+  { code: 'NOK', name: 'Norwegian krone' },
+  { code: 'NZD', name: 'New Zealand dollar' },
+  { code: 'PHP', name: 'Philippine peso' },
+  { code: 'PLN', name: 'Polish złoty' },
+  { code: 'RON', name: 'Romanian leu' },
+  { code: 'SEK', name: 'Swedish krona' },
+  { code: 'SGD', name: 'Singapore dollar' },
+  { code: 'THB', name: 'Thai baht' },
+  { code: 'TRY', name: 'Turkish lira' },
+  { code: 'USD', name: 'US dollar' },
+  { code: 'ZAR', name: 'South African rand' },
+  { code: 'AED', name: 'UAE dirham' },
+  { code: 'ARS', name: 'Argentine peso' },
+  { code: 'CLP', name: 'Chilean peso' },
+  { code: 'COP', name: 'Colombian peso' },
+  { code: 'EGP', name: 'Egyptian pound' },
+  { code: 'MAD', name: 'Moroccan dirham' },
+  { code: 'PEN', name: 'Peruvian sol' },
+  { code: 'TWD', name: 'Taiwan dollar' },
+  { code: 'VND', name: 'Vietnamese dong' },
+];
+
+export function currencyName(code: string): string {
+  return CURRENCIES.find((c) => c.code === code.toUpperCase())?.name ?? code.toUpperCase();
+}
 
 export function currencySymbol(code: string): string {
   return SYMBOLS[code.toUpperCase()] ?? code.toUpperCase();
@@ -43,21 +98,78 @@ export function formatMoney(amountMinor: number, code: string): string {
   return `${negative ? '-' : ''}${currencySymbol(code)}${grouped}${cents}`;
 }
 
+/** Rate of an expense saved offline, before a rate could be fetched. */
+export const RATE_PENDING = 0;
+
+/** The rate fields every expense carries. */
+export type Rated = {
+  currency: string;
+  /** 1 whole unit of `currency` in the base currency, × 1e6. 0 = pending. */
+  rateToBaseMicros: number;
+};
+
+export function isRatePending(expense: Rated): boolean {
+  return expense.rateToBaseMicros === RATE_PENDING;
+}
+
+/** 174.42 -> 174_420_000. */
+export function rateToMicros(rate: number): number {
+  return Math.round(rate * 1_000_000);
+}
+
 /**
- * Converts a minor amount into the trip's base currency.
+ * Converts a minor amount of an expense into the trip's base currency.
  *
  * The rate is the one frozen on the expense when it was logged, not today's —
  * otherwise last week's dinner changes price every time you open the app.
+ * The decimals shift matters: €5.00 is 500 cents, but ¥872 is 872 yen.
+ * A pending rate gives 0.
  */
-export function toBaseMinor(amountMinor: number, rateToBaseMicros: number): number {
-  return Math.round((amountMinor * rateToBaseMicros) / 1_000_000);
+export function toBaseMinor(amountMinor: number, expense: Rated, baseCurrency: string): number {
+  const shift = decimalsFor(baseCurrency) - decimalsFor(expense.currency);
+  const raw = amountMinor * expense.rateToBaseMicros;
+  // Divide rather than multiply by 0.01, which is not exact in floating point.
+  return Math.round(shift >= 0 ? (raw * 10 ** shift) / 1_000_000 : raw / (1_000_000 * 10 ** -shift));
 }
 
-export type ExpenseLike = {
+/** '¥872 (€5.00)', '¥1,480', or '€5.00, rate pending'. */
+export function formatInBase(expense: Rated & { amountMinor: number }, baseCurrency: string): string {
+  const original = formatMoney(expense.amountMinor, expense.currency);
+  if (expense.currency === baseCurrency) return original;
+  if (isRatePending(expense)) return `${original}, rate pending`;
+  return `${formatMoney(toBaseMinor(expense.amountMinor, expense, baseCurrency), baseCurrency)} (${original})`;
+}
+
+export type ExpenseLike = Rated & {
   amountMinor: number;
-  rateToBaseMicros: number;
   shares: { personId: string; shareAmountMinor: number }[];
 };
+
+/**
+ * Each share in the base currency, adding up to the converted total.
+ *
+ * Rounding each share alone can be off: €10 as 334/333/333 cents gives
+ * ¥583 + ¥581 + ¥581 = ¥1,745, but the total is ¥1,744. The extra yen moves
+ * onto the first shares, so the balances still sum to zero.
+ */
+export function sharesInBase(
+  expense: ExpenseLike,
+  baseCurrency: string
+): { personId: string; minor: number }[] {
+  const converted = expense.shares.map((s) => ({
+    personId: s.personId,
+    minor: toBaseMinor(s.shareAmountMinor, expense, baseCurrency),
+  }));
+  let diff =
+    toBaseMinor(expense.amountMinor, expense, baseCurrency) -
+    converted.reduce((sum, s) => sum + s.minor, 0);
+  for (let i = 0; diff !== 0 && converted.length > 0; i = (i + 1) % converted.length) {
+    const step = Math.sign(diff);
+    converted[i].minor += step;
+    diff -= step;
+  }
+  return converted;
+}
 
 export type TripTotals = {
   /** Everything spent, in the trip's base currency, minor units. */
@@ -73,17 +185,19 @@ export type TripTotals = {
  * and any bug leaves numbers that disagree with the rows they came from —
  * see the note in db/schema/index.ts.
  */
-export function tripTotals(expenses: ExpenseLike[], selfPersonId?: string | null): TripTotals {
+export function tripTotals(
+  expenses: ExpenseLike[],
+  baseCurrency: string,
+  selfPersonId?: string | null
+): TripTotals {
   let totalMinor = 0;
   let yourShareMinor = 0;
 
   for (const expense of expenses) {
-    totalMinor += toBaseMinor(expense.amountMinor, expense.rateToBaseMicros);
+    totalMinor += toBaseMinor(expense.amountMinor, expense, baseCurrency);
     if (!selfPersonId) continue;
-    for (const share of expense.shares) {
-      if (share.personId === selfPersonId) {
-        yourShareMinor += toBaseMinor(share.shareAmountMinor, expense.rateToBaseMicros);
-      }
+    for (const share of sharesInBase(expense, baseCurrency)) {
+      if (share.personId === selfPersonId) yourShareMinor += share.minor;
     }
   }
 
@@ -132,16 +246,19 @@ export type PersonBalance = {
  * rewrite them, and any bug leaves numbers that disagree with the underlying
  * rows with no way to tell which is right.
  */
-export function personBalances(expenses: PaidExpense[], personIds: string[]): PersonBalance[] {
+export function personBalances(
+  expenses: PaidExpense[],
+  personIds: string[],
+  baseCurrency: string
+): PersonBalance[] {
   const paid = new Map<string, number>();
   const share = new Map<string, number>();
 
   for (const expense of expenses) {
-    const inBase = toBaseMinor(expense.amountMinor, expense.rateToBaseMicros);
+    const inBase = toBaseMinor(expense.amountMinor, expense, baseCurrency);
     paid.set(expense.paidByPersonId, (paid.get(expense.paidByPersonId) ?? 0) + inBase);
-    for (const s of expense.shares) {
-      const owed = toBaseMinor(s.shareAmountMinor, expense.rateToBaseMicros);
-      share.set(s.personId, (share.get(s.personId) ?? 0) + owed);
+    for (const s of sharesInBase(expense, baseCurrency)) {
+      share.set(s.personId, (share.get(s.personId) ?? 0) + s.minor);
     }
   }
 
@@ -154,12 +271,13 @@ export function personBalances(expenses: PaidExpense[], personIds: string[]): Pe
 
 /** Totals per category, biggest first, for the stacked bar and its legend. */
 export function categoryTotals(
-  expenses: PaidExpense[]
+  expenses: PaidExpense[],
+  baseCurrency: string
 ): { category: ExpenseCategory; totalMinor: number }[] {
   const totals = new Map<ExpenseCategory, number>();
   for (const expense of expenses) {
     const key = asCategory(expense.category);
-    totals.set(key, (totals.get(key) ?? 0) + toBaseMinor(expense.amountMinor, expense.rateToBaseMicros));
+    totals.set(key, (totals.get(key) ?? 0) + toBaseMinor(expense.amountMinor, expense, baseCurrency));
   }
   return [...totals.entries()]
     .map(([category, totalMinor]) => ({ category, totalMinor }))
@@ -189,6 +307,12 @@ export function parseAmountToMinor(text: string, code: string): number | null {
   const padded = (fraction + '00').slice(0, 2);
   const value = Number(whole || '0') * 100 + Number(padded || '0');
   return Number.isFinite(value) ? value : null;
+}
+
+/** The amount as the field shows it: 550 -> '5.50' in EUR, 2500 -> '2500' in CLP. */
+export function minorToInput(amountMinor: number, code: string): string {
+  if (decimalsFor(code) === 0) return String(amountMinor);
+  return `${Math.floor(amountMinor / 100)}.${String(amountMinor % 100).padStart(2, '0')}`;
 }
 
 /** Groups the integer part with commas: '1234556' -> '1,234,556'. */

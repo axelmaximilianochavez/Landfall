@@ -1,0 +1,18 @@
+import { useLocalSearchParams } from 'expo-router';
+
+import { ExpenseForm } from '@/components/expense-form';
+import { FormFallback } from '@/components/item-form-fallback';
+import { useTrip } from '@/db/queries/trip';
+
+export default function EditExpense() {
+  const { id, expenseId } = useLocalSearchParams<{ id: string; expenseId: string }>();
+  const { trip, error } = useTrip(id);
+  const expense = trip?.expenses.find((candidate) => candidate.id === expenseId);
+
+  if (!trip) return <FormFallback error={error} />;
+  // Deleting pops this screen, but the live query can render once more first.
+  if (!expense) return <FormFallback message="This expense is no longer on the trip." />;
+
+  // Keyed so the form starts fresh if the route is reused for another expense.
+  return <ExpenseForm key={expense.id} trip={trip} expense={expense} />;
+}

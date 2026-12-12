@@ -25,7 +25,8 @@ export function BalancesCard({
 }) {
   const balances = personBalances(
     expenses,
-    people.map((p) => p.id)
+    people.map((p) => p.id),
+    baseCurrency
   );
   const total = balances.reduce((sum, b) => sum + b.paidMinor, 0);
   const each = people.length ? Math.round(total / people.length) : 0;

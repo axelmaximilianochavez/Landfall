@@ -17,3 +17,6 @@ export const sqliteDb = openDatabaseSync(DATABASE_NAME, { enableChangeListener: 
 sqliteDb.execSync('PRAGMA foreign_keys = ON;');
 
 export const db: ExpoSQLiteDatabase<typeof schema> = drizzle(sqliteDb, { schema });
+
+/** The `tx` handed to a db.transaction callback. */
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];

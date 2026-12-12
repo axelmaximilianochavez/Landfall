@@ -2,7 +2,7 @@ import { and, asc, desc, eq, getTableName, isNull } from 'drizzle-orm';
 
 import { newId } from '@/lib/id';
 
-import { db } from '../client';
+import { db, type Tx } from '../client';
 import { useLiveTables } from '../live';
 import {
   expenseShares,
@@ -105,8 +105,6 @@ export type PlaceInput = {
   lng: number;
   googlePlaceId: string;
 };
-
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
  * Points the item at `place`: rewrites the row it already has, or adds one.
