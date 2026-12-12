@@ -252,6 +252,7 @@ export default function TripDetail() {
                   <BalancesCard
                     people={trip.people}
                     expenses={trip.expenses}
+                    settlements={trip.settlements}
                     baseCurrency={trip.baseCurrency}
                   />
                   <ExpenseList
@@ -281,7 +282,7 @@ export default function TripDetail() {
             variant={trip.expenses.length ? 'settle' : 'outline'}
             size="sm"
             disabled={trip.expenses.length === 0}
-            onPress={() => {}}
+            onPress={() => router.push(`/trip/${trip.id}/settle`)}
           >
             <Text className="text-[15px]">Settle up</Text>
           </Button>

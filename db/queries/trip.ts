@@ -12,6 +12,7 @@ import {
   people,
   places,
   segments,
+  settlements,
   trips,
   type Item,
   type ItemDetails,
@@ -21,6 +22,7 @@ import {
   type Person,
   type Place,
   type Segment,
+  type Settlement,
   type Trip,
 } from '../schema';
 
@@ -35,6 +37,7 @@ export type FullTrip = Trip & {
   people: Person[];
   items: TimelineItem[];
   expenses: TripExpense[];
+  settlements: Settlement[];
 };
 
 // Every table this read touches, so adding an item refreshes the timeline
@@ -48,6 +51,7 @@ const TRIP_TABLES = [
   itemPeople,
   expenses,
   expenseShares,
+  settlements,
 ].map(getTableName);
 
 /** One trip with everything the detail screen renders, kept live. */
@@ -68,6 +72,10 @@ export function useTrip(tripId: string): { trip: FullTrip | undefined; error?: E
             where: isNull(expenses.deletedAt),
             orderBy: [asc(expenses.spentAt)],
             with: { shares: true },
+          },
+          settlements: {
+            where: isNull(settlements.deletedAt),
+            orderBy: [asc(settlements.paidAt)],
           },
         },
       }),

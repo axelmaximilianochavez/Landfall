@@ -235,9 +235,14 @@ export type PersonBalance = {
   paidMinor: number;
   /** What they owe of the total, in base currency. */
   shareMinor: number;
-  /** paid − share. Positive means the trip owes them. */
+  /** Paid back to others minus received from others (settlements). */
+  settledMinor: number;
+  /** paid − share + settled. Positive means the trip owes them. */
   netMinor: number;
 };
+
+/** A recorded repayment, in base currency (db/schema/settlements.ts). */
+export type SettlementLike = { fromPersonId: string; toPersonId: string; amountMinor: number };
 
 /**
  * Per-person balances, derived from the rows.
@@ -245,14 +250,19 @@ export type PersonBalance = {
  * Deliberately not stored: every edit to any expense would have to fan out and
  * rewrite them, and any bug leaves numbers that disagree with the underlying
  * rows with no way to tell which is right.
+ *
+ * Settlements move money between two people, so they keep the sum at zero:
+ * the payer's balance goes up, the receiver's goes down.
  */
 export function personBalances(
   expenses: PaidExpense[],
   personIds: string[],
-  baseCurrency: string
+  baseCurrency: string,
+  settlements: SettlementLike[] = []
 ): PersonBalance[] {
   const paid = new Map<string, number>();
   const share = new Map<string, number>();
+  const settled = new Map<string, number>();
 
   for (const expense of expenses) {
     const inBase = toBaseMinor(expense.amountMinor, expense, baseCurrency);
@@ -262,10 +272,22 @@ export function personBalances(
     }
   }
 
+  for (const s of settlements) {
+    settled.set(s.fromPersonId, (settled.get(s.fromPersonId) ?? 0) + s.amountMinor);
+    settled.set(s.toPersonId, (settled.get(s.toPersonId) ?? 0) - s.amountMinor);
+  }
+
   return personIds.map((personId) => {
     const paidMinor = paid.get(personId) ?? 0;
     const shareMinor = share.get(personId) ?? 0;
-    return { personId, paidMinor, shareMinor, netMinor: paidMinor - shareMinor };
+    const settledMinor = settled.get(personId) ?? 0;
+    return {
+      personId,
+      paidMinor,
+      shareMinor,
+      settledMinor,
+      netMinor: paidMinor - shareMinor + settledMinor,
+    };
   });
 }
 

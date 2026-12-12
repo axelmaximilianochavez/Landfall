@@ -4,7 +4,7 @@ import { personBalances } from '@/lib/money';
 
 import { db } from '../client';
 import { useLiveTables } from '../live';
-import { expenseShares, expenses, people, trips } from '../schema';
+import { expenseShares, expenses, people, settlements, trips } from '../schema';
 
 /** Your money in one currency, summed over every trip that totals in it. */
 export type CurrencyTotals = {
@@ -13,7 +13,7 @@ export type CurrencyTotals = {
   paidMinor: number;
   /** Your share of what was spent. */
   shareMinor: number;
-  /** paid − share. Positive: you are owed. Negative: you owe. */
+  /** paid − share + paid back. Positive: you are owed. Negative: you owe. */
   netMinor: number;
 };
 
@@ -25,7 +25,7 @@ export type AccountSummary = {
   money: CurrencyTotals[];
 };
 
-const ACCOUNT_TABLES = [trips, people, expenses, expenseShares].map(getTableName);
+const ACCOUNT_TABLES = [trips, people, expenses, expenseShares, settlements].map(getTableName);
 
 /**
  * Totals across every trip on this device, for the Account tab.
@@ -42,6 +42,7 @@ export function useAccountSummary(today: string): { summary: AccountSummary | un
         with: {
           people: true,
           expenses: { where: isNull(expenses.deletedAt), with: { shares: true } },
+          settlements: { where: isNull(settlements.deletedAt) },
         },
       }),
     ACCOUNT_TABLES,
@@ -55,7 +56,7 @@ export function useAccountSummary(today: string): { summary: AccountSummary | un
     const self = trip.people.find((p) => p.isSelf);
     if (!self || !trip.expenses.length) continue;
 
-    const [mine] = personBalances(trip.expenses, [self.id], trip.baseCurrency);
+    const [mine] = personBalances(trip.expenses, [self.id], trip.baseCurrency, trip.settlements);
     const entry = byCurrency.get(trip.baseCurrency) ?? {
       currency: trip.baseCurrency,
       paidMinor: 0,

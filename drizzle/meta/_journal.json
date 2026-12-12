@@ -29,6 +29,13 @@
       "when": 1791787275801,
       "tag": "0003_chilly_nico_minoru",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797057042264,
+      "tag": "0004_swift_warstar",
+      "breakpoints": true
     }
   ]
 }

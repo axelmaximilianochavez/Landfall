@@ -7,6 +7,7 @@ import type {
   Person,
   Place,
   Segment,
+  Settlement,
   Trip,
 } from '../schema';
 
@@ -21,6 +22,7 @@ export type FullTrip = Trip & {
   people: Person[];
   items: TimelineItem[];
   expenses: TripExpense[];
+  settlements: Settlement[];
 };
 
 export type NewItemInput = {

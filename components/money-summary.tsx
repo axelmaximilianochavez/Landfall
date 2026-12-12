@@ -135,7 +135,7 @@ export function MoneySummary({
             ))}
             <View className="items-end gap-[4px]">
               <Text variant="monoSm" className="text-[#8A8D95]">
-                PER PERSON
+                AVERAGE EACH
               </Text>
               <Text variant="metricSm" className="text-primary-foreground">
                 {formatMoney(perPerson, baseCurrency)}

@@ -14,6 +14,34 @@ export function initialOf(name: string) {
   return (name.trim()[0] ?? '?').toUpperCase();
 }
 
+/** One person's initial in their colour. `index` is their place in the trip's people list. */
+export function PersonAvatar({
+  index,
+  initial,
+  size = 32,
+}: {
+  index: number;
+  initial: string;
+  size?: number;
+}) {
+  return (
+    <View
+      style={{ width: size, height: size }}
+      className={cn('items-center justify-center rounded-full', personColor(index))}
+    >
+      <Text
+        className={cn(
+          'font-body-semibold',
+          index === 0 ? 'text-primary-foreground' : 'text-white'
+        )}
+        style={{ fontSize: size * 0.4 }}
+      >
+        {initial}
+      </Text>
+    </View>
+  );
+}
+
 /**
  * Overlapping initials, as on the trip card (design canvas 1c).
  * `ringClassName` should match the surface behind it so the ring reads as a cut-out.

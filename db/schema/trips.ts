@@ -8,6 +8,7 @@ import { people } from './people';
 import { photos } from './photos';
 import { places } from './places';
 import { segments } from './segments';
+import { settlements } from './settlements';
 
 export const trips = sqliteTable(
   'trips',
@@ -40,6 +41,7 @@ export const tripsRelations = relations(trips, ({ many }) => ({
   items: many(items),
   expenses: many(expenses),
   photos: many(photos),
+  settlements: many(settlements),
 }));
 
 export type Trip = typeof trips.$inferSelect;
