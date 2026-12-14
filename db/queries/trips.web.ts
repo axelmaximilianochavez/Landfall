@@ -12,6 +12,8 @@ export type NewTripInput = {
   destinations?: NewDestination[];
   companions?: string[];
   selfName?: string;
+  /** Your photo URL, from Google sign-in. */
+  selfPhoto?: string | null;
 };
 
 /** No database on web (see db/client.web.ts), so there are never any trips. */

@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AddressField } from '@/components/address-field';
 import { DestinationSheet } from '@/components/destination-sheet';
-import { initialOf, personColor } from '@/components/ui/avatar-stack';
+import { PersonAvatar, initialOf } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DateField } from '@/components/ui/date-field';
@@ -635,16 +635,14 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
                         on ? 'bg-primary' : 'bg-well'
                       )}
                     >
-                      <View
-                        className={cn(
-                          'h-6 w-6 items-center justify-center rounded-full',
-                          personColor(index)
-                        )}
-                      >
-                        <Text className="font-body-semibold text-[11px] text-white">
-                          {initialOf(person.displayName)}
-                        </Text>
-                      </View>
+                      <PersonAvatar
+                        index={index}
+                        initial={initialOf(person.displayName)}
+                        photo={person.avatarUri}
+                        size={24}
+                        fontSize={11}
+                        textClassName="text-white"
+                      />
                       <Text
                         className={cn(
                           'font-body-medium text-[13px]',

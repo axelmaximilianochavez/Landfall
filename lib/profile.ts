@@ -3,18 +3,32 @@ import { useCallback, useEffect, useState } from 'react';
 
 const KEY = 'landfall.profile.v1';
 
-/** The person using this device. */
-export type Profile = { name: string; email: string };
+/** The person using this device. `photo` is a URL from Google sign-in. */
+export type Profile = { name: string; email: string; photo: string | null };
 
-const EMPTY: Profile = { name: '', email: '' };
+const EMPTY: Profile = { name: '', email: '', photo: null };
+
+/** Reads the stored profile. A bad or unreadable record reads as blank. */
+export async function loadProfile(): Promise<Profile> {
+  try {
+    const raw = await AsyncStorage.getItem(KEY);
+    return raw ? { ...EMPTY, ...(JSON.parse(raw) as Partial<Profile>) } : EMPTY;
+  } catch {
+    return EMPTY;
+  }
+}
+
+export async function storeProfile(next: Profile): Promise<void> {
+  await AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
+}
 
 /**
  * The account owner's own details.
  *
- * Kept outside SQLite, like the onboarding flag: there are no accounts yet,
- * and this is one record per install rather than trip data. Each trip still
- * has its own `isSelf` person row — saving a name here is what keeps those in
- * step (see renameSelf in db/queries/account.ts).
+ * Kept outside SQLite, like the onboarding flag: one record per install
+ * rather than trip data. Google sign-in fills the email (see lib/auth.ts).
+ * Each trip still has its own `isSelf` person row — saving a name here is
+ * what keeps those in step (see renameSelf in db/queries/account.ts).
  *
  * `profile` is undefined until the read resolves.
  */
@@ -23,14 +37,9 @@ export function useProfile() {
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(KEY)
-      .then((raw) => {
-        if (active) setProfile(raw ? { ...EMPTY, ...(JSON.parse(raw) as Partial<Profile>) } : EMPTY);
-      })
-      // A bad or unreadable record should not lock the screen; start blank.
-      .catch(() => {
-        if (active) setProfile(EMPTY);
-      });
+    loadProfile().then((stored) => {
+      if (active) setProfile(stored);
+    });
     return () => {
       active = false;
     };
@@ -38,7 +47,7 @@ export function useProfile() {
 
   const saveProfile = useCallback(async (next: Profile) => {
     setProfile(next);
-    await AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
+    await storeProfile(next);
   }, []);
 
   return { profile, saveProfile };

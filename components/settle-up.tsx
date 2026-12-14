@@ -169,7 +169,12 @@ function Row({
     const index = people.findIndex((p) => p.id === personId);
     const person = people[index];
     return (
-      <PersonAvatar index={index} initial={person ? initialOfPerson(person) : '?'} size={30} />
+      <PersonAvatar
+        index={index}
+        initial={person ? initialOfPerson(person) : '?'}
+        photo={person?.avatarUri}
+        size={30}
+      />
     );
   };
 

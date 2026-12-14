@@ -1,7 +1,8 @@
+import { AntDesign } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   runOnJS,
@@ -14,9 +15,11 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { LandfallLogo } from '@/components/landfall-logo';
 import { TopoBackdrop } from '@/components/topo-backdrop';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
+import { renameSelf, setSelfPhoto } from '@/db/queries/account';
+import { signInWithGoogle, useAuthUser, type AuthUser } from '@/lib/auth';
 import { useOnboardingSeen } from '@/lib/onboarding';
+import { loadProfile, storeProfile } from '@/lib/profile';
 
 /** The dashed arc with a pin at each end, from the design's login artboard. */
 function FlightPath() {
@@ -39,11 +42,20 @@ function FlightPath() {
   );
 }
 
-export default function Login() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+/** Fills the profile from Google. A name you already typed is kept. */
+async function applyGoogleProfile(user: AuthUser) {
+  const profile = await loadProfile();
+  const name = profile.name || user.name;
+  await storeProfile({ name, email: user.email, photo: user.photo });
+  if (name && name !== profile.name) renameSelf(name);
+  setSelfPhoto(user.photo);
+}
 
+export default function Login() {
+  const signedIn = useAuthUser();
   const { seen } = useOnboardingSeen();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const cardOpacity = useSharedValue(1);
   const cardLift = useSharedValue(0);
@@ -54,14 +66,30 @@ export default function Login() {
     transform: [{ translateY: cardLift.get() }],
   }));
 
-  // No authentication yet — both buttons just navigate. `replace` rather than
-  // `push` so the back gesture cannot return to the login screen.
+  // `replace` rather than `push` so the back gesture cannot return here.
   //
   // First-time users get the intro first. `seen` is undefined until the flag
   // has been read; treat that as "seen" so a slow read can never block sign-in.
-  const goToNextScreen = () => router.replace(seen === false ? '/onboarding' : '/dashboard');
+  const nextScreen = seen === false ? '/onboarding' : '/dashboard';
+  const goToNextScreen = () => router.replace(nextScreen);
 
-  const signIn = () => {
+  const signIn = async () => {
+    if (busy || leaving.current) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const user = await signInWithGoogle();
+      if (!user) return; // closed the Google sheet
+      await applyGoogleProfile(user);
+      leave();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not sign in with Google.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const leave = () => {
     if (leaving.current) return;
     leaving.current = true;
     // .set()/.get() rather than .value — the React Compiler (enabled in
@@ -74,6 +102,11 @@ export default function Login() {
       })
     );
   };
+
+  // Already signed in on this phone: skip the login screen. While the stored
+  // account is still being read, show only the background, not the sheet.
+  if (signedIn) return <Redirect href={nextScreen} />;
+  const loading = signedIn === undefined;
 
   return (
     <View className="flex-1 justify-end">
@@ -88,63 +121,30 @@ export default function Login() {
         </Text>
       </View>
 
-      <KeyboardAvoidingView behavior="padding">
+      {loading ? null : (
         <Animated.View style={sheetStyle}>
           {/* The sheet sits at 90% opacity over the gradient, as designed. */}
           <View className="gap-4 rounded-t-[32px] bg-background/90 px-6 pb-[46px] pt-7">
             <View className="gap-[5px]">
-              <Text variant="h1">Welcome back</Text>
+              <Text variant="h1">Welcome</Text>
               <Text variant="body" className="text-muted-foreground text-[14px]">
-                Sign in to continue to Landfall.
+                Sign in with your Google account to continue to Landfall.
               </Text>
             </View>
 
-            <View className="gap-[7px]">
-              <Text variant="label">Email</Text>
-              <Input
-                value={email}
-                onChangeText={setEmail}
-                placeholder="you@example.com"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-                textContentType="emailAddress"
-              />
-            </View>
-
-            <View className="gap-[7px]">
-              <Text variant="label">Password</Text>
-              <Input
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Your password"
-                secureTextEntry
-                autoCapitalize="none"
-                autoComplete="current-password"
-                textContentType="password"
-                returnKeyType="go"
-                onSubmitEditing={signIn}
-              />
-            </View>
-
-            <Button size="block" onPress={signIn}>
-              <Text>Log in</Text>
+            <Button size="block" disabled={busy} onPress={signIn} className="flex-row gap-[10px]">
+              <AntDesign name="google" size={17} color={busy ? '#8A8D95' : '#FFFFFF'} />
+              <Text>{busy ? 'Signing in…' : 'Continue with Google'}</Text>
             </Button>
 
-            <View className="flex-row items-center gap-3">
-              <View className="bg-input h-px flex-1" />
-              <Text variant="caption" className="text-[12px]">
-                or
+            {error ? (
+              <Text variant="bodySm" className="text-owed-strong text-center">
+                {error}
               </Text>
-              <View className="bg-input h-px flex-1" />
-            </View>
-
-            <Button variant="outline" size="block" onPress={signIn}>
-              <Text>Continue with Google</Text>
-            </Button>
+            ) : null}
           </View>
         </Animated.View>
-      </KeyboardAvoidingView>
+      )}
     </View>
   );
 }

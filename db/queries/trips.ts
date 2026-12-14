@@ -45,6 +45,8 @@ export type NewTripInput = {
   companions?: string[];
   /** Your name from the Account tab. Falls back to "Me". */
   selfName?: string;
+  /** Your photo URL, from Google sign-in. */
+  selfPhoto?: string | null;
 };
 
 /**
@@ -65,6 +67,7 @@ export function createTrip({
   destinations = [],
   companions = [],
   selfName,
+  selfPhoto = null,
 }: NewTripInput): string {
   const tripId = newId();
 
@@ -74,7 +77,13 @@ export function createTrip({
       .run();
 
     tx.insert(people)
-      .values({ id: newId(), tripId, displayName: selfName?.trim() || 'Me', isSelf: true })
+      .values({
+        id: newId(),
+        tripId,
+        displayName: selfName?.trim() || 'Me',
+        avatarUri: selfPhoto,
+        isSelf: true,
+      })
       .run();
 
     for (const name of companions) {

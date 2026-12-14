@@ -11,7 +11,7 @@ import { FlightRouteMap } from '@/components/flight-route-map';
 import { TopoBackdrop } from '@/components/topo-backdrop';
 import { ItemPhotos } from '@/components/item-photos';
 import { WeatherCard } from '@/components/weather-card';
-import { personColor } from '@/components/ui/avatar-stack';
+import { PersonAvatar } from '@/components/ui/avatar-stack';
 import { Text } from '@/components/ui/text';
 import type { FullTrip, TimelineItem } from '@/db/queries/trip';
 import { updateItemDetails } from '@/db/queries/trip';
@@ -569,21 +569,13 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                       key={person.id}
                       className="bg-card flex-row items-center gap-2 rounded-full py-[6px] pl-[6px] pr-[14px]"
                     >
-                      <View
-                        className={cn(
-                          'h-6 w-6 items-center justify-center rounded-full',
-                          personColor(index)
-                        )}
-                      >
-                        <Text
-                          className={cn(
-                            'font-body-semibold text-[11px]',
-                            index === 0 ? 'text-primary-foreground' : 'text-white'
-                          )}
-                        >
-                          {initialOfPerson(person)}
-                        </Text>
-                      </View>
+                      <PersonAvatar
+                        index={index}
+                        initial={initialOfPerson(person)}
+                        photo={person.avatarUri}
+                        size={24}
+                        fontSize={11}
+                      />
                       <Text className="font-body-medium text-[13.5px]">
                         {person.isSelf ? 'You' : displayNameOf(person)}
                       </Text>

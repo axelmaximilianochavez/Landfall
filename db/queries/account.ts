@@ -88,3 +88,8 @@ export function useAccountSummary(today: string): { summary: AccountSummary | un
 export function renameSelf(name: string): void {
   db.update(people).set({ displayName: name }).where(eq(people.isSelf, true)).run();
 }
+
+/** Same as renameSelf, for your photo (from Google sign-in). */
+export function setSelfPhoto(photo: string | null): void {
+  db.update(people).set({ avatarUri: photo }).where(eq(people.isSelf, true)).run();
+}

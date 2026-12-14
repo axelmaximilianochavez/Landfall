@@ -17,3 +17,5 @@ export function useAccountSummary(_today: string): { summary: AccountSummary | u
 }
 
 export function renameSelf(_name: string): void {}
+
+export function setSelfPhoto(_photo: string | null): void {}

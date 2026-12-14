@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CurrencyPicker } from '@/components/currency-picker';
 import { DeleteExpenseDialog } from '@/components/delete-expense-dialog';
-import { personColor } from '@/components/ui/avatar-stack';
+import { PersonAvatar } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
@@ -357,21 +357,13 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
                       index > 0 && 'border-border border-t'
                     )}
                   >
-                    <View
-                      className={cn(
-                        'h-8 w-8 items-center justify-center rounded-full',
-                        personColor(index)
-                      )}
-                    >
-                      <Text
-                        className={cn(
-                          'font-body-semibold text-[13px]',
-                          index === 0 ? 'text-primary-foreground' : 'text-white'
-                        )}
-                      >
-                        {initialOfPerson(person)}
-                      </Text>
-                    </View>
+                    <PersonAvatar
+                      index={index}
+                      initial={initialOfPerson(person)}
+                      photo={person.avatarUri}
+                      size={32}
+                      fontSize={13}
+                    />
                     <Text variant="body" className="flex-1">
                       {person.isSelf ? 'You' : displayNameOf(person)}
                     </Text>

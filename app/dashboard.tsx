@@ -45,7 +45,10 @@ function TripCard({ trip, onLongPress }: { trip: TripWithPeople; onLongPress: ()
             {names.length > 1 ? ` · ${names.length} people` : ''}
           </Text>
         </View>
-        <AvatarStack names={names} size={32} />
+        <AvatarStack
+          people={trip.people.map((p) => ({ name: p.displayName, photo: p.avatarUri }))}
+          size={32}
+        />
       </View>
     </Pressable>
   );

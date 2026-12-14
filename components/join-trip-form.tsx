@@ -44,7 +44,11 @@ export function JoinTripForm({
             </Text>
             {names.length ? (
               <View className="mt-1 items-center gap-2">
-                <AvatarStack names={names} size={34} ringClassName="border-background" />
+                <AvatarStack
+                  people={trip.people.map((p) => ({ name: displayNameOf(p), photo: p.avatarUri }))}
+                  size={34}
+                  ringClassName="border-background"
+                />
                 <Text variant="caption">
                   {names.length === 1 ? '1 person' : `${names.length} people`} already on this trip
                 </Text>

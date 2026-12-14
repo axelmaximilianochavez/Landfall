@@ -50,7 +50,13 @@ export function BalancesCard({
               index > 0 && 'border-border border-t'
             )}
           >
-            <PersonAvatar index={index} initial={initialOfPerson(person)} size={34} />
+            <PersonAvatar
+              index={index}
+              initial={initialOfPerson(person)}
+              photo={person.avatarUri}
+              size={34}
+              fontSize={13}
+            />
 
             <View className="flex-1 gap-[2px]">
               <Text variant="body" className="font-body-medium text-[15px]">

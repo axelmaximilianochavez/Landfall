@@ -42,6 +42,7 @@ export default function NewTrip() {
       destinations: destinations.filter((d) => d.name.trim().length > 0),
       companions,
       selfName: profile?.name,
+      selfPhoto: profile?.photo,
     });
     // Straight into the trip you just made, and replace so Back returns to the list.
     router.replace(`/trip/${tripId}`);

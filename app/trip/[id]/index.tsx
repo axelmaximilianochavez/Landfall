@@ -14,7 +14,7 @@ import { PersonSheet } from '@/components/person-sheet';
 import { TimelineItemCard } from '@/components/timeline-item-card';
 import { TripRouteMap } from '@/components/trip-route-map';
 import { TripTabBar, type TripTab } from '@/components/trip-tab-bar';
-import { AvatarStack, personColor } from '@/components/ui/avatar-stack';
+import { AvatarStack, PersonAvatar } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useFillPendingRates } from '@/db/queries/expense';
@@ -23,7 +23,6 @@ import { formatTripDates } from '@/lib/date';
 import { currencySymbol } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { groupTimeline } from '@/lib/timeline';
-import { cn } from '@/lib/utils';
 
 function BackButton() {
   return (
@@ -71,7 +70,6 @@ export default function TripDetail() {
     );
   }
 
-  const names = trip.people.map((p) => p.displayName);
   const groups = groupTimeline(trip.items, trip.segments);
   const selfId = trip.people.find((p) => p.isSelf)?.id;
 
@@ -86,7 +84,11 @@ export default function TripDetail() {
               {formatTripDates(trip.startDate, trip.endDate)} · totals in {trip.baseCurrency}
             </Text>
           </View>
-          <AvatarStack names={names} size={28} ringClassName="border-background" />
+          <AvatarStack
+            people={trip.people.map((p) => ({ name: p.displayName, photo: p.avatarUri }))}
+            size={28}
+            ringClassName="border-background"
+          />
         </View>
 
         {/* The map is the whole area and pans by itself, so it lives outside
@@ -218,21 +220,13 @@ export default function TripDetail() {
                         key={person.id}
                         className="bg-card flex-row items-center gap-2 rounded-full py-[6px] pl-[6px] pr-[14px]"
                       >
-                        <View
-                          className={cn(
-                            'h-6 w-6 items-center justify-center rounded-full',
-                            personColor(index)
-                          )}
-                        >
-                          <Text
-                            className={cn(
-                              'font-body-semibold text-[11px]',
-                              index === 0 ? 'text-primary-foreground' : 'text-white'
-                            )}
-                          >
-                            {initialOfPerson(person)}
-                          </Text>
-                        </View>
+                        <PersonAvatar
+                          index={index}
+                          initial={initialOfPerson(person)}
+                          photo={person.avatarUri}
+                          size={24}
+                          fontSize={11}
+                        />
                         <Text className="font-body-medium text-[13.5px]">
                           {person.isSelf ? 'You' : displayNameOf(person)}
                         </Text>

@@ -2,12 +2,13 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
-import { initialOf } from '@/components/ui/avatar-stack';
+import { initialOf, PersonAvatar } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { renameSelf, useAccountSummary, type CurrencyTotals } from '@/db/queries/account';
 import { toISODate } from '@/lib/date';
+import { signOut } from '@/lib/auth';
 import { formatMoney } from '@/lib/money';
 import { useProfile, type Profile } from '@/lib/profile';
 import { cn } from '@/lib/utils';
@@ -49,7 +50,14 @@ export function AccountView() {
           )}
         </View>
 
-        <Button variant="outline" size="block" onPress={() => router.replace('/')}>
+        <Button
+          variant="outline"
+          size="block"
+          onPress={async () => {
+            await signOut();
+            router.replace('/');
+          }}
+        >
           <Text>Log out</Text>
         </Button>
       </ScrollView>
@@ -59,12 +67,12 @@ export function AccountView() {
 
 function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Profile) => Promise<void> }) {
   const [name, setName] = useState(profile.name);
-  const [email, setEmail] = useState(profile.email);
   // What was last saved, so the button only wakes up for a real change.
   const [saved, setSaved] = useState(profile);
 
-  const trimmed = { name: name.trim(), email: email.trim() };
-  const dirty = trimmed.name !== saved.name || trimmed.email !== saved.email;
+  // The email comes from Google sign-in, so only the name is editable.
+  const trimmed = { ...saved, name: name.trim() };
+  const dirty = trimmed.name !== saved.name;
 
   const save = () => {
     if (!dirty) return;
@@ -77,15 +85,21 @@ function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Pro
   return (
     <View className="bg-card gap-4 rounded-3xl p-[18px]">
       <View className="flex-row items-center gap-4">
-        <View className="bg-primary h-[56px] w-[56px] items-center justify-center rounded-full">
-          <Text className="font-display text-primary-foreground text-[24px]">
-            {initialOf(saved.name || 'Me')}
-          </Text>
-        </View>
+        <PersonAvatar
+          index={0}
+          initial={initialOf(saved.name || 'Me')}
+          photo={saved.photo}
+          size={56}
+          fontSize={24}
+          textClassName="font-display"
+        />
         <View className="flex-1 gap-[3px]">
           <Text variant="h3">{saved.name || 'Add your name'}</Text>
-          <Text variant="bodySm" className="text-muted-foreground">
+          <Text variant="bodySm" className="text-muted-foreground" numberOfLines={1}>
             {saved.email || 'No email yet'}
+          </Text>
+          <Text variant="caption">
+            {saved.email ? 'Signed in with Google' : 'Not signed in with Google'}
           </Text>
         </View>
       </View>
@@ -94,18 +108,6 @@ function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Pro
         <Text variant="label">Name</Text>
         <Input value={name} onChangeText={setName} placeholder="Axel" autoComplete="name" />
         <Text variant="caption">Shown to everyone on your trips.</Text>
-      </View>
-
-      <View className="gap-[7px]">
-        <Text variant="label">Email</Text>
-        <Input
-          value={email}
-          onChangeText={setEmail}
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="email"
-        />
       </View>
 
       <Button size="block" disabled={!dirty} onPress={save}>

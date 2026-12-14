@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 
-import { personColor } from '@/components/ui/avatar-stack';
+import { PersonAvatar } from '@/components/ui/avatar-stack';
 import { Text } from '@/components/ui/text';
 import type { Person } from '@/db/schema';
 import { formatRelativeTime } from '@/lib/date';
@@ -44,21 +44,15 @@ export function PersonRow({
         pending ? 'border-input border border-dashed' : 'bg-card'
       )}
     >
-      <View
-        className={cn(
-          'h-[42px] w-[42px] items-center justify-center rounded-full',
-          pending ? 'bg-well' : personColor(index)
-        )}
-      >
-        <Text
-          className={cn(
-            'font-body-semibold text-[16px]',
-            pending ? 'text-subtle' : index === 0 ? 'text-primary-foreground' : 'text-white'
-          )}
-        >
-          {initialOfPerson(person)}
-        </Text>
-      </View>
+      <PersonAvatar
+        index={index}
+        initial={initialOfPerson(person)}
+        photo={person.avatarUri}
+        size={42}
+        fontSize={16}
+        className={cn(pending && 'bg-well')}
+        textClassName={cn(pending && 'text-subtle')}
+      />
 
       <View className="flex-1 gap-[2px]">
         <Text variant="subtitle" numberOfLines={1} className={cn(pending && 'text-muted-foreground')}>
