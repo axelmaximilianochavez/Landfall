@@ -3,10 +3,13 @@ import { useCallback, useEffect, useState } from 'react';
 
 const KEY = 'landfall.profile.v1';
 
-/** The person using this device. `photo` is a URL from Google sign-in. */
-export type Profile = { name: string; email: string; photo: string | null };
+/**
+ * The person using this device. `photo` is a URL from Google sign-in.
+ * `phone` is international, like '+819012345678'; only on this phone for now.
+ */
+export type Profile = { name: string; email: string; photo: string | null; phone: string | null };
 
-const EMPTY: Profile = { name: '', email: '', photo: null };
+const EMPTY: Profile = { name: '', email: '', photo: null, phone: null };
 
 /** Reads the stored profile. A bad or unreadable record reads as blank. */
 export async function loadProfile(): Promise<Profile> {

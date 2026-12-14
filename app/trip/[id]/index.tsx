@@ -2,12 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 
 import { LandfallLogo } from '@/components/landfall-logo';
 import { InviteLinkCard } from '@/components/invite-link-card';
 import { BalancesCard } from '@/components/balances-card';
 import { ExpenseList } from '@/components/expense-list';
+import { MyBalanceCard } from '@/components/my-balance-card';
 import { MoneySummary } from '@/components/money-summary';
 import { PersonRow } from '@/components/person-row';
 import { PersonSheet } from '@/components/person-sheet';
@@ -15,6 +15,8 @@ import { TimelineItemCard } from '@/components/timeline-item-card';
 import { TripRouteMap } from '@/components/trip-route-map';
 import { TripTabBar, type TripTab } from '@/components/trip-tab-bar';
 import { AvatarStack, PersonAvatar } from '@/components/ui/avatar-stack';
+import { BackButton } from '@/components/ui/back-button';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useFillPendingRates } from '@/db/queries/expense';
@@ -24,34 +26,21 @@ import { currencySymbol } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { groupTimeline } from '@/lib/timeline';
 
-function BackButton() {
-  return (
-    <Pressable
-      onPress={() => (router.canGoBack() ? router.back() : router.replace('/dashboard'))}
-      accessibilityRole="button"
-      accessibilityLabel="Back"
-      className="bg-well h-[34px] w-[34px] items-center justify-center rounded-full active:opacity-70"
-    >
-      <Svg width={18} height={18} viewBox="0 0 24 24">
-        <Path
-          d="M15 5l-7 7 7 7"
-          stroke="#14161A"
-          strokeWidth={2.2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-      </Svg>
-    </Pressable>
-  );
-}
-
 const NO_EXPENSES: never[] = [];
+
+type MoneyView = 'expenses' | 'balances';
+
+const MONEY_VIEWS: { value: MoneyView; label: string }[] = [
+  { value: 'expenses', label: 'Expenses' },
+  { value: 'balances', label: 'Balances' },
+];
 
 export default function TripDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { trip, error } = useTrip(id);
   const [tab, setTab] = useState<TripTab>('timeline');
+  // The Money tab: what was spent, or who owes whom.
+  const [moneyView, setMoneyView] = useState<MoneyView>('expenses');
   // Id of the person whose invite sheet is open, or null when closed.
   const [invitingId, setInvitingId] = useState<string | null>(null);
   // Expenses saved offline get their exchange rate once we are online.
@@ -60,7 +49,7 @@ export default function TripDetail() {
   if (error || !trip) {
     return (
       <SafeAreaView edges={['top']} className="bg-background flex-1 px-5 pt-6">
-        <BackButton />
+        <BackButton fallback="/dashboard" />
         <View className="flex-1 items-center justify-center">
           <Text variant="bodySm" className="text-muted-foreground text-center">
             {error ? error.message : 'This trip no longer exists.'}
@@ -77,7 +66,7 @@ export default function TripDetail() {
     <View className="bg-background flex-1">
       <SafeAreaView edges={['top']} className="flex-1">
         <View className="border-border flex-row items-center gap-3 border-b px-5 pb-3 pt-2">
-          <BackButton />
+          <BackButton fallback="/dashboard" />
           <View className="flex-1 gap-[2px]">
             <Text variant="h3">{trip.title}</Text>
             <Text variant="caption">
@@ -179,37 +168,45 @@ export default function TripDetail() {
 
           {tab === 'money' ? (
             <View className="gap-4">
-              <MoneySummary
-                expenses={trip.expenses}
-                segments={trip.segments}
-                baseCurrency={trip.baseCurrency}
-                selfPersonId={selfId}
-                peopleCount={trip.people.length}
-              />
+              <SegmentedControl options={MONEY_VIEWS} value={moneyView} onChange={setMoneyView} />
 
-              {trip.expenses.length === 0 ? (
-                <View className="bg-card items-center gap-3 rounded-lg px-6 py-[34px]">
-                  <View className="opacity-35">
-                    <LandfallLogo size={40} />
-                  </View>
-                  <Text variant="title">No expenses yet</Text>
-                  <Text
-                    variant="bodySm"
-                    className="text-muted-foreground max-w-[250px] text-center leading-[19px]"
-                  >
-                    Log what anyone spends and Landfall keeps the split and the running total.
-                    Nobody has to hold the receipts.
-                  </Text>
-                  <Button
-                    className="mt-1 rounded-[12px] px-[22px] py-3"
-                    onPress={() => router.push(`/trip/${trip.id}/expense/new`)}
-                  >
-                    <Text className="text-[14px]">Add first expense</Text>
-                  </Button>
-                </View>
-              ) : null}
-
-              {trip.expenses.length === 0 ? (
+              {moneyView === 'expenses' ? (
+                <>
+                  <MoneySummary
+                    expenses={trip.expenses}
+                    baseCurrency={trip.baseCurrency}
+                    selfPersonId={selfId}
+                  />
+                  {trip.expenses.length === 0 ? (
+                    <View className="bg-card items-center gap-3 rounded-lg px-6 py-[34px]">
+                      <View className="opacity-35">
+                        <LandfallLogo size={40} />
+                      </View>
+                      <Text variant="title">No expenses yet</Text>
+                      <Text
+                        variant="bodySm"
+                        className="text-muted-foreground max-w-[250px] text-center leading-[19px]"
+                      >
+                        Log what anyone spends and Landfall keeps the split and the running total.
+                        Nobody has to hold the receipts.
+                      </Text>
+                      <Button
+                        className="mt-1 rounded-[12px] px-[22px] py-3"
+                        onPress={() => router.push(`/trip/${trip.id}/expense/new`)}
+                      >
+                        <Text className="text-[14px]">Add first expense</Text>
+                      </Button>
+                    </View>
+                  ) : (
+                    <ExpenseList
+                      expenses={trip.expenses}
+                      people={trip.people}
+                      baseCurrency={trip.baseCurrency}
+                      selfPersonId={selfId}
+                    />
+                  )}
+                </>
+              ) : trip.expenses.length === 0 ? (
                 <View className="bg-paper gap-3 rounded-xl p-4">
                   <Text variant="monoSm" className="text-paper-foreground">
                     SPLITTING WITH
@@ -243,17 +240,18 @@ export default function TripDetail() {
                 </View>
               ) : (
                 <>
-                  <BalancesCard
+                  <MyBalanceCard
+                    tripId={trip.id}
                     people={trip.people}
                     expenses={trip.expenses}
                     settlements={trip.settlements}
                     baseCurrency={trip.baseCurrency}
                   />
-                  <ExpenseList
-                    expenses={trip.expenses}
+                  <BalancesCard
                     people={trip.people}
+                    expenses={trip.expenses}
+                    settlements={trip.settlements}
                     baseCurrency={trip.baseCurrency}
-                    selfPersonId={selfId}
                   />
                 </>
               )}

@@ -254,6 +254,7 @@ erDiagram
 - [x] Android builds with EAS
 - [ ] A small server to hold the API keys
 - [ ] Real invite links (random tokens) and sharing trips between phones
+- [ ] Ask people to pay, with app notifications and WhatsApp (see [docs/backend-todo.md](docs/backend-todo.md))
 
 ## License
 

@@ -132,6 +132,13 @@ export function toBaseMinor(amountMinor: number, expense: Rated, baseCurrency: s
   return Math.round(shift >= 0 ? (raw * 10 ** shift) / 1_000_000 : raw / (1_000_000 * 10 ** -shift));
 }
 
+/** '1 EUR = ¥174.42', the rate saved on the expense. null if same currency or pending. */
+export function formatRate(expense: Rated, baseCurrency: string): string | null {
+  if (expense.currency === baseCurrency || isRatePending(expense)) return null;
+  const rate = expense.rateToBaseMicros / 1_000_000;
+  return `1 ${expense.currency} = ${currencySymbol(baseCurrency)}${rate.toFixed(rate >= 1 ? 2 : 4)}`;
+}
+
 /** '¥872 (€5.00)', '¥1,480', or '€5.00, rate pending'. */
 export function formatInBase(expense: Rated & { amountMinor: number }, baseCurrency: string): string {
   const original = formatMoney(expense.amountMinor, expense.currency);

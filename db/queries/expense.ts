@@ -5,10 +5,10 @@ import { toISODate } from '@/lib/date';
 import { getRate } from '@/lib/fx';
 import { newId } from '@/lib/id';
 import { RATE_PENDING, rateToMicros } from '@/lib/money';
-import { splitEqually } from '@/lib/split';
+import { splitEqually, type Share } from '@/lib/split';
 
 import { db, type Tx } from '../client';
-import { expenseShares, expenses } from '../schema';
+import { expenseShares, expenses, type SplitMode } from '../schema';
 
 export type NewExpenseInput = {
   tripId: string;
@@ -21,9 +21,16 @@ export type NewExpenseInput = {
   spentAt: Date;
   /** Who the expense covers. The split is resolved now and stored. */
   coveredPersonIds: string[];
+  /** 'exact': the amounts in `exactShares` were typed in. Default 'equal'. */
+  splitMode?: SplitMode;
+  /** Each person's typed amount, for 'exact'. Must add up to amountMinor. */
+  exactShares?: Share[];
   /** Frozen conversion into the trip's base currency. RATE_PENDING if offline. */
   rateToBaseMicros?: number;
   itemId?: string | null;
+  /** Saved photo, see db/schema/expenses.ts. */
+  photoUri?: string | null;
+  notes?: string | null;
 };
 
 /**
@@ -42,10 +49,15 @@ export function createExpense({
   paidByPersonId,
   spentAt,
   coveredPersonIds,
+  splitMode = 'equal',
+  exactShares = [],
   rateToBaseMicros = 1_000_000,
   itemId = null,
+  photoUri = null,
+  notes = null,
 }: NewExpenseInput): string {
   const expenseId = newId();
+  const shares = resolveShares(amountMinor, coveredPersonIds, splitMode, exactShares);
 
   db.transaction((tx) => {
     tx.insert(expenses)
@@ -58,21 +70,39 @@ export function createExpense({
         currency,
         rateToBaseMicros,
         paidByPersonId,
-        splitMode: 'equal',
+        splitMode,
         spentAt,
         itemId,
+        photoUri,
+        notes,
       })
       .run();
 
-    writeShares(tx, expenseId, amountMinor, coveredPersonIds);
+    writeShares(tx, expenseId, shares);
   });
 
   return expenseId;
 }
 
-/** Splits the amount equally and writes one share row per person. */
-function writeShares(tx: Tx, expenseId: string, amountMinor: number, personIds: string[]) {
-  for (const share of splitEqually(amountMinor, personIds)) {
+/**
+ * The shares to store: an equal split of the amount, or the typed amounts.
+ * Typed amounts that do not add up would break the balances, so they throw.
+ */
+function resolveShares(
+  amountMinor: number,
+  personIds: string[],
+  splitMode: SplitMode,
+  exactShares: Share[]
+): Share[] {
+  if (splitMode !== 'exact') return splitEqually(amountMinor, personIds);
+  const total = exactShares.reduce((sum, share) => sum + share.shareAmountMinor, 0);
+  if (total !== amountMinor) throw new Error('The amounts do not add up to the total.');
+  return exactShares;
+}
+
+/** Writes one share row per person. */
+function writeShares(tx: Tx, expenseId: string, shares: Share[]) {
+  for (const share of shares) {
     tx.insert(expenseShares)
       .values({
         id: newId(),
@@ -84,7 +114,7 @@ function writeShares(tx: Tx, expenseId: string, amountMinor: number, personIds: 
   }
 }
 
-export type ExpenseChanges = Omit<NewExpenseInput, 'tripId' | 'spentAt'> & { id: string };
+export type ExpenseChanges = Omit<NewExpenseInput, 'tripId'> & { id: string };
 
 /**
  * Saves edits to an expense. The old shares are removed and new ones written,
@@ -97,19 +127,37 @@ export function updateExpense({
   amountMinor,
   currency,
   paidByPersonId,
+  spentAt,
   coveredPersonIds,
+  splitMode = 'equal',
+  exactShares = [],
   rateToBaseMicros = 1_000_000,
   itemId = null,
+  photoUri = null,
+  notes = null,
 }: ExpenseChanges): void {
+  const shares = resolveShares(amountMinor, coveredPersonIds, splitMode, exactShares);
   db.transaction((tx) => {
     tx.update(expenses)
-      .set({ description, category, amountMinor, currency, rateToBaseMicros, paidByPersonId, itemId })
+      .set({
+        description,
+        category,
+        amountMinor,
+        currency,
+        rateToBaseMicros,
+        paidByPersonId,
+        splitMode,
+        spentAt,
+        itemId,
+        photoUri,
+        notes,
+      })
       .where(eq(expenses.id, id))
       .run();
     // Hard delete: (expense, person) is unique, so a soft-deleted row would
     // block adding the same person back.
     tx.delete(expenseShares).where(eq(expenseShares.expenseId, id)).run();
-    writeShares(tx, id, amountMinor, coveredPersonIds);
+    writeShares(tx, id, shares);
   });
 }
 

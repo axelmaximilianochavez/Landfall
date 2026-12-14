@@ -46,7 +46,7 @@ function FlightPath() {
 async function applyGoogleProfile(user: AuthUser) {
   const profile = await loadProfile();
   const name = profile.name || user.name;
-  await storeProfile({ name, email: user.email, photo: user.photo });
+  await storeProfile({ ...profile, name, email: user.email, photo: user.photo });
   if (name && name !== profile.name) renameSelf(name);
   setSelfPhoto(user.photo);
 }

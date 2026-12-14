@@ -16,19 +16,17 @@ import { Text } from '@/components/ui/text';
 import { addPhoto, removePhoto, updatePhotoTitle, useItemPhotos } from '@/db/queries/photos';
 import type { Photo } from '@/db/schema';
 import { toISODate } from '@/lib/date';
-import { ALBUM_NAME, photosSupported, takePhoto, type CaptureResult } from '@/lib/photo-capture';
+import {
+  ALBUM_NAME,
+  PHOTO_PROBLEM,
+  photosSupported,
+  takePhoto,
+  type CaptureResult,
+} from '@/lib/photo-capture';
 import { mapsUrlFor } from '@/lib/places';
 import { formatDayLabel } from '@/lib/timeline';
 
 const MUTED = '#8A8D95';
-
-const PROBLEM: Record<Exclude<CaptureResult, { ok: true }>['reason'], string | null> = {
-  unsupported: 'Photos need the installed Landfall app — Expo Go cannot save to an album.',
-  canceled: null,
-  'camera-denied': 'Landfall needs the camera to take a photo. Allow it in Settings.',
-  'library-denied': `Landfall needs your photo library to save into the ${ALBUM_NAME} album. Allow it in Settings.`,
-  failed: 'The photo could not be saved. Try again.',
-};
 
 /**
  * Photos of a stay or a place: a camera button, and the shots in a grid.
@@ -55,7 +53,7 @@ export function ItemPhotos({ tripId, itemId }: { tripId: string; itemId: string 
     setOpenId(id);
   };
 
-  const message = problem && !problem.ok ? PROBLEM[problem.reason] : null;
+  const message = problem && !problem.ok ? PHOTO_PROBLEM[problem.reason] : null;
   const toSettings = problem && !problem.ok && problem.reason.endsWith('-denied');
 
   return (
@@ -71,7 +69,7 @@ export function ItemPhotos({ tripId, itemId }: { tripId: string; itemId: string 
       </View>
 
       {!photosSupported ? (
-        <Text variant="caption">{PROBLEM.unsupported}</Text>
+        <Text variant="caption">{PHOTO_PROBLEM.unsupported}</Text>
       ) : null}
 
       {message ? (

@@ -1,4 +1,4 @@
-import { AntDesign } from '@expo/vector-icons';
+import { AntDesign, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -69,16 +69,18 @@ function ActionPanel({ kind }: { kind: 'edit' | 'delete' }) {
 }
 
 /**
- * An expense card you can swipe: right to edit, left to delete. The panel
+ * An expense card. Tap to open it; swipe right to edit, left to delete. The panel
  * shows behind the card, inside the same rounded box. A long press also edits,
  * like the timeline cards.
  */
 function SwipeRow({
   children,
+  onOpen,
   onEdit,
   onDelete,
 }: {
   children: React.ReactNode;
+  onOpen: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
@@ -110,6 +112,7 @@ function SwipeRow({
       }
     >
       <Pressable
+        onPress={onOpen}
         onLongPress={() => run(onEdit)}
         delayLongPress={500}
         accessibilityHint="Swipe right to edit, left to delete"
@@ -163,7 +166,7 @@ export function ExpenseList({
   }
 
   const filters: { key: Filter; label: string }[] = [
-    { key: 'all', label: `All · ${expenses.length}` },
+    { key: 'all', label: 'All' },
     { key: 'transit', label: 'Transit' },
     { key: 'stay', label: 'Stay' },
     { key: 'food', label: 'Food' },
@@ -230,6 +233,7 @@ export function ExpenseList({
               return (
                 <SwipeRow
                   key={expense.id}
+                  onOpen={() => router.navigate(`/trip/${expense.tripId}/expense/${expense.id}`)}
                   // navigate, not push: the same edit page never opens twice.
                   onEdit={() => router.navigate(`/trip/${expense.tripId}/expense/edit/${expense.id}`)}
                   onDelete={() => setPendingDelete(expense)}
@@ -243,9 +247,21 @@ export function ExpenseList({
                     </View>
 
                     <View className="flex-1 gap-[2px]">
-                      <Text variant="body" className="font-body-medium text-[14.5px]" numberOfLines={1}>
-                        {expense.description}
-                      </Text>
+                      <View className="flex-row items-center gap-[6px]">
+                        <Text
+                          variant="body"
+                          className="font-body-medium shrink text-[14.5px]"
+                          numberOfLines={1}
+                        >
+                          {expense.description}
+                        </Text>
+                        {expense.photoUri ? (
+                          <MaterialCommunityIcons name="image-outline" size={14} color="#8A8D95" />
+                        ) : null}
+                        {expense.notes ? (
+                          <MaterialCommunityIcons name="note-text-outline" size={14} color="#8A8D95" />
+                        ) : null}
+                      </View>
                       <Text variant="caption" numberOfLines={1}>
                         {nameOf(expense.paidByPersonId)} paid · splits {expense.shares.length}{' '}
                         {expense.shares.length === 1 ? 'way' : 'ways'}
@@ -283,7 +299,7 @@ export function ExpenseList({
 
       {visible.length > 0 ? (
         <Text variant="caption" className="text-center">
-          Swipe an expense right to edit it, left to delete it.
+          Tap an expense to see it. Swipe right to edit, left to delete.
         </Text>
       ) : null}
 

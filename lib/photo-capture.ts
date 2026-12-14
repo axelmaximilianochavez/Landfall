@@ -1,6 +1,9 @@
 import { requireOptionalNativeModule } from 'expo';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
+
+import { newId } from '@/lib/id';
 
 type MediaLibrary = typeof import('expo-media-library');
 
@@ -26,18 +29,28 @@ export type CapturedPhoto = {
   locationLabel: string | null;
 };
 
-export type CaptureResult =
-  | { ok: true; photo: CapturedPhoto }
-  | { ok: false; reason: 'unsupported' | 'canceled' | 'camera-denied' | 'library-denied' | 'failed' };
+type Problem = 'unsupported' | 'canceled' | 'camera-denied' | 'library-denied' | 'failed';
+
+export type CaptureResult = { ok: true; photo: CapturedPhoto } | { ok: false; reason: Problem };
+
+/** What to tell the user when a photo did not work. null: say nothing. */
+export const PHOTO_PROBLEM: Record<Problem, string | null> = {
+  unsupported: 'Photos need the installed Landfall app — Expo Go cannot save to an album.',
+  canceled: null,
+  'camera-denied': 'Landfall needs the camera to take a photo. Allow it in Settings.',
+  'library-denied': `Landfall needs your photo library to save into the ${ALBUM_NAME} album. Allow it in Settings.`,
+  failed: 'The photo could not be saved. Try again.',
+};
 
 /**
  * Opens the native camera and files the shot in the Landfall album.
  *
  * Location is where the phone is at capture, from the device — not the photo's
  * EXIF, which camera apps strip or leave out depending on their own settings.
- * It is optional: refusing location still saves the photo.
+ * It is optional: refusing location still saves the photo. Pass
+ * `locate: false` to skip it (a receipt does not need a place).
  */
-export async function takePhoto(): Promise<CaptureResult> {
+export async function takePhoto({ locate: wantPlace = true } = {}): Promise<CaptureResult> {
   if (!photosSupported) return { ok: false, reason: 'unsupported' };
   const media: MediaLibrary = await import('expo-media-library');
 
@@ -52,9 +65,11 @@ export async function takePhoto(): Promise<CaptureResult> {
   // The prompt is answered BEFORE the camera opens — two system sheets at
   // once fight each other. The fix itself then runs while the photo is being
   // framed, so it is usually ready by the time the shutter goes.
-  const locationAllowed = await Location.requestForegroundPermissionsAsync()
-    .then((p) => p.granted)
-    .catch(() => false);
+  const locationAllowed =
+    wantPlace &&
+    (await Location.requestForegroundPermissionsAsync()
+      .then((p) => p.granted)
+      .catch(() => false));
   const where = locationAllowed ? locate() : Promise.resolve(null);
 
   const shot = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 });
@@ -124,5 +139,53 @@ async function labelFor({ lat, lng }: Position): Promise<string | null> {
     return [...new Set(parts.filter(Boolean))].join(', ') || null;
   } catch {
     return null;
+  }
+}
+
+export type PickResult = { ok: true; uri: string } | { ok: false; reason: 'canceled' | 'failed' };
+
+/**
+ * Picks one picture from the gallery. No permission needed: the system
+ * picker hands over only the chosen file. The uri is a temporary copy, so
+ * call keepPhoto() before saving it.
+ */
+export async function pickPhoto(): Promise<PickResult> {
+  try {
+    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
+    if (picked.canceled || !picked.assets?.[0]) return { ok: false, reason: 'canceled' };
+    return { ok: true, uri: picked.assets[0].uri };
+  } catch {
+    return { ok: false, reason: 'failed' };
+  }
+}
+
+/** Where picked pictures are kept, inside the app's own files. */
+const keptDir = () => new Directory(Paths.document, 'photos');
+
+/**
+ * Makes a picture safe to save. A temporary file (in the cache, which the
+ * phone may clear) is copied to the app's files; anything else is kept as is.
+ */
+export async function keepPhoto(uri: string): Promise<string> {
+  if (!uri.startsWith(Paths.cache.uri)) return uri;
+  const dir = keptDir();
+  dir.create({ idempotent: true, intermediates: true });
+  const source = new File(uri);
+  const copy = new File(dir, `${newId()}${source.extension || '.jpg'}`);
+  await source.copy(copy);
+  return copy.uri;
+}
+
+/**
+ * Deletes a picture only if it is one of the app's own copies. Album
+ * photos stay: they are the user's, like on places.
+ */
+export function dropPhoto(uri: string | null | undefined): void {
+  if (!uri || !uri.startsWith(keptDir().uri)) return;
+  try {
+    const file = new File(uri);
+    if (file.exists) file.delete();
+  } catch {
+    // Nothing to do: a leftover file is harmless.
   }
 }

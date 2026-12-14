@@ -26,9 +26,3 @@ export function splitEqually(amountMinor: number, personIds: string[]): Share[] 
     return { personId, shareAmountMinor: negative ? -amount : amount };
   });
 }
-
-/** What each person pays on an even split, for the "$3.33 EACH" hint. */
-export function evenShareMinor(amountMinor: number, count: number): number {
-  if (count <= 0) return 0;
-  return Math.floor(Math.abs(amountMinor) / count) * Math.sign(amountMinor || 1);
-}

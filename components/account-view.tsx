@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
+import { PhoneField } from '@/components/phone-field';
 import { initialOf, PersonAvatar } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +11,7 @@ import { renameSelf, useAccountSummary, type CurrencyTotals } from '@/db/queries
 import { toISODate } from '@/lib/date';
 import { signOut } from '@/lib/auth';
 import { formatMoney } from '@/lib/money';
+import { countryName, guessCountry, splitE164, toE164, type CountryCode } from '@/lib/phone';
 import { useProfile, type Profile } from '@/lib/profile';
 import { cn } from '@/lib/utils';
 
@@ -67,12 +69,22 @@ export function AccountView() {
 
 function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Profile) => Promise<void> }) {
   const [name, setName] = useState(profile.name);
+  const [country, setCountry] = useState<CountryCode>(
+    () => (profile.phone && splitE164(profile.phone)?.country) || guessCountry()
+  );
+  const [phoneText, setPhoneText] = useState(
+    () => (profile.phone && splitE164(profile.phone)?.national) || ''
+  );
   // What was last saved, so the button only wakes up for a real change.
   const [saved, setSaved] = useState(profile);
 
-  // The email comes from Google sign-in, so only the name is editable.
-  const trimmed = { ...saved, name: name.trim() };
-  const dirty = trimmed.name !== saved.name;
+  // An empty field removes the number; a half-typed one can't be saved.
+  const phone = phoneText.trim() ? toE164(phoneText, country) : null;
+  const phoneUnfinished = phoneText.trim() !== '' && phone === null;
+
+  // The email comes from Google sign-in, so only the name and phone are editable.
+  const trimmed = { ...saved, name: name.trim(), phone };
+  const dirty = !phoneUnfinished && (trimmed.name !== saved.name || trimmed.phone !== saved.phone);
 
   const save = () => {
     if (!dirty) return;
@@ -108,6 +120,21 @@ function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Pro
         <Text variant="label">Name</Text>
         <Input value={name} onChangeText={setName} placeholder="Axel" autoComplete="name" />
         <Text variant="caption">Shown to everyone on your trips.</Text>
+      </View>
+
+      <View className="gap-[7px]">
+        <Text variant="label">Phone number</Text>
+        <PhoneField
+          country={country}
+          onCountry={setCountry}
+          text={phoneText}
+          onText={setPhoneText}
+        />
+        <Text variant="caption">
+          {phoneUnfinished
+            ? `Not a full ${countryName(country)} number yet.`
+            : 'Saved on this phone only. Later, people on your trips can reach you on WhatsApp.'}
+        </Text>
       </View>
 
       <Button size="block" disabled={!dirty} onPress={save}>

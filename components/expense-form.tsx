@@ -1,7 +1,10 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,12 +17,15 @@ import { CurrencyPicker } from '@/components/currency-picker';
 import { DeleteExpenseDialog } from '@/components/delete-expense-dialog';
 import { PersonAvatar } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Text } from '@/components/ui/text';
 import { createExpense, deleteExpense, updateExpense } from '@/db/queries/expense';
 import type { FullTrip, TripExpense } from '@/db/queries/trip';
 import type { ItemKind } from '@/db/schema';
-import { toISODate } from '@/lib/date';
+import { fromISODate, toISODate } from '@/lib/date';
 import { getRate } from '@/lib/fx';
 import {
   CATEGORY_LABEL,
@@ -39,7 +45,16 @@ import {
   type ExpenseCategory,
 } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
-import { evenShareMinor } from '@/lib/split';
+import {
+  PHOTO_PROBLEM,
+  dropPhoto,
+  keepPhoto,
+  pickPhoto,
+  takePhoto,
+  type CaptureResult,
+  type PickResult,
+} from '@/lib/photo-capture';
+import { splitEqually } from '@/lib/split';
 import { cn } from '@/lib/utils';
 
 /** Longest amount the field accepts. Separators do not count. */
@@ -61,6 +76,43 @@ const KIND_DOT: Record<ItemKind, string> = {
   activity: 'bg-place',
 };
 
+type Split = 'equal' | 'exact';
+
+const SPLIT_OPTIONS: { value: Split; label: string }[] = [
+  { value: 'equal', label: 'Equally' },
+  { value: 'exact', label: 'Amounts' },
+];
+
+/** `day` ('YYYY-MM-DD') at the clock time of `time`. */
+function onDay(day: string, time: Date): Date {
+  const date = fromISODate(day);
+  date.setHours(time.getHours(), time.getMinutes(), time.getSeconds(), time.getMilliseconds());
+  return date;
+}
+
+type PhotoProblem = Extract<CaptureResult | PickResult, { ok: false }>['reason'];
+
+function PhotoButton({
+  icon,
+  label,
+  onPress,
+  disabled,
+}: {
+  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Button variant="outline" size="chip" onPress={onPress} disabled={disabled}>
+      <View className="flex-row items-center gap-[6px]">
+        <MaterialCommunityIcons name={icon} size={16} color="#14161A" />
+        <Text className="text-[13px]">{label}</Text>
+      </View>
+    </Button>
+  );
+}
+
 /**
  * The add-expense form, and the edit form when `expense` is given.
  * The route resolves the trip and renders this.
@@ -77,13 +129,31 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
   const [covers, setCovers] = useState<string[] | null>(
     expense ? expense.shares.map((s) => s.personId) : null
   );
+  // 'equal' shares the total evenly; 'exact' uses an amount typed for each person.
+  const [splitMode, setSplitMode] = useState<Split>(
+    expense?.splitMode === 'exact' ? 'exact' : 'equal'
+  );
+  // The typed amounts as text, by person. An edit starts from the saved shares.
+  const [exactText, setExactText] = useState<Record<string, string>>(() =>
+    expense
+      ? Object.fromEntries(
+          expense.shares.map((s) => [s.personId, minorToInput(s.shareAmountMinor, expense.currency)])
+        )
+      : {}
+  );
   const [paidBy, setPaidBy] = useState<string | null>(expense?.paidByPersonId ?? null);
   const [pickingPayer, setPickingPayer] = useState(false);
   const [itemId, setItemId] = useState<string | null>(expense?.itemId ?? null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const amountRef = useRef<TextInput>(null);
-  // An edit keeps the day it was spent, so its rate stays that day's rate.
-  const [spentAt] = useState(() => expense?.spentAt ?? new Date());
+  // The day it was spent: today for a new one. Foreign money uses that day's rate.
+  const [day, setDay] = useState(() => toISODate(expense?.spentAt ?? new Date()));
+  const today = toISODate(new Date());
+  const [notes, setNotes] = useState(expense?.notes ?? '');
+  const [photoUri, setPhotoUri] = useState<string | null>(expense?.photoUri ?? null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoProblem, setPhotoProblem] = useState<PhotoProblem | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const base = trip.baseCurrency;
   // Used on this trip (newest first), then the trip currency. The last one
@@ -92,25 +162,32 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
   const [currency, setCurrency] = useState(expense?.currency ?? recent[0]);
   const foreign = currency !== base;
 
-  // Editing without changing the currency keeps the rate already saved.
+  // Editing without changing the currency or the day keeps the rate already saved.
   const keptRate =
-    expense && currency === expense.currency && !isRatePending(expense)
+    expense &&
+    currency === expense.currency &&
+    day === toISODate(expense.spentAt) &&
+    !isRatePending(expense)
       ? expense.rateToBaseMicros
       : null;
 
   // Otherwise fetch the rate for the day. undefined while loading, null if it failed.
-  const [fetched, setFetched] = useState<{ currency: string; rate: number | null } | null>(null);
+  const [fetched, setFetched] = useState<{
+    currency: string;
+    day: string;
+    rate: number | null;
+  } | null>(null);
   useEffect(() => {
     if (currency === base || keptRate !== null) return;
     let live = true;
-    getRate(currency, base, toISODate(spentAt)).then((rate) => {
-      if (live) setFetched({ currency, rate });
+    getRate(currency, base, day).then((rate) => {
+      if (live) setFetched({ currency, day, rate });
     });
     return () => {
       live = false;
     };
-  }, [currency, base, keptRate, spentAt]);
-  const rate = fetched?.currency === currency ? fetched.rate : undefined;
+  }, [currency, base, keptRate, day]);
+  const rate = fetched?.currency === currency && fetched.day === day ? fetched.rate : undefined;
   // No rate yet (offline): save anyway, the trip screen fills it in later.
   const rateToBaseMicros = !foreign
     ? 1_000_000
@@ -127,14 +204,46 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
   const payerId = paidBy ?? self?.id ?? people[0]?.id;
   const payer = people.find((p) => p.id === payerId);
 
+  // In the trip's order, so an equal split always gives any extra yen to the same people.
+  const coveredIds = people.filter((p) => covered.includes(p.id)).map((p) => p.id);
+  const equalShares = amountMinor ? splitEqually(amountMinor, coveredIds) : [];
+  const exactShares = coveredIds
+    .map((personId) => ({
+      personId,
+      shareAmountMinor: parseAmountToMinor(exactText[personId] ?? '', currency) ?? 0,
+    }))
+    .filter((share) => share.shareAmountMinor > 0);
+  // Still to share out with typed amounts. Below zero: more than the total.
+  const leftMinor = (amountMinor ?? 0) - exactShares.reduce((sum, s) => sum + s.shareAmountMinor, 0);
+  const splitReady =
+    splitMode === 'equal' ? coveredIds.length > 0 : exactShares.length > 0 && leftMinor === 0;
+
   const canSave =
-    !!amountMinor && amountMinor > 0 && description.trim().length > 0 && covered.length > 0 && !!payerId;
+    !!amountMinor && amountMinor > 0 && description.trim().length > 0 && splitReady && !!payerId;
 
   const toggleCover = (personId: string) =>
     setCovers(covered.includes(personId) ? covered.filter((p) => p !== personId) : [...covered, personId]);
 
-  const save = () => {
-    if (!canSave || !amountMinor || !payerId) return;
+  const addPhoto = async (from: 'camera' | 'gallery') => {
+    setPhotoBusy(true);
+    setPhotoProblem(null);
+    const result = from === 'camera' ? await takePhoto({ locate: false }) : await pickPhoto();
+    setPhotoBusy(false);
+    if (!result.ok) setPhotoProblem(result.reason);
+    else setPhotoUri('photo' in result ? result.photo.uri : result.uri);
+  };
+
+  const save = async () => {
+    if (!canSave || saving || !amountMinor || !payerId) return;
+    setSaving(true);
+    let keptPhoto: string | null;
+    try {
+      keptPhoto = photoUri ? await keepPhoto(photoUri) : null;
+    } catch {
+      setSaving(false);
+      setPhotoProblem('failed');
+      return;
+    }
     const fields = {
       description: description.trim(),
       category,
@@ -142,11 +251,19 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
       currency,
       rateToBaseMicros,
       paidByPersonId: payerId,
-      coveredPersonIds: covered,
+      coveredPersonIds: coveredIds,
+      splitMode,
+      exactShares,
       itemId,
+      // Keeps the time of day, so the order within a day does not change.
+      spentAt: onDay(day, expense?.spentAt ?? new Date()),
+      photoUri: keptPhoto,
+      notes: notes.trim() || null,
     };
     if (expense) updateExpense({ id: expense.id, ...fields });
-    else createExpense({ tripId: trip.id, spentAt, ...fields });
+    else createExpense({ tripId: trip.id, ...fields });
+    // The old photo was replaced or removed: delete it if it was the app's own copy.
+    if (expense?.photoUri && expense.photoUri !== keptPhoto) dropPhoto(expense.photoUri);
     router.back();
   };
 
@@ -182,7 +299,6 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
     }
   };
 
-  const each = amountMinor && covered.length ? evenShareMinor(amountMinor, covered.length) : 0;
   const placeholder = decimalsFor(currency) === 0 ? '0' : '0.00';
 
   // Digits only, one separator, capped length. Returns null when the result
@@ -192,10 +308,35 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
     if (cleaned !== null) setAmountText(cleaned);
   };
 
+  const changeSplitMode = (next: Split) => {
+    // Typed amounts start from the equal split, so they already add up.
+    if (next === 'exact') {
+      setExactText(
+        Object.fromEntries(
+          equalShares.map((s) => [s.personId, minorToInput(s.shareAmountMinor, currency)])
+        )
+      );
+    }
+    setSplitMode(next);
+  };
+
+  const changeExact = (personId: string, next: string) => {
+    const cleaned = sanitizeAmountInput(next, currency, MAX_DIGITS);
+    if (cleaned !== null) setExactText({ ...exactText, [personId]: cleaned });
+  };
+
   const changeCurrency = (next: string) => {
     setCurrency(next);
-    // '5.50' is fine in EUR but not in JPY, so clean the amount for the new one.
+    // '5.50' is fine in EUR but not in JPY, so clean the amounts for the new one.
     setAmountText(sanitizeAmountInput(amountText, next, MAX_DIGITS) ?? '');
+    setExactText(
+      Object.fromEntries(
+        Object.entries(exactText).map(([id, text]) => [
+          id,
+          sanitizeAmountInput(text, next, MAX_DIGITS) ?? '',
+        ])
+      )
+    );
   };
 
   return (
@@ -268,6 +409,15 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
             <Input value={description} onChangeText={setDescription} placeholder="Ichiran Ueno" />
           </View>
 
+          <View className="flex-row">
+            <DateField
+              label="Date"
+              value={day}
+              onChange={(next) => next && setDay(next)}
+              max={today}
+            />
+          </View>
+
           {linkable.length ? (
             <View className="gap-[9px]">
               <View className="gap-[3px]">
@@ -337,53 +487,6 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
           </View>
 
           <View className="gap-2">
-            <View className="flex-row items-baseline justify-between">
-              <Text variant="label">Covers</Text>
-              {each > 0 ? (
-                <Text variant="monoSm">{formatMoney(each, currency)} EACH</Text>
-              ) : null}
-            </View>
-            <View className="bg-card overflow-hidden rounded-lg">
-              {people.map((person, index) => {
-                const on = covered.includes(person.id);
-                return (
-                  <Pressable
-                    key={person.id}
-                    onPress={() => toggleCover(person.id)}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: on }}
-                    className={cn(
-                      'flex-row items-center gap-3 px-4 py-[13px] active:opacity-70',
-                      index > 0 && 'border-border border-t'
-                    )}
-                  >
-                    <PersonAvatar
-                      index={index}
-                      initial={initialOfPerson(person)}
-                      photo={person.avatarUri}
-                      size={32}
-                      fontSize={13}
-                    />
-                    <Text variant="body" className="flex-1">
-                      {person.isSelf ? 'You' : displayNameOf(person)}
-                    </Text>
-                    <View
-                      className={cn(
-                        'h-[26px] w-[26px] items-center justify-center rounded-[8px]',
-                        on ? 'bg-primary' : 'border-input border'
-                      )}
-                    >
-                      {on ? (
-                        <Text className="text-primary-foreground text-[14px] leading-[16px]">✓</Text>
-                      ) : null}
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          <View className="gap-2">
             <Pressable
               onPress={() => setPickingPayer((open) => !open)}
               accessibilityRole="button"
@@ -416,6 +519,138 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
               </View>
             ) : null}
           </View>
+
+          <View className="gap-2">
+            <View className="flex-row items-center justify-between gap-3">
+              <Text variant="label">Covers</Text>
+              <View className="w-[196px]">
+                <SegmentedControl
+                  options={SPLIT_OPTIONS}
+                  value={splitMode}
+                  onChange={changeSplitMode}
+                />
+              </View>
+            </View>
+            <View className="bg-card overflow-hidden rounded-lg">
+              {people.map((person, index) => {
+                const on = covered.includes(person.id);
+                const name = person.isSelf ? 'You' : displayNameOf(person);
+                const share = equalShares.find((s) => s.personId === person.id);
+                return (
+                  <Pressable
+                    key={person.id}
+                    onPress={() => toggleCover(person.id)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: on }}
+                    className={cn(
+                      'min-h-[58px] flex-row items-center gap-3 px-4 py-[10px] active:opacity-70',
+                      index > 0 && 'border-border border-t'
+                    )}
+                  >
+                    <Checkbox checked={on} />
+                    <PersonAvatar
+                      index={index}
+                      initial={initialOfPerson(person)}
+                      photo={person.avatarUri}
+                      size={32}
+                      fontSize={13}
+                    />
+                    <Text variant="body" className="flex-1" numberOfLines={1}>
+                      {name}
+                    </Text>
+                    {on && splitMode === 'exact' ? (
+                      <View className="flex-row items-center gap-[6px]">
+                        <Text className="font-display-medium text-subtle text-[15px]">
+                          {currencySymbol(currency)}
+                        </Text>
+                        <Input
+                          value={exactText[person.id] ?? ''}
+                          onChangeText={(next) => changeExact(person.id, next)}
+                          placeholder={placeholder}
+                          keyboardType="decimal-pad"
+                          inputMode="decimal"
+                          accessibilityLabel={`Amount for ${name}`}
+                          className="w-[104px] px-3 py-[8px] text-right"
+                        />
+                      </View>
+                    ) : on && share ? (
+                      <Text variant="metricSm" className="text-[16px]">
+                        {formatMoney(share.shareAmountMinor, currency)}
+                      </Text>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+            {splitMode === 'exact' && amountMinor ? (
+              <Text
+                variant="caption"
+                className={leftMinor === 0 ? 'text-settled-strong' : 'text-owed-strong'}
+              >
+                {leftMinor === 0
+                  ? 'Adds up to the total.'
+                  : leftMinor > 0
+                    ? `${formatMoney(leftMinor, currency)} left to split.`
+                    : `${formatMoney(-leftMinor, currency)} more than the total.`}
+              </Text>
+            ) : null}
+          </View>
+
+          <View className="gap-[9px]">
+            <Text variant="label">Photo · optional</Text>
+            {photoUri ? (
+              <Image
+                source={{ uri: photoUri }}
+                style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 16, backgroundColor: '#EFEDE6' }}
+                contentFit="cover"
+              />
+            ) : (
+              <Text variant="caption">A receipt, the meal, the ticket. Shown when you open the expense.</Text>
+            )}
+            <View className="flex-row flex-wrap gap-2">
+              <PhotoButton
+                icon="camera-outline"
+                label={photoBusy ? 'Opening…' : 'Take photo'}
+                onPress={() => addPhoto('camera')}
+                disabled={photoBusy}
+              />
+              <PhotoButton
+                icon="image-outline"
+                label="From gallery"
+                onPress={() => addPhoto('gallery')}
+                disabled={photoBusy}
+              />
+              {photoUri ? (
+                <PhotoButton icon="close" label="Remove" onPress={() => setPhotoUri(null)} />
+              ) : null}
+            </View>
+            {photoProblem && PHOTO_PROBLEM[photoProblem] ? (
+              <View className="gap-1">
+                <Text variant="caption" className="text-owed-strong">
+                  {PHOTO_PROBLEM[photoProblem]}
+                </Text>
+                {photoProblem.endsWith('-denied') ? (
+                  <Pressable onPress={() => Linking.openSettings()} accessibilityRole="link">
+                    <Text variant="caption" className="text-foreground underline">
+                      Open Settings
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+
+          <View className="gap-[7px]">
+            <Text variant="label">Memo · optional</Text>
+            <Input
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Paid with the hotel card, tip included"
+              multiline
+              className="min-h-[76px] py-3"
+              textAlignVertical="top"
+            />
+          </View>
         </ScrollView>
 
         <View className="border-border bg-background/95 gap-[10px] border-t px-5 pb-4 pt-3">
@@ -424,8 +659,8 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
               <Text>Delete expense</Text>
             </Button>
           ) : null}
-          <Button size="block" onPress={save} disabled={!canSave}>
-            <Text>{editing ? 'Save changes' : 'Save expense'}</Text>
+          <Button size="block" onPress={save} disabled={!canSave || saving}>
+            <Text>{saving ? 'Saving…' : editing ? 'Save changes' : 'Save expense'}</Text>
           </Button>
         </View>
       </KeyboardAvoidingView>

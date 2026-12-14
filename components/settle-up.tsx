@@ -1,9 +1,11 @@
-import { AntDesign } from '@expo/vector-icons';
+import { AntDesign, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { RequestSheet } from '@/components/request-sheet';
 import { PersonAvatar } from '@/components/ui/avatar-stack';
 import { Text } from '@/components/ui/text';
 import { deleteSettlement, recordSettlement } from '@/db/queries/settlement';
@@ -29,6 +31,10 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
   const paidBack = [...trip.settlements].reverse();
   const pendingCount = trip.expenses.filter(isRatePending).length;
   const nameOf = (personId: string) => personName(people, personId);
+  const selfId = people.find((p) => p.isSelf)?.id;
+  // The payment you are asking for, while the request sheet is open.
+  const [asking, setAsking] = useState<Transfer | null>(null);
+  const askingIndex = people.findIndex((p) => p.id === asking?.fromPersonId);
 
   const markPaid = (transfer: Transfer) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -77,16 +83,31 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
                     title={`${from} ${from === 'You' ? 'pay' : 'pays'} ${to}`}
                     amount={amount}
                   >
-                    <Pressable
-                      onPress={() => markPaid(transfer)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Mark ${amount} from ${from} to ${to} as paid`}
-                      className="bg-well rounded-full px-3 py-[5px] active:opacity-70"
-                    >
-                      <Text variant="caption" className="font-body-medium text-foreground">
-                        Mark paid
-                      </Text>
-                    </Pressable>
+                    <View className="flex-row gap-[6px]">
+                      {transfer.toPersonId === selfId ? (
+                        <Pressable
+                          onPress={() => setAsking(transfer)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Ask ${from} to pay you ${amount}`}
+                          className="bg-transit-muted flex-row items-center gap-[4px] rounded-full px-3 py-[5px] active:opacity-70"
+                        >
+                          <MaterialCommunityIcons name="bell-ring-outline" size={12} color="#2F6FBD" />
+                          <Text variant="caption" className="font-body-medium text-transit-strong">
+                            Ask
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                      <Pressable
+                        onPress={() => markPaid(transfer)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Mark ${amount} from ${from} to ${to} as paid`}
+                        className="bg-well rounded-full px-3 py-[5px] active:opacity-70"
+                      >
+                        <Text variant="caption" className="font-body-medium text-foreground">
+                          Mark paid
+                        </Text>
+                      </Pressable>
+                    </View>
                   </Row>
                 );
               })}
@@ -135,6 +156,16 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
           </Text>
         ) : null}
       </ScrollView>
+
+      <RequestSheet
+        visible={asking !== null}
+        person={people[askingIndex]}
+        personIndex={askingIndex}
+        name={asking ? nameOf(asking.fromPersonId) : ''}
+        amount={asking ? formatMoney(asking.amountMinor, base) : ''}
+        tripTitle={trip.title}
+        onClose={() => setAsking(null)}
+      />
     </SafeAreaView>
   );
 }

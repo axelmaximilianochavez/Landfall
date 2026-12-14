@@ -1,0 +1,204 @@
+import { AntDesign } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useEffect } from 'react';
+import { Pressable, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
+
+import { Text } from '@/components/ui/text';
+import type { TripExpense } from '@/db/queries/trip';
+import type { Person, Settlement } from '@/db/schema';
+import { formatMoney, personBalances } from '@/lib/money';
+import { cn } from '@/lib/utils';
+
+const GREEN = '#2E8A50'; // --settled-strong
+const RED = '#C93B3B'; // --owed-strong
+const INK = '#14161A';
+const MUTED = '#8A8D95';
+
+type Mood = 'owed' | 'owe' | 'square';
+
+/**
+ * Your side of the money in one row: a balance gauge, then what you are owed
+ * or owe. Tapping it opens Settle up, to mark payments as paid.
+ */
+export function MyBalanceCard({
+  tripId,
+  people,
+  expenses,
+  settlements,
+  baseCurrency,
+}: {
+  tripId: string;
+  people: Person[];
+  expenses: TripExpense[];
+  settlements: Settlement[];
+  baseCurrency: string;
+}) {
+  const self = people.find((p) => p.isSelf);
+  if (!self) return null;
+
+  const balances = personBalances(
+    expenses,
+    people.map((p) => p.id),
+    baseCurrency,
+    settlements
+  );
+  const net = balances.find((b) => b.personId === self.id)?.netMinor ?? 0;
+  const mood: Mood = net > 0 ? 'owed' : net < 0 ? 'owe' : 'square';
+  const amount = formatMoney(Math.abs(net), baseCurrency);
+  const title =
+    mood === 'owed' ? "You're owed " : mood === 'owe' ? 'You owe ' : "You're all square";
+
+  return (
+    <Pressable
+      onPress={() => router.push(`/trip/${tripId}/settle`)}
+      accessibilityRole="button"
+      accessibilityLabel={mood === 'square' ? title : `${title}${amount}`}
+      accessibilityHint="Opens Settle up"
+      className="bg-card flex-row items-center gap-4 rounded-xl p-3 pr-4 active:opacity-80"
+    >
+      <View
+        className={cn(
+          'overflow-hidden rounded-[18px]',
+          mood === 'owed' ? 'bg-settled-muted' : mood === 'owe' ? 'bg-owed-muted' : 'bg-well'
+        )}
+      >
+        <BalanceDial mood={mood} />
+      </View>
+
+      <View className="flex-1 gap-[3px]">
+        <Text className="font-body-medium text-[15px]">
+          {title}
+          {mood !== 'square' ? (
+            <Text
+              className={cn(
+                'font-display-medium text-[19px]',
+                mood === 'owed' ? 'text-settled-strong' : 'text-owed-strong'
+              )}
+            >
+              {amount}
+            </Text>
+          ) : null}
+        </Text>
+        <Text variant="caption">
+          {mood === 'square' ? 'Nothing to pay or get back' : 'Tap to settle up'}
+        </Text>
+      </View>
+
+      <AntDesign name="right" size={14} color={MUTED} />
+    </Pressable>
+  );
+}
+
+// The gauge, drawn like the Landfall mark: a horizon line, an arc, the orange pin.
+const SIZE = 64;
+const PIVOT = { x: 32, y: 43 };
+const R = 22;
+const NEEDLE = 17;
+
+/** Where the needle rests: right is "owed to you", left is "you owe". */
+const TILT: Record<Mood, number> = { owed: 52, owe: -52, square: 0 };
+
+/** A point on the dial. 180° is the left end, 90° the top, 0° the right end. */
+function point(deg: number) {
+  const rad = (deg * Math.PI) / 180;
+  return `${(PIVOT.x + R * Math.cos(rad)).toFixed(2)} ${(PIVOT.y - R * Math.sin(rad)).toFixed(2)}`;
+}
+
+function arc(from: number, to: number) {
+  return `M ${point(from)} A ${R} ${R} 0 0 1 ${point(to)}`;
+}
+
+/**
+ * A little gauge whose needle swings to your side of the balance, then
+ * trembles like a real instrument. Holds still when the phone asks for
+ * less motion.
+ */
+function BalanceDial({ mood }: { mood: Mood }) {
+  const reduceMotion = useReducedMotion();
+  const tilt = useSharedValue(0);
+
+  useEffect(() => {
+    const target = TILT[mood];
+    if (reduceMotion) {
+      tilt.set(target);
+      return;
+    }
+    tilt.set(
+      withSequence(
+        withSpring(target, { damping: 16, stiffness: 140 }),
+        withRepeat(
+          withSequence(
+            withTiming(target + 3, { duration: 900 }),
+            withTiming(target - 3, { duration: 900 })
+          ),
+          -1,
+          true
+        )
+      )
+    );
+  }, [mood, reduceMotion, tilt]);
+
+  const needleStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${tilt.get()}deg` }],
+  }));
+
+  return (
+    <View style={{ width: SIZE, height: SIZE }}>
+      <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} fill="none">
+        <Path d={arc(180, 114)} stroke={RED} strokeWidth={5} strokeLinecap="round" />
+        <Path d={arc(102, 78)} stroke="#D6D2C6" strokeWidth={5} strokeLinecap="round" />
+        <Path d={arc(66, 0)} stroke={GREEN} strokeWidth={5} strokeLinecap="round" />
+        <Line
+          x1={7}
+          y1={PIVOT.y}
+          x2={SIZE - 7}
+          y2={PIVOT.y}
+          stroke={INK}
+          strokeWidth={2.2}
+          strokeLinecap="round"
+        />
+      </Svg>
+
+      {/* The needle turns around the pin, so the pin is its rotation origin. */}
+      <Animated.View
+        style={[
+          { position: 'absolute', width: SIZE, height: SIZE },
+          { transformOrigin: [PIVOT.x, PIVOT.y, 0] },
+          needleStyle,
+        ]}
+      >
+        <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} fill="none">
+          <Line
+            x1={PIVOT.x}
+            y1={PIVOT.y}
+            x2={PIVOT.x}
+            y2={PIVOT.y - NEEDLE}
+            stroke={INK}
+            strokeWidth={3}
+            strokeLinecap="round"
+          />
+        </Svg>
+      </Animated.View>
+
+      <Svg
+        width={SIZE}
+        height={SIZE}
+        viewBox={`0 0 ${SIZE} ${SIZE}`}
+        fill="none"
+        style={{ position: 'absolute' }}
+      >
+        <Circle cx={PIVOT.x} cy={PIVOT.y} r={4.2} fill="#FF6A3D" />
+      </Svg>
+    </View>
+  );
+}

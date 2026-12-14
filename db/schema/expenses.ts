@@ -49,7 +49,13 @@ export const expenses = sqliteTable(
     // booking and its cost are the same thing in the UI.
     itemId: text('item_id').references(() => items.id, { onDelete: 'set null' }),
 
-    receiptUri: text('receipt_uri'),
+    // A photo for this expense: the receipt, the meal. Taken with the camera
+    // (it lives in the phone's Landfall album) or picked from the gallery (a
+    // copy in the app's own files). The column kept its first name.
+    photoUri: text('receipt_uri'),
+
+    /** A free memo, e.g. "paid with the hotel card, tip included". */
+    notes: text('notes'),
   },
   (t) => [
     index('expenses_trip_spent_idx').on(t.tripId, t.spentAt),

@@ -5,13 +5,14 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 
 import { FlightRouteMap } from '@/components/flight-route-map';
 import { TopoBackdrop } from '@/components/topo-backdrop';
 import { ItemPhotos } from '@/components/item-photos';
 import { WeatherCard } from '@/components/weather-card';
 import { PersonAvatar } from '@/components/ui/avatar-stack';
+import { BackButton } from '@/components/ui/back-button';
+import { DetailRow } from '@/components/ui/detail-row';
 import { Text } from '@/components/ui/text';
 import type { FullTrip, TimelineItem } from '@/db/queries/trip';
 import { updateItemDetails } from '@/db/queries/trip';
@@ -52,7 +53,6 @@ function shortDate(date: Date): string {
   return `${date.getDate()} ${SHORT_MONTHS[date.getMonth()]}`;
 }
 
-/** A label/value line in the details card. Renders nothing without a value. */
 /** Static map of a pinned place. Tapping it opens the place in Maps. */
 function PlaceMap({ lat, lng, onPress }: { lat: number; lng: number; onPress: () => void }) {
   const uri = staticMapUrl(lat, lng, 600, 300);
@@ -68,25 +68,6 @@ function PlaceMap({ lat, lng, onPress }: { lat: number; lng: number; onPress: ()
           only fetched again if the pin moves (the URL changes). */}
       <Image source={{ uri }} cachePolicy="disk" style={{ width: '100%', aspectRatio: 2 }} contentFit="cover" />
     </Pressable>
-  );
-}
-
-function Row({ label, value, last }: { label: string; value?: string | null; last?: boolean }) {
-  if (!value) return null;
-  return (
-    <View
-      className={cn(
-        'flex-row items-center justify-between gap-4 px-4 py-[15px]',
-        !last && 'border-border border-b'
-      )}
-    >
-      <Text variant="body" className="text-muted-foreground">
-        {label}
-      </Text>
-      <Text variant="body" className="font-body-medium flex-1 text-right" numberOfLines={2}>
-        {value}
-      </Text>
-    </View>
   );
 }
 
@@ -236,26 +217,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
           ) : null}
           <SafeAreaView edges={['top']}>
             <View className="flex-row items-center justify-between pb-4 pt-2">
-              <Pressable
-                onPress={() => (router.canGoBack() ? router.back() : router.replace(`/trip/${trip.id}`))}
-                accessibilityRole="button"
-                accessibilityLabel="Back"
-                className={cn(
-                  'h-[34px] w-[34px] items-center justify-center rounded-full active:opacity-70',
-                  circleBg
-                )}
-              >
-                <Svg width={18} height={18} viewBox="0 0 24 24">
-                  <Path
-                    d="M15 5l-7 7 7 7"
-                    stroke={chevron}
-                    strokeWidth={2.2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    fill="none"
-                  />
-                </Svg>
-              </Pressable>
+              <BackButton fallback={`/trip/${trip.id}`} color={chevron} className={circleBg} />
 
               <Text variant="mono" className={cn('text-[13px]', KIND_TINT[item.kind])}>
                 {KIND_LABEL[item.kind]}
@@ -515,27 +477,27 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
             </Text>
           ) : null}
           <View className="bg-card overflow-hidden rounded-lg">
-            <Row label="Line" value={details?.kind === 'transport' ? details.operator : null} />
-            <Row label="Gate" value={details?.kind === 'flight' ? details.gate : null} />
-            <Row label="Car" value={details?.kind === 'transport' ? details.car : null} />
-            <Row label="Seat" value={seatValue} />
-            <Row label="Room" value={details?.kind === 'lodging' ? details.room : null} />
-            <Row label="Phone" value={details?.kind === 'lodging' ? details.phone : null} />
-            <Row label="Opens" value={details?.kind === 'activity' ? details.openingHours : null} />
-            <Row label="Link" value={link?.replace(/^https?:\/\/(www\.)?/i, '')} />
-            <Row label="Airline" value={flight?.airline} />
-            <Row label="Aircraft" value={flight?.aircraft} />
-            <Row
+            <DetailRow label="Line" value={details?.kind === 'transport' ? details.operator : null} />
+            <DetailRow label="Gate" value={details?.kind === 'flight' ? details.gate : null} />
+            <DetailRow label="Car" value={details?.kind === 'transport' ? details.car : null} />
+            <DetailRow label="Seat" value={seatValue} />
+            <DetailRow label="Room" value={details?.kind === 'lodging' ? details.room : null} />
+            <DetailRow label="Phone" value={details?.kind === 'lodging' ? details.phone : null} />
+            <DetailRow label="Opens" value={details?.kind === 'activity' ? details.openingHours : null} />
+            <DetailRow label="Link" value={link?.replace(/^https?:\/\/(www\.)?/i, '')} />
+            <DetailRow label="Airline" value={flight?.airline} />
+            <DetailRow label="Aircraft" value={flight?.aircraft} />
+            <DetailRow
               label="Distance"
               value={flight?.distanceKm ? `${Math.round(flight.distanceKm)} km` : null}
             />
-            <Row label="Status" value={flight?.liveStatus} />
-            <Row label="On the timeline" value={timelineValue} />
-            <Row
+            <DetailRow label="Status" value={flight?.liveStatus} />
+            <DetailRow label="On the timeline" value={timelineValue} />
+            <DetailRow
               label="Confirmation"
               value={details && 'confirmationCode' in details ? details.confirmationCode : null}
             />
-            <Row
+            <DetailRow
               label={item.kind === 'activity' ? 'Logged here' : 'Cost'}
               last
               value={
