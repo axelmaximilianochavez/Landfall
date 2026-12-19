@@ -35,7 +35,7 @@
 
 Planning a trip with friends usually means a group chat, a spreadsheet and a lot of screenshots. Landfall puts it all in one place: what you are doing each day, where it is on the map, what the weather will be, and who paid for what.
 
-It is **local first**. Every trip is saved in SQLite on the phone, so the app works offline and needs no account. Online services are only used for flight details, address search, maps and weather.
+It is **local first**. Every trip is saved in SQLite on the phone, so the app works offline. You sign in with Google, but your trips stay on the phone. Online services are only used for sign-in, flight details, address search, maps, weather and exchange rates.
 
 ## Features
 
@@ -88,7 +88,10 @@ It is **local first**. Every trip is saved in SQLite on the phone, so the app wo
 | [Google Places API (New)](https://developers.google.com/maps/documentation/places/web-service/op-overview) | Address search and place details | Google key | Pay as you go | [`lib/places.ts`](lib/places.ts) |
 | [Google Maps Static API](https://developers.google.com/maps/documentation/maps-static/overview) | Small map image on a place | Google key | Pay as you go | [`lib/places.ts`](lib/places.ts) |
 | [Maps SDK for Android](https://developers.google.com/maps/documentation/android-sdk/overview) | Route map on Android | Google key | Free for mobile maps | [`app.config.js`](app.config.js) |
+| [Sign in with Google](https://developer.android.com/identity/sign-in/credential-manager-siwg) | Log in (Android Credential Manager) | Web client ID | Free | [`lib/auth.ts`](lib/auth.ts) |
 | [Open-Meteo](https://open-meteo.com) | Weather forecast | No key | Free for non-commercial use (CC BY 4.0) | [`lib/weather.ts`](lib/weather.ts) |
+| [Frankfurter](https://frankfurter.dev) | Exchange rate for an expense in another currency | No key | Free, no monthly limit | [`lib/fx.ts`](lib/fx.ts) |
+| [currency-api](https://github.com/fawazahmed0/exchange-api) (jsDelivr) | Backup rates, for currencies Frankfurter does not have | No key | Free | [`lib/fx.ts`](lib/fx.ts) |
 
 On iOS the route map uses Apple Maps, so it needs no key. See [Environment variables](#environment-variables) for where the keys go.
 
@@ -108,6 +111,7 @@ On iOS the route map uses Apple Maps, so it needs no key. See [Environment varia
 - [Node.js](https://nodejs.org) (current LTS) and [pnpm](https://pnpm.io)
 - Xcode (iOS simulator) or Android Studio (Android emulator), or a phone with [Expo Go](https://expo.dev/go)
 - API keys for AeroDataBox and Google Maps Platform (optional: the app runs without them, but flight lookup, address search and maps will not work)
+- A Google sign-in Web client ID (needed to log in, see `.env.example`)
 
 ### Run it
 
@@ -127,6 +131,7 @@ Then press `i` for the iOS simulator, `a` for the Android emulator, or scan the 
 |---|---|
 | `EXPO_PUBLIC_AERODATABOX_KEY` | RapidAPI key for AeroDataBox |
 | `EXPO_PUBLIC_GOOGLE_MAPS_KEY` | Google Maps Platform key (Places, Static Maps, Maps SDK for Android) |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google sign-in Web client ID. Not a secret. An Android client (package + SHA-1) must exist in the same Google Cloud project. |
 
 `.env` is ignored by git. Never commit it.
 
@@ -187,6 +192,8 @@ Landfall/
 │   ├── flight-lookup.ts      # AeroDataBox client
 │   ├── places.ts             # Google Places and Static Maps client
 │   ├── weather.ts            # Open-Meteo client
+│   ├── fx.ts                 # Exchange rates (Frankfurter, currency-api)
+│   ├── auth.ts               # Sign in with Google
 │   ├── split.ts, money.ts    # Expense splits, money in minor units
 │   ├── reminders.ts          # Which reminders should exist
 │   ├── route.ts, geo.ts      # Stops and legs for the route map
