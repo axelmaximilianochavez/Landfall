@@ -10,7 +10,11 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "db:generate": "drizzle-kit generate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "supabase:start": "supabase db start",
+    "supabase:reset": "supabase db reset",
+    "supabase:test": "sh supabase/tests/run.sh",
+    "supabase:stop": "supabase stop"
   },
   "dependencies": {
     "@expo-google-fonts/caveat": "^0.4.2",
@@ -80,6 +84,7 @@
     "drizzle-kit": "^0.31.10",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~57.0.2",
+    "supabase": "3.7.0",
     "typescript": "~6.0.3"
   },
   "private": true

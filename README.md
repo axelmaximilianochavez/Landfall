@@ -148,6 +148,12 @@ Then press `i` for the iOS simulator, `a` for the Android emulator, or scan the 
 | `pnpm lint` | Run ESLint |
 | `pnpm db:generate` | Make a new SQL migration from the schema |
 | `pnpm db:studio` | Open Drizzle Studio |
+| `pnpm supabase:start` | Start the local Supabase database in Docker, with the migrations in `supabase/migrations` |
+| `pnpm supabase:test` | Run the database tests (who can see what, invites, last write wins) |
+| `pnpm supabase:reset` | Rebuild the local database from the migrations |
+| `pnpm supabase:stop` | Stop the local database |
+
+The `db:*` commands are for the SQLite database on the phone. The `supabase:*` commands are for the shared database that sync will use. They need Docker Desktop.
 
 > [!NOTE]
 > The web build shows the UI only. `expo-sqlite` on web is still alpha and its sync API times out, so database calls fail on purpose there. Use web for styling work, and a simulator or phone for everything else.
@@ -191,6 +197,9 @@ Landfall/
 │   ├── live.ts               # Live queries that watch several tables
 │   └── use-migrations.ts     # Runs migrations when the app starts
 ├── drizzle/                  # Generated SQL migrations
+├── supabase/                 # Shared database for sync
+│   ├── migrations/           # Tables, access and RLS rules (SQL)
+│   └── tests/                # Database tests (pgTAP)
 ├── lib/                      # Logic with no UI
 │   ├── flight-lookup.ts      # AeroDataBox client
 │   ├── places.ts             # Google Places and Static Maps client
