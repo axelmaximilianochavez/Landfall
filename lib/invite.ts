@@ -1,36 +1,26 @@
 /**
  * Invite links.
  *
- * SECURITY NOTE: the code is derived from the trip id, which is fine while the
- * app is local-only and the link opens nothing. It is NOT a credential —
- * the derivation lives in the app bundle, so anyone holding a trip id can
- * compute the link. Before the join endpoint exists, replace this with a
- * random token stored on the trip and issued by the server, or the link
- * becomes a guessable key to someone else's trip.
+ * The token is random and made by the server (trip_invites), so it is the
+ * secret in the link: a trip id alone opens nothing.
+ *
+ * Chat apps only make https links tappable, so the link goes to a small page
+ * on axelchavez.com, which opens the app at landfall://j/<token>
+ * (app/j/[code].tsx). The page lives in the portfolio repo.
  */
+export const INVITE_PAGE = 'https://axelchavez.com/landfall/join';
 
-/** Crockford-ish: no 0/O/1/I, so a code read aloud cannot be mistyped. */
-const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-
-export const INVITE_HOST = 'landfall.app';
-
-/** Stable, human-readable code for a trip, e.g. '8KQ2-TYO'. */
-export function inviteCodeForTrip(tripId: string): string {
-  const hex = tripId.replace(/[^0-9a-f]/gi, '');
-  const chars: string[] = [];
-  for (let i = 0; i < 7; i++) {
-    const pair = hex.slice(i * 2, i * 2 + 2) || '0';
-    chars.push(ALPHABET[parseInt(pair, 16) % ALPHABET.length]);
-  }
-  return `${chars.slice(0, 4).join('')}-${chars.slice(4).join('')}`;
+/** What gets copied and shared. */
+export function inviteUrl(token: string): string {
+  return `${INVITE_PAGE}?t=${token}`;
 }
 
-/** What is shown in the field, without a scheme — as in the design. */
-export function inviteLinkForTrip(tripId: string): string {
-  return `${INVITE_HOST}/j/${inviteCodeForTrip(tripId)}`;
+/** What the invite card shows: the link without https://. */
+export function inviteLabel(token: string): string {
+  return inviteUrl(token).replace(/^https:\/\//, '');
 }
 
-/** What actually gets copied and shared, so it is tappable in a message. */
-export function inviteUrlForTrip(tripId: string): string {
-  return `https://${inviteLinkForTrip(tripId)}`;
+/** Tokens are UUIDs. Anything else is a broken or cut-off link. */
+export function isInviteToken(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }

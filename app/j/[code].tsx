@@ -1,4 +1,6 @@
+import { AntDesign } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -6,56 +8,153 @@ import { JoinTripForm } from '@/components/join-trip-form';
 import { LandfallLogo } from '@/components/landfall-logo';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { isDatabaseAvailable } from '@/db';
-import { joinTrip, useTripByInviteCode } from '@/db/queries/join';
+import { joinWithInvite, previewInvite, type InvitePreview } from '@/db/sync/invites';
+import { signInWithGoogle, useAuthUser, type AuthUser } from '@/lib/auth';
+import { applyGoogleProfile } from '@/lib/google-profile';
+import { isInviteToken } from '@/lib/invite';
+import { useProfile } from '@/lib/profile';
 
 /**
- * Where an invite link lands: landfall.app/j/<code>.
- *
- * The code resolves against trips already on this device, so it only works
- * while testing on the phone that created the trip. A real invite is opened by
- * someone who has never seen the trip — that needs the server to hand the trip
- * over before this screen can show anything.
+ * Where an invite link lands: landfall://j/<token>, opened by the page at
+ * axelchavez.com/landfall/join (see lib/invite.ts). Sign in, see the trip,
+ * join, and the trip downloads.
  */
 export default function JoinTrip() {
-  const { code } = useLocalSearchParams<{ code: string }>();
-  const { trip, loading } = useTripByInviteCode(code ?? '');
+  const { code = '' } = useLocalSearchParams<{ code: string }>();
+  const stored = useAuthUser();
+  const [justSignedIn, setJustSignedIn] = useState<AuthUser | null>(null);
+  const user = justSignedIn ?? stored;
+  const { profile } = useProfile();
 
-  if (loading && isDatabaseAvailable) {
+  const [trip, setTrip] = useState<InvitePreview | { error: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const validCode = isInviteToken(code);
+
+  // Fetch the trip once signed in. The server only shows it to a signed-in user.
+  useEffect(() => {
+    if (!user || !validCode) return;
+    let active = true;
+    previewInvite(code)
+      .then((preview) => active && setTrip(preview))
+      .catch((e: unknown) => active && setTrip({ error: messageOf(e) }));
+    return () => {
+      active = false;
+    };
+  }, [user, code, validCode]);
+
+  const signIn = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const signedIn = await signInWithGoogle();
+      if (!signedIn) return; // closed the Google sheet
+      await applyGoogleProfile(signedIn);
+      setJustSignedIn(signedIn);
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const join = async (name: string, meId: string | null) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { tripId, downloaded } = await joinWithInvite(code, name, meId);
+      // If the download failed, the dashboard shows the trip after the next sync.
+      router.replace(downloaded ? `/trip/${tripId}` : '/dashboard');
+    } catch (e) {
+      setError(messageOf(e));
+      setBusy(false);
+    }
+  };
+
+  if (!validCode) {
     return (
-      <SafeAreaView className="bg-background flex-1 items-center justify-center">
-        <ActivityIndicator />
-      </SafeAreaView>
+      <Notice title="This invite link is broken" message="Ask for the link again, and open it the whole way." />
     );
   }
 
-  if (!trip) {
+  if (user === undefined) return <Loading />;
+
+  if (!user) {
     return (
-      <SafeAreaView className="bg-background flex-1 items-center justify-center gap-3 px-8">
-        <View className="opacity-35">
-          <LandfallLogo size={44} />
+      <Notice
+        title="You're invited to a trip"
+        message="Sign in with Google to see the trip and join it."
+        back={false}>
+        <View className="mt-4 w-full gap-3">
+          <Button size="block" disabled={busy} onPress={signIn} className="flex-row gap-[10px]">
+            <AntDesign name="google" size={17} color={busy ? '#8A8D95' : '#FFFFFF'} />
+            <Text>{busy ? 'Signing in…' : 'Continue with Google'}</Text>
+          </Button>
+          {error ? (
+            <Text variant="bodySm" className="text-owed-strong text-center">
+              {error}
+            </Text>
+          ) : null}
         </View>
-        <Text variant="h3" className="text-center">
-          This invite can&apos;t be opened yet
-        </Text>
-        <Text variant="bodySm" className="text-muted-foreground text-center">
-          Landfall needs to fetch the trip from the server before someone new can join, and that
-          isn&apos;t built yet. The code was {code}.
-        </Text>
-        <Button variant="outline" size="sm" className="mt-2" onPress={() => router.replace('/')}>
-          <Text>Back to Landfall</Text>
-        </Button>
-      </SafeAreaView>
+      </Notice>
     );
   }
+
+  if (!trip || !profile) return <Loading />;
+
+  if ('error' in trip) return <Notice title="This invite can't be opened" message={trip.error} />;
 
   return (
     <JoinTripForm
       trip={trip}
-      onJoin={({ name, email }) => {
-        joinTrip({ tripId: trip.id, name: name || email, email });
-        router.replace(`/trip/${trip.id}`);
-      }}
+      defaultName={profile.name || user.name}
+      busy={busy}
+      error={error}
+      onJoin={join}
     />
+  );
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Try again.';
+}
+
+function Loading() {
+  return (
+    <SafeAreaView className="bg-background flex-1 items-center justify-center">
+      <ActivityIndicator />
+    </SafeAreaView>
+  );
+}
+
+/** A centered message with the logo, and a way back to the app. */
+function Notice({
+  title,
+  message,
+  back = true,
+  children,
+}: {
+  title: string;
+  message: string;
+  back?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <SafeAreaView className="bg-background flex-1 items-center justify-center gap-3 px-8">
+      <LandfallLogo size={44} />
+      <Text variant="h3" className="text-center">
+        {title}
+      </Text>
+      <Text variant="bodySm" className="text-muted-foreground text-center">
+        {message}
+      </Text>
+      {children}
+      {back ? (
+        <Button variant="outline" size="sm" className="mt-2" onPress={() => router.replace('/')}>
+          <Text>Back to Landfall</Text>
+        </Button>
+      ) : null}
+    </SafeAreaView>
   );
 }

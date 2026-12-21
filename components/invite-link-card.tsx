@@ -1,22 +1,42 @@
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { Share, View } from 'react-native';
+import { Pressable, Share, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { inviteLinkForTrip, inviteUrlForTrip } from '@/lib/invite';
+import { getInvite, resetInvite } from '@/db/sync/invites';
+import { inviteLabel, inviteUrl } from '@/lib/invite';
+
+type LinkState = { token: string } | { error: string } | 'loading';
+
+function fetchLink(make: () => Promise<string>): Promise<LinkState> {
+  return make().then(
+    (token) => ({ token }),
+    (e: unknown) => ({ error: e instanceof Error ? e.message : 'Could not make a link.' })
+  );
+}
 
 /**
- * The invite link block from the design (People · invite).
- *
- * Copy and Share are real; the link itself does not open anything yet — there
- * is no server to accept a join. See lib/invite.ts before shipping it.
+ * The invite link block from the design (People · invite). The link comes
+ * from the server, so the trip is uploaded first (see db/sync/invites.ts).
  */
 export function InviteLinkCard({ tripId, tripTitle }: { tripId: string; tripTitle: string }) {
+  const [link, setLink] = useState<LinkState>('loading');
   const [copied, setCopied] = useState(false);
-  const link = inviteLinkForTrip(tripId);
-  const url = inviteUrlForTrip(tripId);
+
+  useEffect(() => {
+    let active = true;
+    fetchLink(() => getInvite(tripId)).then((next) => active && setLink(next));
+    return () => {
+      active = false;
+    };
+  }, [tripId]);
+
+  const load = (make: (tripId: string) => Promise<string>) => {
+    setLink('loading');
+    fetchLink(() => make(tripId)).then(setLink);
+  };
 
   // Revert the button label after a moment, and never after unmount.
   useEffect(() => {
@@ -25,19 +45,21 @@ export function InviteLinkCard({ tripId, tripTitle }: { tripId: string; tripTitl
     return () => clearTimeout(timer);
   }, [copied]);
 
+  const token = typeof link === 'object' && 'token' in link ? link.token : null;
+
   const copy = async () => {
-    await Clipboard.setStringAsync(url);
+    if (!token) return;
+    await Clipboard.setStringAsync(inviteUrl(token));
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setCopied(true);
   };
 
   const share = async () => {
+    if (!token) return;
+    const url = inviteUrl(token);
     try {
-      await Share.share({
-        // Android reads `message`; iOS prefers `url` and appends it.
-        message: `Join "${tripTitle}" on Landfall: ${url}`,
-        url,
-      });
+      // Android reads `message`; iOS prefers `url` and appends it.
+      await Share.share({ message: `Join "${tripTitle}" on Landfall: ${url}`, url });
     } catch {
       // The user dismissing the sheet throws on some platforms — not an error.
     }
@@ -45,24 +67,43 @@ export function InviteLinkCard({ tripId, tripTitle }: { tripId: string; tripTitl
 
   return (
     <View className="bg-paper gap-3 rounded-xl p-4">
-      <Text variant="monoSm" className="text-paper-foreground">
-        INVITE LINK
-      </Text>
+      <View className="flex-row items-center justify-between">
+        <Text variant="monoSm" className="text-paper-foreground">
+          INVITE LINK
+        </Text>
+        {token ? (
+          <Pressable onPress={() => load(resetInvite)} hitSlop={8} accessibilityRole="button">
+            <Text variant="caption">New link</Text>
+          </Pressable>
+        ) : null}
+      </View>
 
       <View className="bg-card rounded-md px-4 py-[13px]">
-        <Text variant="mono" className="text-[13.5px]" numberOfLines={1}>
-          {link}
-        </Text>
+        {typeof link === 'object' && 'error' in link ? (
+          <Pressable onPress={() => load(getInvite)} accessibilityRole="button">
+            <Text variant="bodySm" className="text-muted-foreground">
+              {link.error} Tap to try again.
+            </Text>
+          </Pressable>
+        ) : (
+          <Text variant="mono" className="text-[13.5px]" numberOfLines={1}>
+            {token ? inviteLabel(token) : 'Making a link…'}
+          </Text>
+        )}
       </View>
 
       <View className="flex-row gap-3">
-        <Button className="flex-1" size="sm" onPress={copy}>
+        <Button className="flex-1" size="sm" onPress={copy} disabled={!token}>
           <Text className="text-[15px]">{copied ? 'Copied' : 'Copy link'}</Text>
         </Button>
-        <Button className="flex-1" variant="outline" size="sm" onPress={share}>
+        <Button className="flex-1" variant="outline" size="sm" onPress={share} disabled={!token}>
           <Text className="text-[15px]">Share</Text>
         </Button>
       </View>
+
+      {token ? (
+        <Text variant="caption">Anyone with this link can join. New link stops the old one.</Text>
+      ) : null}
     </View>
   );
 }

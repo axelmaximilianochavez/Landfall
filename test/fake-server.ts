@@ -43,6 +43,14 @@ export class FakeServer {
     ]);
   }
 
+  /** Like join_trip with a pick: links a typed person to the user, with a newer updated_at. */
+  claim(tripId: string, userId: string, personId: string) {
+    this.addMember(tripId, userId);
+    const old = this.table('people').get(personId)!;
+    const updatedAt = Math.max(Date.now(), (old.updated_at as number) + 1);
+    this.write(userId, 'people', [{ ...old, user_id: userId, updated_at: updatedAt }]);
+  }
+
   /** Saves rows as `userId`. All or nothing, like one SQL statement. */
   write(userId: string, table: string, rows: Row[]) {
     for (const row of rows) {

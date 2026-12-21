@@ -7,31 +7,32 @@ import { AvatarStack } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import type { InvitedTrip } from '@/db/queries/join';
+import type { InvitePreview } from '@/db/sync/invites';
 import { formatTripDates } from '@/lib/date';
-import { displayNameOf } from '@/lib/person';
 
-/** What someone opening an invite link sees, once the trip has been resolved. */
+/** What someone opening an invite link sees, once the trip has been fetched. */
 export function JoinTripForm({
   trip,
+  defaultName,
+  busy,
+  error,
   onJoin,
 }: {
-  trip: InvitedTrip;
-  onJoin: (values: { name: string; email: string }) => void;
+  trip: InvitePreview;
+  defaultName: string;
+  busy: boolean;
+  error: string | null;
+  onJoin: (name: string, meId: string | null) => void;
 }) {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-
-  const canJoin = /\S+@\S+\.\S+/.test(email.trim());
-  const submit = () => canJoin && onJoin({ name: name.trim(), email: email.trim() });
-  const names = trip.people.map(displayNameOf);
+  const [name, setName] = useState(defaultName);
+  const [meId, setMeId] = useState<string | null>(null);
+  const submit = () => !busy && onJoin(name.trim(), meId);
+  // Typed names with no account yet: one of them may be you.
+  const typed = trip.people.filter((person) => !person.linked);
 
   return (
     <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior="padding"
-      >
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
         <ScrollView contentContainerClassName="gap-6 px-6 pb-6 pt-8" keyboardShouldPersistTaps="handled">
           <View className="items-center gap-3">
             <LandfallLogo size={44} />
@@ -42,37 +43,44 @@ export function JoinTripForm({
             <Text variant="bodySm" className="text-muted-foreground">
               {formatTripDates(trip.startDate, trip.endDate)}
             </Text>
-            {names.length ? (
+            {trip.people.length ? (
               <View className="mt-1 items-center gap-2">
                 <AvatarStack
-                  people={trip.people.map((p) => ({ name: displayNameOf(p), photo: p.avatarUri }))}
+                  people={trip.people.map((person) => ({ name: person.name }))}
                   size={34}
                   ringClassName="border-background"
                 />
                 <Text variant="caption">
-                  {names.length === 1 ? '1 person' : `${names.length} people`} already on this trip
+                  {trip.people.length === 1 ? '1 person' : `${trip.people.length} people`} already on
+                  this trip
                 </Text>
               </View>
             ) : null}
           </View>
 
-          <View className="gap-4">
+          {typed.length ? (
             <View className="gap-[7px]">
-              <Text variant="label">Email</Text>
-              <Input
-                value={email}
-                onChangeText={setEmail}
-                placeholder="you@example.com"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-                textContentType="emailAddress"
-                autoFocus
-              />
+              <Text variant="label">Are you already on the trip?</Text>
+              <View className="flex-row flex-wrap gap-2">
+                {typed.map((person) => (
+                  <Choice
+                    key={person.id}
+                    label={person.name}
+                    selected={meId === person.id}
+                    onPress={() => setMeId(person.id)}
+                  />
+                ))}
+                <Choice label="Not on the list" selected={!meId} onPress={() => setMeId(null)} />
+              </View>
+              <Text variant="caption">
+                Pick your name, and what was already logged for it becomes yours.
+              </Text>
             </View>
+          ) : null}
 
+          {meId ? null : (
             <View className="gap-[7px]">
-              <Text variant="label">Name · optional</Text>
+              <Text variant="label">Your name</Text>
               <Input
                 value={name}
                 onChangeText={setName}
@@ -81,10 +89,16 @@ export function JoinTripForm({
                 onSubmitEditing={submit}
               />
             </View>
-          </View>
+          )}
 
-          <Button size="block" onPress={submit} disabled={!canJoin}>
-            <Text>Join trip</Text>
+          {error ? (
+            <Text variant="bodySm" className="text-owed-strong text-center">
+              {error}
+            </Text>
+          ) : null}
+
+          <Button size="block" onPress={submit} disabled={busy}>
+            <Text>{busy ? 'Joining…' : 'Join trip'}</Text>
           </Button>
 
           <Text variant="caption" className="text-center">
@@ -93,5 +107,17 @@ export function JoinTripForm({
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
+  );
+}
+
+function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Button
+      variant={selected ? 'default' : 'outline'}
+      size="chip"
+      onPress={onPress}
+      accessibilityState={{ selected }}>
+      <Text className="text-[13px]">{label}</Text>
+    </Button>
   );
 }

@@ -3,7 +3,9 @@ import type { SyncStatus } from './status';
 
 export { describeSync, type SyncStatus } from './status';
 
-export function requestSync(): void {}
+export async function requestSync(): Promise<SyncStatus> {
+  return { state: 'signed-out' };
+}
 
 export function useSync(_enabled: boolean): void {}
 

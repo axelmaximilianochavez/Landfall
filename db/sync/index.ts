@@ -8,7 +8,7 @@ import { backupDatabase } from '../backup';
 import { db } from '../client';
 import { sync } from './engine';
 import { supabaseRemote } from './remote';
-import { getSyncStatus, setSyncStatus } from './status';
+import { getSyncStatus, setSyncStatus, type SyncStatus } from './status';
 import { SYNC_TABLES } from './tables';
 
 export { describeSync, useSyncStatus, type SyncStatus } from './status';
@@ -20,25 +20,33 @@ const PUSH_AFTER_MS = 2_000;
 
 const SYNCED = new Set(SYNC_TABLES.map((table) => table.name));
 
-let running = false;
-let queued: { pull: boolean } | null = null;
+let running: Promise<SyncStatus> | null = null;
+let queued: { pull: boolean; done: Promise<SyncStatus>; finish: (status: SyncStatus) => void } | null = null;
 
 /**
- * Asks for a sync. Only one runs at a time: a request during a sync runs
- * once more after it. `pull: false` only uploads, e.g. after an edit.
+ * Asks for a sync, and resolves with its status when it is done. Only one
+ * runs at a time: a request during a sync runs once more after it.
+ * `pull: false` only uploads, e.g. after an edit.
  */
-export function requestSync(pull = true): void {
-  if (running) {
-    queued = { pull: pull || !!queued?.pull };
-    return;
+export function requestSync(pull = true): Promise<SyncStatus> {
+  if (!running) {
+    running = runSync(pull).then(getSyncStatus);
+    running.finally(() => {
+      running = null;
+      const next = queued;
+      queued = null;
+      if (next) requestSync(next.pull).then(next.finish);
+    });
+    return running;
   }
-  running = true;
-  runSync(pull).finally(() => {
-    running = false;
-    const next = queued;
-    queued = null;
-    if (next) requestSync(next.pull);
-  });
+  if (queued) {
+    queued.pull ||= pull;
+    return queued.done;
+  }
+  let finish!: (status: SyncStatus) => void;
+  const done = new Promise<SyncStatus>((resolve) => (finish = resolve));
+  queued = { pull, done, finish };
+  return done;
 }
 
 async function runSync(pull: boolean) {

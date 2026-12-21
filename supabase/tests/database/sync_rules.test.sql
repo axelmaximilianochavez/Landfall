@@ -2,16 +2,17 @@
 -- and invites. pgTAP, run with `pnpm supabase:test`. Everything is rolled back.
 --
 -- A owns a trip. B is a stranger until B joins with A's invite.
--- C tries a cancelled invite.
+-- D joins as a typed name already on the trip. C tries a cancelled invite.
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(48);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'a@example.com'),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'b@example.com'),
-  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'c@example.com');
+  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'c@example.com'),
+  ('dddddddd-0000-4ddd-8ddd-dddddddddddd', 'd@example.com');
 
 
 -- As A: make a trip with people, an expense and its shares --------------------
@@ -121,14 +122,41 @@ select throws_ok(
   'P0002', null,
   'a wrong invite token does not work'
 );
+select is(
+  public.invite_preview('99999999-9999-4999-8999-999999999999') ->> 'title',
+  'Nagano 2027',
+  'with the invite, B can see the trip title before joining'
+);
+select is(
+  (public.invite_preview('99999999-9999-4999-8999-999999999999') -> 'people')::jsonb,
+  '[{"id": "22222222-2222-4222-8222-222222222222", "name": "Axel", "linked": true},
+    {"id": "33333333-3333-4333-8333-333333333333", "name": "Mia", "linked": false}]'::jsonb,
+  'and the people on it, nothing more'
+);
+select throws_ok(
+  $$ select public.invite_preview('12345678-1234-4234-8234-123456789012') $$,
+  'P0002', null,
+  'a wrong invite token shows nothing'
+);
 
 
 -- As B, joining with the invite ------------------------------------------------
 
 select is(
-  public.join_trip('99999999-9999-4999-8999-999999999999', '77777777-7777-4777-8777-777777777777', 'Bea'),
+  public.join_trip('99999999-9999-4999-8999-999999999999', '77777777-7777-4777-8777-777777777777', 'Bea',
+                   '22222222-2222-4222-8222-222222222222'),
   '11111111-1111-4111-8111-111111111111'::uuid,
   'B joins the trip with the invite'
+);
+select is(
+  (select user_id from public.people where id = '22222222-2222-4222-8222-222222222222'),
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,
+  'joining cannot pick a person who has an account'
+);
+select is(
+  (select count(*)::int from public.people where user_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
+  1,
+  'so B gets a new person row'
 );
 select is(
   (select title from public.trips where id = '11111111-1111-4111-8111-111111111111'),
@@ -222,6 +250,36 @@ select throws_ok(
 );
 
 
+-- As D: joins as Mia, a typed name already on the trip ---------------------------
+
+set local request.jwt.claims to
+  '{"sub": "dddddddd-0000-4ddd-8ddd-dddddddddddd", "role": "authenticated", "email": "d@example.com"}';
+select is(
+  public.join_trip('99999999-9999-4999-8999-999999999999', 'abababab-abab-4bab-8bab-abababababab', 'Dee',
+                   '33333333-3333-4333-8333-333333333333'),
+  '11111111-1111-4111-8111-111111111111'::uuid,
+  'D joins and picks Mia as "that''s me"'
+);
+select is(
+  (select user_id from public.people where id = '33333333-3333-4333-8333-333333333333'),
+  'dddddddd-0000-4ddd-8ddd-dddddddddddd'::uuid,
+  'Mia''s row is now linked to D'
+);
+select is(
+  (select count(*)::int from public.people where user_id = 'dddddddd-0000-4ddd-8ddd-dddddddddddd'),
+  1,
+  'and no second person was made for D'
+);
+select ok(
+  (select updated_at > created_at from public.people where id = '33333333-3333-4333-8333-333333333333'),
+  'the change is newer, so phones download it'
+);
+select is(
+  (select email from public.people where id = '33333333-3333-4333-8333-333333333333'),
+  'd@example.com',
+  'and Mia gets D''s email'
+);
+
 -- Signed out, and a cancelled invite --------------------------------------------
 
 reset role;
@@ -231,6 +289,11 @@ select throws_ok(
   $$ select public.join_trip('99999999-9999-4999-8999-999999999999', '77777777-7777-4777-8777-777777777777', 'X') $$,
   '42501', null,
   'signed-out users cannot join'
+);
+select throws_ok(
+  $$ select public.invite_preview('99999999-9999-4999-8999-999999999999') $$,
+  '42501', null,
+  'signed-out users cannot see an invite'
 );
 
 reset role;
@@ -245,6 +308,11 @@ select throws_ok(
   $$ select public.join_trip('99999999-9999-4999-8999-999999999999', '88888888-8888-4888-8888-888888888888', 'Cy') $$,
   'P0002', null,
   'a cancelled invite does not work'
+);
+select throws_ok(
+  $$ select public.invite_preview('99999999-9999-4999-8999-999999999999') $$,
+  'P0002', null,
+  'a cancelled invite shows nothing'
 );
 
 reset role;

@@ -56,7 +56,7 @@ It is **local first**. Every trip is saved in SQLite on the phone, so the app wo
 
 ### Share the costs
 
-- **People.** Add who is on the trip, and share an invite link (for now it only opens on the phone that made the trip).
+- **People.** Add who is on the trip, and share an invite link. Your friend signs in with Google and joins. If you already typed their name, they pick it, and what was logged for it becomes theirs. The link goes to a small page on axelchavez.com/landfall/join (in the portfolio repo) that opens the app.
 - **Expenses.** Log what each person paid and split it equally.
 - **Exact splits.** ¥1,000 between 3 people is ¥334 / ¥333 / ¥333. The split is worked out once and saved, so the balances always add up.
 - **Balances.** See who owes what on each trip. The Account tab shows what you paid and your share across all trips.
@@ -182,7 +182,7 @@ Landfall/
 │   ├── index.tsx             # Sign-in screen (no accounts yet)
 │   ├── onboarding.tsx        # Three intro cards, shown once
 │   ├── dashboard.tsx         # Home: Trips and Account tabs
-│   ├── j/[code].tsx          # Where an invite link opens
+│   ├── j/[code].tsx          # Where an invite link opens: sign in, see the trip, join
 │   └── trip/
 │       ├── new.tsx           # New trip, with destinations in order
 │       └── [id]/             # One trip: Timeline, Route, People, Money tabs
@@ -277,7 +277,8 @@ erDiagram
 - [x] Reminders
 - [x] Android builds with EAS
 - [ ] A small server to hold the API keys
-- [ ] Real invite links (random tokens) and sharing trips between phones
+- [x] Sync with Supabase and real invite links (random tokens)
+- [ ] Test sync and invite links on two phones
 - [ ] Ask people to pay, with app notifications and WhatsApp (see [docs/backend-todo.md](docs/backend-todo.md))
 
 ## License

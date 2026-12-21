@@ -227,3 +227,19 @@ test('a phone synced with one account does not sync with another', async () => {
 function renamePersonOn(raw: DatabaseSync, id: string, name: string) {
   raw.prepare('UPDATE people SET display_name = ?, updated_at = ? WHERE id = ?').run(name, Date.now(), id);
 }
+
+test('a friend who picks a typed name becomes that person, on every phone', async () => {
+  const USER_C = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const phoneC = await setupPhone('phone-c');
+  server.claim(tripId, USER_C, ana);
+  await sync(phoneC.db, server.remote(USER_C), USER_C, { pull: true });
+  await syncA();
+
+  const selves = phoneC.raw.prepare('SELECT id FROM people WHERE is_self = 1').all();
+  assert.deepEqual(selves.map((row) => row.id), [ana], 'on the friend\'s phone, Ana is "you"');
+  assert.deepEqual(
+    { ...one(phoneA.raw, 'SELECT user_id, is_self FROM people WHERE id = ?', ana) },
+    { user_id: USER_C, is_self: 0 },
+    'your phone learns Ana now has an account'
+  );
+});

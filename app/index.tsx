@@ -16,10 +16,9 @@ import { LandfallLogo } from '@/components/landfall-logo';
 import { TopoBackdrop } from '@/components/topo-backdrop';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { renameSelf, setSelfPhoto } from '@/db/queries/account';
-import { signInWithGoogle, useAuthUser, type AuthUser } from '@/lib/auth';
+import { signInWithGoogle, useAuthUser } from '@/lib/auth';
+import { applyGoogleProfile } from '@/lib/google-profile';
 import { useOnboardingSeen } from '@/lib/onboarding';
-import { loadProfile, storeProfile } from '@/lib/profile';
 
 /** The dashed arc with a pin at each end, from the design's login artboard. */
 function FlightPath() {
@@ -40,15 +39,6 @@ function FlightPath() {
       </Svg>
     </View>
   );
-}
-
-/** Fills the profile from Google. A name you already typed is kept. */
-async function applyGoogleProfile(user: AuthUser) {
-  const profile = await loadProfile();
-  const name = profile.name || user.name;
-  await storeProfile({ ...profile, name, email: user.email, photo: user.photo });
-  if (name && name !== profile.name) renameSelf(name);
-  setSelfPhoto(user.photo);
 }
 
 export default function Login() {
