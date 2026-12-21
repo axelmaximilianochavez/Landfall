@@ -89,6 +89,7 @@ It is **local first**. Every trip is saved in SQLite on the phone, so the app wo
 | [Google Maps Static API](https://developers.google.com/maps/documentation/maps-static/overview) | Small map image on a place | Google key | Pay as you go | [`lib/places.ts`](lib/places.ts) |
 | [Maps SDK for Android](https://developers.google.com/maps/documentation/android-sdk/overview) | Route map on Android | Google key | Free for mobile maps | [`app.config.js`](app.config.js) |
 | [Sign in with Google](https://developer.android.com/identity/sign-in/credential-manager-siwg) | Log in (Android Credential Manager) | Web client ID | Free | [`lib/auth.ts`](lib/auth.ts) |
+| [Supabase](https://supabase.com) | Accounts: turns the Google sign-in into a Landfall user. Later: shared trips | Project URL + publishable key | Free plan | [`lib/supabase.ts`](lib/supabase.ts) |
 | [Open-Meteo](https://open-meteo.com) | Weather forecast | No key | Free for non-commercial use (CC BY 4.0) | [`lib/weather.ts`](lib/weather.ts) |
 | [Frankfurter](https://frankfurter.dev) | Exchange rate for an expense in another currency | No key | Free, no monthly limit | [`lib/fx.ts`](lib/fx.ts) |
 | [currency-api](https://github.com/fawazahmed0/exchange-api) (jsDelivr) | Backup rates, for currencies Frankfurter does not have | No key | Free | [`lib/fx.ts`](lib/fx.ts) |
@@ -132,6 +133,8 @@ Then press `i` for the iOS simulator, `a` for the Android emulator, or scan the 
 | `EXPO_PUBLIC_AERODATABOX_KEY` | RapidAPI key for AeroDataBox |
 | `EXPO_PUBLIC_GOOGLE_MAPS_KEY` | Google Maps Platform key (Places, Static Maps, Maps SDK for Android) |
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google sign-in Web client ID. Not a secret. An Android client (package + SHA-1) must exist in the same Google Cloud project. |
+| `EXPO_PUBLIC_SUPABASE_URL` | Supabase project URL. Not a secret. |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key (`sb_publishable_...`). Not a secret: Row Level Security protects the data. Never use the secret key here. |
 
 `.env` is ignored by git. Never commit it.
 
@@ -193,7 +196,8 @@ Landfall/
 │   ├── places.ts             # Google Places and Static Maps client
 │   ├── weather.ts            # Open-Meteo client
 │   ├── fx.ts                 # Exchange rates (Frankfurter, currency-api)
-│   ├── auth.ts               # Sign in with Google
+│   ├── auth.ts               # Sign in with Google, then Supabase
+│   ├── supabase.ts           # Supabase client
 │   ├── split.ts, money.ts    # Expense splits, money in minor units
 │   ├── reminders.ts          # Which reminders should exist
 │   ├── route.ts, geo.ts      # Stops and legs for the route map

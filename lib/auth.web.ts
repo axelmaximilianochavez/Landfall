@@ -7,6 +7,7 @@ import type { AuthUser } from './auth';
 export type { AuthUser } from './auth';
 
 const PREVIEW_USER: AuthUser = {
+  id: 'web-preview',
   googleId: 'web-preview',
   email: '',
   name: '',

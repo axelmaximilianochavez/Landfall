@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { isAuthError } from '@supabase/supabase-js';
+import * as Crypto from 'expo-crypto';
 import { useEffect, useState } from 'react';
 import {
   GoogleOneTapSignIn,
@@ -9,10 +11,14 @@ import {
   type OneTapUser,
 } from 'react-native-nitro-google-signin';
 
+import { supabase } from './supabase';
+
 const KEY = 'landfall.auth.v1';
 
-/** The Google account signed in on this phone. */
+/** The account signed in on this phone. */
 export type AuthUser = {
+  /** Supabase user id. The database rules use it to know who is asking. */
+  id: string;
   /** Google's stable id for the account. Use this, not the email, as a key. */
   googleId: string;
   email: string;
@@ -28,25 +34,26 @@ export type AuthUser = {
  * does not need it when webClientId is passed here, and the plugin fails
  * without an iOS client. Add it with `iosUrlScheme` when iOS is set up.
  *
- * For now the account is only remembered on this phone, so nothing here is a
- * security check yet. When trips move to a server, send the idToken there and
- * check it on the server (see the Google sign-in docs).
+ * Google's ID token is then sent to Supabase, which checks it and returns
+ * its own session. The Google provider in Supabase must list the Web client
+ * ID first, then the Android one.
  */
-let configured = false;
-
-function configure() {
-  if (configured) return;
+function configure(nonce?: string) {
   const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
   if (!webClientId) {
     throw new Error('EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID is not set. See .env.example.');
   }
-  GoogleOneTapSignIn.configure({ webClientId });
-  configured = true;
+  GoogleOneTapSignIn.configure({ webClientId, nonce });
 }
 
 /** Returns the signed-in user, or null when the person closed the Google sheet. */
 export async function signInWithGoogle(): Promise<AuthUser | null> {
-  configure();
+  // New nonce each time. Google puts its SHA-256 hash in the ID token and
+  // Supabase checks it against the raw one, so a copied token is useless.
+  const rawNonce = Crypto.randomUUID();
+  const nonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
+  configure(nonce);
+  const auth = supabase().auth;
   try {
     await GoogleOneTapSignIn.checkPlayServices();
     // Saved account first, then any account on the phone, then the full picker.
@@ -59,7 +66,15 @@ export async function signInWithGoogle(): Promise<AuthUser | null> {
     }
     if (!isSuccessResponse(response)) return null;
 
-    const user = toAuthUser(response.data.user);
+    // Trade Google's ID token for a Supabase session.
+    const { data, error } = await auth.signInWithIdToken({
+      provider: 'google',
+      token: response.data.idToken,
+      nonce: rawNonce,
+    });
+    if (error) throw error;
+
+    const user = toAuthUser(data.user.id, response.data.user);
     await AsyncStorage.setItem(KEY, JSON.stringify(user));
     return user;
   } catch (error) {
@@ -67,9 +82,15 @@ export async function signInWithGoogle(): Promise<AuthUser | null> {
   }
 }
 
-/** Forgets the account on this phone, then tells Google. */
+/** Forgets the account on this phone, then tells Supabase and Google. */
 export async function signOut(): Promise<void> {
   await AsyncStorage.removeItem(KEY).catch(() => {});
+  try {
+    // 'local' ends only this phone's session, not the user's other phones.
+    await supabase().auth.signOut({ scope: 'local' });
+  } catch {
+    // The next sign-in replaces the session anyway.
+  }
   try {
     configure();
     await GoogleOneTapSignIn.signOut();
@@ -86,7 +107,9 @@ export function useAuthUser(): AuthUser | null | undefined {
     let active = true;
     AsyncStorage.getItem(KEY)
       .then((raw) => {
-        if (active) setUser(raw ? (JSON.parse(raw) as AuthUser) : null);
+        const stored = raw ? (JSON.parse(raw) as Partial<AuthUser>) : null;
+        // Saved before Supabase (no id): sign in once more to get a session.
+        if (active) setUser(stored?.id ? (stored as AuthUser) : null);
       })
       // A bad record means signed out, not a locked app.
       .catch(() => {
@@ -100,8 +123,9 @@ export function useAuthUser(): AuthUser | null | undefined {
   return user;
 }
 
-function toAuthUser(user: OneTapUser): AuthUser {
+function toAuthUser(id: string, user: OneTapUser): AuthUser {
   return {
+    id,
     googleId: user.id,
     email: user.email ?? '',
     name: user.name ?? user.givenName ?? '',
@@ -118,6 +142,11 @@ function largerPhoto(photo: string | null): string | null {
 }
 
 function signInErrorMessage(error: unknown): string {
+  // Supabase said no. Show its reason: it names the setup problem
+  // (client IDs, nonce, paused project) while we are still testing.
+  if (isAuthError(error)) {
+    return `Landfall could not sign you in: ${error.message}`;
+  }
   if (isErrorWithCode(error)) {
     if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
       return 'Google Play services is missing or out of date on this phone.';
