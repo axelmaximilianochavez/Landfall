@@ -1,0 +1,229 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import { test } from 'node:test';
+
+import { createItem, updateItem } from '../db/queries/trip';
+import { createTrip } from '../db/queries/trips';
+import { OtherAccountError, pull, sync } from '../db/sync/engine';
+import { pairId } from '../lib/id';
+import { setupDatabase, setupPhone } from './db';
+import { FakeServer } from './fake-server';
+
+// Phone A is the app's own database, so the app's query functions write to it.
+// Phone B belongs to a friend. Both talk to the same fake server.
+const USER_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const USER_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const server = new FakeServer();
+const phoneA = await setupDatabase();
+const phoneB = await setupPhone('phone-b');
+const backups: string[] = [];
+
+const syncA = () => sync(phoneA.db, server.remote(USER_A), USER_A, { pull: true, backup: () => backups.push('A') });
+const syncB = () => sync(phoneB.db, server.remote(USER_B), USER_B, { pull: true, backup: () => backups.push('B') });
+
+const one = (raw: DatabaseSync, query: string, ...params: (string | number)[]) =>
+  raw.prepare(query).get(...params) as Record<string, unknown> | undefined;
+const outboxSize = (raw: DatabaseSync) => one(raw, 'SELECT count(*) AS n FROM sync_outbox')?.n;
+
+const tripId = createTrip({ title: 'Lisbon', companions: ['Ana'] });
+const person = (name: string) => one(phoneA.raw, 'SELECT id FROM people WHERE display_name = ?', name)?.id as string;
+const [me, ana] = [person('Me'), person('Ana')];
+const itemId = createItem({
+  tripId,
+  kind: 'flight',
+  title: 'TP 1234',
+  isAllDay: true,
+  details: { flightNumber: 'TP1234' } as never,
+  personIds: [me, ana],
+});
+const bea = randomUUID();
+
+test('the first sync backs up, uploads every trip, and fills in your account', async () => {
+  // A join row from before pairId existed.
+  const oldItem = createItem({ tripId, kind: 'activity', title: 'Tram 28' });
+  phoneA.raw.prepare('INSERT INTO item_people (id, item_id, person_id) VALUES (?, ?, ?)').run(randomUUID(), oldItem, me);
+
+  const result = await syncA();
+  assert.deepEqual(backups, ['A']);
+  assert.equal(result.failed, 0);
+  assert.equal(outboxSize(phoneA.raw), 0);
+
+  assert.equal(server.table('trips').get(tripId)?.owner_user_id, USER_A);
+  assert.equal(server.table('people').get(me)?.user_id, USER_A);
+  assert.equal(server.table('people').get(ana)?.user_id, null);
+  for (const row of server.table('item_people').values()) {
+    assert.equal(row.id, pairId(row.item_id as string, row.person_id as string));
+  }
+  const flight = server.table('items').get(itemId);
+  assert.equal(flight?.is_all_day, true);
+  assert.deepEqual(flight?.details, { flightNumber: 'TP1234' });
+
+  const again = await syncA();
+  assert.equal(again.pushed, 0, 'nothing left to send');
+  assert.deepEqual(backups, ['A'], 'the backup runs only once');
+});
+
+test('a friend who joins gets the whole trip, and only their own person is "self"', async () => {
+  server.join(tripId, USER_B, bea, 'Bea');
+  await syncB();
+
+  assert.equal(one(phoneB.raw, 'SELECT title FROM trips WHERE id = ?', tripId)?.title, 'Lisbon');
+  const selves = phoneB.raw.prepare('SELECT id FROM people WHERE is_self = 1').all();
+  assert.deepEqual(selves.map((row) => row.id), [bea]);
+  const flight = one(phoneB.raw, 'SELECT is_all_day, details FROM items WHERE id = ?', itemId);
+  assert.equal(flight?.is_all_day, 1);
+  assert.deepEqual(JSON.parse(flight?.details as string), { flightNumber: 'TP1234' });
+  assert.equal(one(phoneB.raw, 'SELECT count(*) AS n FROM item_people')?.n, 3);
+  assert.equal(outboxSize(phoneB.raw), 0, 'rows from the server are not sent back');
+});
+
+test('last write wins, whichever phone syncs first', async () => {
+  const edit = (raw: DatabaseSync, title: string, at: number) =>
+    raw.prepare('UPDATE items SET title = ?, updated_at = ? WHERE id = ?').run(title, at, itemId);
+  const titles = () => [
+    one(phoneA.raw, 'SELECT title FROM items WHERE id = ?', itemId)?.title,
+    one(phoneB.raw, 'SELECT title FROM items WHERE id = ?', itemId)?.title,
+    server.table('items').get(itemId)?.title,
+  ];
+  const now = Date.now();
+
+  // B's edit is newer, but A syncs first.
+  edit(phoneA.raw, 'A first', now + 1000);
+  edit(phoneB.raw, 'B newer', now + 2000);
+  await syncA();
+  await syncB();
+  await syncA();
+  assert.deepEqual(titles(), ['B newer', 'B newer', 'B newer']);
+
+  // A's edit is newer, but B syncs first.
+  edit(phoneA.raw, 'A newer', now + 4000);
+  edit(phoneB.raw, 'B older', now + 3000);
+  await syncB();
+  await syncA();
+  await syncB();
+  assert.deepEqual(titles(), ['A newer', 'A newer', 'A newer']);
+  assert.equal(outboxSize(phoneB.raw), 0, 'the losing edit is not sent again');
+});
+
+test('a download never overwrites a newer change that is still on the phone', async () => {
+  const sintra = randomUUID();
+  const name = (raw: DatabaseSync) => one(raw, 'SELECT name FROM segments WHERE id = ?', sintra)?.name;
+  const rename = (raw: DatabaseSync, value: string, at: number) =>
+    raw.prepare('UPDATE segments SET name = ?, updated_at = ? WHERE id = ?').run(value, at, sintra);
+  phoneA.raw.prepare('INSERT INTO segments (id, trip_id, name) VALUES (?, ?, ?)').run(sintra, tripId, 'Sintra');
+  await syncA();
+  await syncB();
+
+  const now = Date.now();
+  rename(phoneA.raw, 'From A', now + 1000);
+  await syncA();
+  rename(phoneB.raw, 'From B, later', now + 2000); // not uploaded yet
+  await pull(phoneB.db, server.remote(USER_B), USER_B);
+  assert.equal(name(phoneB.raw), 'From B, later');
+
+  await syncB();
+  await syncA();
+  assert.equal(name(phoneA.raw), 'From B, later');
+});
+
+test('a newer change from the server replaces an older one still waiting on the phone', async () => {
+  const cascais = randomUUID();
+  const name = (raw: DatabaseSync) => one(raw, 'SELECT name FROM segments WHERE id = ?', cascais)?.name;
+  const rename = (raw: DatabaseSync, value: string, at: number) =>
+    raw.prepare('UPDATE segments SET name = ?, updated_at = ? WHERE id = ?').run(value, at, cascais);
+  phoneA.raw.prepare('INSERT INTO segments (id, trip_id, name) VALUES (?, ?, ?)').run(cascais, tripId, 'Cascais');
+  await syncA();
+  await syncB();
+
+  const now = Date.now();
+  rename(phoneB.raw, 'From B', now + 1000); // not uploaded yet
+  rename(phoneA.raw, 'From A, later', now + 2000);
+  await syncA();
+  await pull(phoneB.db, server.remote(USER_B), USER_B);
+  assert.equal(name(phoneB.raw), 'From A, later');
+  assert.equal(outboxSize(phoneB.raw), 0, "B's older change is dropped, not sent");
+});
+
+test('taking someone off an item reaches the other phone', async () => {
+  updateItem({ id: itemId, kind: 'flight', title: 'TP 1234', personIds: [me] });
+  await syncA();
+  await syncB();
+  const row = one(phoneB.raw, 'SELECT deleted_at FROM item_people WHERE id = ?', pairId(itemId, ana));
+  assert.ok(row?.deleted_at, 'Ana is soft-deleted on phone B too');
+});
+
+test('a refused row stays in the outbox, and the other rows still upload', async () => {
+  // B makes a trip that says A owns it: the server refuses it, and its destination too.
+  const stray = randomUUID();
+  phoneB.raw.prepare('INSERT INTO trips (id, title, owner_user_id) VALUES (?, ?, ?)').run(stray, 'Not mine', USER_A);
+  phoneB.raw.prepare('INSERT INTO segments (id, trip_id, name) VALUES (?, ?, ?)').run(randomUUID(), stray, 'Nowhere');
+  renamePersonOn(phoneB.raw, bea, 'Beatriz');
+  // A good change in the same table as the refused trip, so in the same upload.
+  phoneB.raw.prepare('UPDATE trips SET notes = ?, updated_at = ? WHERE id = ?').run('Bring sunscreen', Date.now(), tripId);
+
+  const result = await syncB();
+  assert.equal(result.failed, 2);
+  assert.equal(outboxSize(phoneB.raw), 2);
+  assert.equal(server.table('people').get(bea)?.display_name, 'Beatriz');
+  assert.equal(server.table('trips').get(tripId)?.notes, 'Bring sunscreen');
+
+  await syncA();
+  assert.equal(one(phoneA.raw, 'SELECT display_name FROM people WHERE id = ?', bea)?.display_name, 'Beatriz');
+  assert.equal((await syncB()).failed, 2, 'tried again, still refused');
+});
+
+test('a row whose parent is not on the phone yet is saved on the next sync', async () => {
+  const lateItem = randomUUID();
+  const now = Date.now();
+  let done = false;
+  // While B downloads, A adds an item and its person, after B already got the items.
+  server.beforeChanges = (table) => {
+    if (table !== 'item_people' || done) return;
+    done = true;
+    server.write(USER_A, 'items', [
+      { id: lateItem, created_at: now, updated_at: now, deleted_at: null, trip_id: tripId, segment_id: null,
+        kind: 'activity', title: 'Late', start_at: null, end_at: null, is_all_day: false, from_place_id: null,
+        to_place_id: null, sort_order: 0, details: null, notes: null },
+    ]);
+    server.write(USER_A, 'item_people', [
+      { id: pairId(lateItem, bea), created_at: now, updated_at: now, deleted_at: null, item_id: lateItem, person_id: bea },
+    ]);
+    // A newer row, well past the look-back, comes in the same download.
+    server.wait(10 * 60_000);
+    const mine = server.table('item_people').get(pairId(itemId, me))!;
+    server.write(USER_A, 'item_people', [{ ...mine, updated_at: (mine.updated_at as number) + 1 }]);
+  };
+
+  await syncB();
+  server.beforeChanges = undefined;
+  assert.equal(one(phoneB.raw, 'SELECT id FROM item_people WHERE item_id = ?', lateItem), undefined);
+
+  await syncB();
+  assert.ok(one(phoneB.raw, 'SELECT id FROM items WHERE id = ?', lateItem));
+  assert.ok(one(phoneB.raw, 'SELECT id FROM item_people WHERE item_id = ?', lateItem));
+});
+
+test('joining a trip brings its older rows too', async () => {
+  const porto = createTrip({ title: 'Porto' });
+  await syncA();
+  // Much later, a change in Lisbon moves B's download cursors past Porto's rows.
+  server.wait(60 * 60_000);
+  renamePersonOn(phoneA.raw, ana, 'Ana Sofia');
+  await syncA();
+  await syncB();
+
+  server.join(porto, USER_B, randomUUID(), 'Bea');
+  await syncB();
+  assert.equal(one(phoneB.raw, 'SELECT title FROM trips WHERE id = ?', porto)?.title, 'Porto');
+  assert.equal(one(phoneB.raw, 'SELECT count(*) AS n FROM people WHERE trip_id = ?', porto)?.n, 2);
+});
+
+test('a phone synced with one account does not sync with another', async () => {
+  await assert.rejects(sync(phoneA.db, server.remote(USER_B), USER_B, { pull: true }), OtherAccountError);
+});
+
+/** Renames a person on a phone the app's functions do not write to. */
+function renamePersonOn(raw: DatabaseSync, id: string, name: string) {
+  raw.prepare('UPDATE people SET display_name = ?, updated_at = ? WHERE id = ?').run(name, Date.now(), id);
+}

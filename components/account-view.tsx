@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { renameSelf, useAccountSummary, type CurrencyTotals } from '@/db/queries/account';
+import { describeSync, requestSync, useSyncStatus } from '@/db/sync';
 import { toISODate } from '@/lib/date';
 import { signOut } from '@/lib/auth';
 import { formatMoney } from '@/lib/money';
@@ -52,6 +53,8 @@ export function AccountView() {
           )}
         </View>
 
+        <SyncCard />
+
         <Button
           variant="outline"
           size="block"
@@ -64,6 +67,26 @@ export function AccountView() {
         </Button>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** Whether your trips are shared with the server, with a button to sync now. */
+function SyncCard() {
+  const status = useSyncStatus();
+  return (
+    <View className="gap-[9px]">
+      <Text variant="label">Sync</Text>
+      <View className="bg-paper flex-row items-center gap-3 rounded-xl p-4">
+        <Text variant="bodySm" className="text-muted-foreground flex-1">
+          {describeSync(status)}
+        </Text>
+        {status.state !== 'signed-out' ? (
+          <Button variant="outline" size="sm" disabled={status.state === 'syncing'} onPress={() => requestSync()}>
+            <Text>Sync now</Text>
+          </Button>
+        ) : null}
+      </View>
+    </View>
   );
 }
 

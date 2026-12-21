@@ -196,6 +196,7 @@ Landfall/
 │   ├── schema/               # Drizzle tables
 │   ├── queries/              # Reads and writes per feature (*.web.ts = web stubs)
 │   ├── live.ts               # Live queries that watch several tables
+│   ├── sync/                 # Sync with Supabase: upload the outbox, download changes, last write wins
 │   ├── backup.ts             # Copies the database to a new file
 │   └── use-migrations.ts     # Runs migrations when the app starts
 ├── drizzle/                  # Generated SQL migrations

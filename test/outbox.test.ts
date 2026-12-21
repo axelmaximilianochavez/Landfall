@@ -53,7 +53,7 @@ test('the first fill takes every row of live trips, and nothing from deleted tri
   ]);
 });
 
-test('every insert and update lands in the outbox once, unless it came from the server', async () => {
+test('every insert and update lands in the outbox, once per row', async () => {
   const { db, raw } = await setupDatabase();
 
   const tripId = createTrip({ title: 'Kyoto', companions: ['Ana'] });
@@ -67,10 +67,4 @@ test('every insert and update lands in the outbox once, unless it came from the 
   db.update(trips).set({ title: 'Kyoto again' }).where(eq(trips.id, tripId)).run();
   assert.deepEqual(outbox(raw), [`trips:${tripId}`]);
   assert.ok((raw.prepare('SELECT seq FROM sync_outbox').get()?.seq as number) > firstSeq);
-
-  raw.exec('DELETE FROM sync_outbox');
-  raw.exec(`INSERT INTO sync_state (key) VALUES ('applying_remote')`);
-  db.update(trips).set({ title: 'From the server' }).where(eq(trips.id, tripId)).run();
-  raw.exec(`DELETE FROM sync_state WHERE key = 'applying_remote'`);
-  assert.deepEqual(outbox(raw), []);
 });

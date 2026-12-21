@@ -6,7 +6,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(36);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'a@example.com'),
@@ -164,6 +164,61 @@ select is(
   (select user_id from public.people where id = '22222222-2222-4222-8222-222222222222'),
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,
   'B cannot take A''s person row'
+);
+
+-- Sync uploads with "insert, or update if the id is there" (a PostgREST upsert).
+-- For a row that exists, only the update rules apply, so a member who is not
+-- the owner can still save changes to the trip.
+select lives_ok(
+  $$ insert into public.trips (id, title, owner_user_id, updated_at)
+     values ('11111111-1111-4111-8111-111111111111', 'Nagano with Bea', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 4000)
+     on conflict (id) do update
+       set title = excluded.title, owner_user_id = excluded.owner_user_id, updated_at = excluded.updated_at $$,
+  'B can upload a change to A''s trip the way sync does'
+);
+select is(
+  (select title from public.trips where id = '11111111-1111-4111-8111-111111111111'),
+  'Nagano with Bea',
+  'the uploaded change is saved'
+);
+insert into public.trips (id, title, owner_user_id, updated_at)
+  values ('11111111-1111-4111-8111-111111111111', 'Older upload', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 3500)
+  on conflict (id) do update set title = excluded.title, updated_at = excluded.updated_at;
+select is(
+  (select title from public.trips where id = '11111111-1111-4111-8111-111111111111'),
+  'Nagano with Bea',
+  'an older upload is ignored'
+);
+select lives_ok(
+  $$ insert into public.expense_shares (id, expense_id, person_id, share_amount_minor, updated_at, deleted_at)
+     values ('66666666-6666-4666-8666-666666666666', '44444444-4444-4444-8444-444444444444',
+             '33333333-3333-4333-8333-333333333333', 1500, 4000, 4000)
+     on conflict (id) do update set deleted_at = excluded.deleted_at, updated_at = excluded.updated_at $$,
+  'B can upload a soft delete of a share'
+);
+select lives_ok(
+  $$ insert into public.people (id, trip_id, display_name, user_id, updated_at)
+     values ('22222222-2222-4222-8222-222222222222', '11111111-1111-4111-8111-111111111111', 'Axel C.',
+             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 4000)
+     on conflict (id) do update
+       set display_name = excluded.display_name, user_id = excluded.user_id, updated_at = excluded.updated_at $$,
+  'B can upload a change to A''s person row'
+);
+select throws_ok(
+  $$ insert into public.trips (id, title, owner_user_id)
+     values ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'Not mine', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') $$,
+  '42501', null,
+  'B still cannot add a new trip owned by A'
+);
+
+set local request.jwt.claims to
+  '{"sub": "cccccccc-cccc-4ccc-8ccc-cccccccccccc", "role": "authenticated", "email": "c@example.com"}';
+select throws_ok(
+  $$ insert into public.trips (id, title, owner_user_id, updated_at)
+     values ('11111111-1111-4111-8111-111111111111', 'Stolen', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 9000)
+     on conflict (id) do update set title = excluded.title, updated_at = excluded.updated_at $$,
+  '42501', null,
+  'a stranger cannot upload a change to A''s trip'
 );
 
 

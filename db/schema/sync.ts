@@ -6,7 +6,8 @@ import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core
  * sync_outbox: rows changed on this phone that the server does not have yet.
  * SQLite triggers fill it (see drizzle/0006_sync_outbox.sql), so every write
  * is caught, also ones that forget to say so. One entry per row: a newer
- * change replaces the old entry and gets a new, higher seq.
+ * change replaces the old entry and gets a new, higher seq. A row saved from
+ * the server also lands here, and sync removes it right away (db/sync/engine.ts).
  */
 export const syncOutbox = sqliteTable(
   'sync_outbox',
@@ -18,11 +19,7 @@ export const syncOutbox = sqliteTable(
   (t) => [uniqueIndex('sync_outbox_row').on(t.tableName, t.rowId)]
 );
 
-/**
- * Small key/value settings for sync, e.g. the download cursor per table.
- * While the key 'applying_remote' exists, the triggers skip the outbox:
- * rows that came from the server must not be sent back.
- */
+/** Small key/value settings for sync, e.g. the download cursor per table. */
 export const syncState = sqliteTable('sync_state', {
   key: text('key').primaryKey(),
   value: text('value'),

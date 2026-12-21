@@ -17,6 +17,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Reminders } from '@/components/reminders';
 import { Text } from '@/components/ui/text';
 import { useDatabaseInspector, useDatabaseMigrations } from '@/db';
+import { useSync } from '@/db/sync';
 
 // Hold the splash screen until both the fonts and the schema are ready, so the
 // first frame is never unstyled text.
@@ -27,6 +28,9 @@ export default function RootLayout() {
 
   // Dev-only: lets Drizzle Studio browse the on-device database.
   useDatabaseInspector();
+
+  // Shares trips with the server once the tables exist. Does nothing until you sign in.
+  useSync(success);
 
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,

@@ -1,0 +1,88 @@
+import { getTableColumns, getTableName } from 'drizzle-orm';
+
+import {
+  expenseShares,
+  expenses,
+  itemPeople,
+  items,
+  people,
+  photos,
+  places,
+  segments,
+  settlements,
+  trips,
+} from '../schema';
+
+/** A row as SQLite or the server gives it: column name -> value. */
+export type Row = Record<string, unknown>;
+
+type Kind = 'boolean' | 'json' | 'plain';
+
+export type TableSpec = {
+  name: string;
+  columns: { name: string; kind: Kind }[];
+  /** Join tables: one row per (parent, person), see lib/id.ts pairId. */
+  pair?: { parent: string };
+};
+
+// Only on the phone: is_self means "this phone's user". Sync works it out
+// from people.user_id instead (see supabase/migrations).
+const PHONE_ONLY = new Set(['people.is_self']);
+
+const PAIRS: Record<string, string> = { item_people: 'item_id', expense_shares: 'expense_id' };
+
+/**
+ * The synced tables, parents first. Upload and download go in this order,
+ * so a row's parent is always saved before the row.
+ * Column names are the same on the phone and the server.
+ */
+export const SYNC_TABLES: TableSpec[] = [
+  trips,
+  people,
+  segments,
+  places,
+  items,
+  itemPeople,
+  expenses,
+  expenseShares,
+  photos,
+  settlements,
+].map((table) => {
+  const name = getTableName(table);
+  const columns = Object.values(getTableColumns(table))
+    .filter((column) => !PHONE_ONLY.has(`${name}.${column.name}`))
+    .map((column) => ({ name: column.name, kind: kindOf(column.columnType) }));
+  return { name, columns, ...(PAIRS[name] ? { pair: { parent: PAIRS[name] } } : {}) };
+});
+
+function kindOf(columnType: string): Kind {
+  if (columnType === 'SQLiteBoolean') return 'boolean';
+  if (columnType === 'SQLiteTextJson') return 'json';
+  return 'plain';
+}
+
+/** A phone row as the server wants it: true/false, and JSON as an object. */
+export function toServer(spec: TableSpec, row: Row): Row {
+  const out: Row = {};
+  for (const { name, kind } of spec.columns) {
+    const value = row[name] ?? null;
+    if (value === null) out[name] = null;
+    else if (kind === 'boolean') out[name] = value === 1 || value === true;
+    else if (kind === 'json') out[name] = typeof value === 'string' ? JSON.parse(value) : value;
+    else out[name] = value;
+  }
+  return out;
+}
+
+/** A server row as SQLite stores it: 1/0, and JSON as text. */
+export function toPhone(spec: TableSpec, row: Row): Row {
+  const out: Row = {};
+  for (const { name, kind } of spec.columns) {
+    const value = row[name] ?? null;
+    if (value === null) out[name] = null;
+    else if (kind === 'boolean') out[name] = value ? 1 : 0;
+    else if (kind === 'json') out[name] = JSON.stringify(value);
+    else out[name] = value;
+  }
+  return out;
+}
