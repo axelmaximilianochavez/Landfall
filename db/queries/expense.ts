@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 
 import { toISODate } from '@/lib/date';
 import { getRate } from '@/lib/fx';
-import { newId } from '@/lib/id';
+import { newId, pairId } from '@/lib/id';
 import { RATE_PENDING, rateToMicros } from '@/lib/money';
 import { splitEqually, type Share } from '@/lib/split';
 
@@ -100,25 +100,48 @@ function resolveShares(
   return exactShares;
 }
 
-/** Writes one share row per person. */
+/**
+ * Makes the expense's share rows match `shares`. Soft deletes only, so sync
+ * can send the removal. A person added back gets their old row back; a new
+ * one gets pairId.
+ */
 function writeShares(tx: Tx, expenseId: string, shares: Share[]) {
+  const rows = tx.select().from(expenseShares).where(eq(expenseShares.expenseId, expenseId)).all();
+  const byPerson = new Map(rows.map((row) => [row.personId, row]));
+
   for (const share of shares) {
-    tx.insert(expenseShares)
-      .values({
-        id: newId(),
-        expenseId,
-        personId: share.personId,
-        shareAmountMinor: share.shareAmountMinor,
-      })
-      .run();
+    const row = byPerson.get(share.personId);
+    byPerson.delete(share.personId);
+    if (!row) {
+      tx.insert(expenseShares)
+        .values({
+          id: pairId(expenseId, share.personId),
+          expenseId,
+          personId: share.personId,
+          shareAmountMinor: share.shareAmountMinor,
+        })
+        .run();
+    } else if (row.deletedAt || row.shareAmountMinor !== share.shareAmountMinor) {
+      tx.update(expenseShares)
+        .set({ deletedAt: null, shareAmountMinor: share.shareAmountMinor })
+        .where(eq(expenseShares.id, row.id))
+        .run();
+    }
+  }
+
+  // Whoever is left is no longer on this expense.
+  const now = new Date();
+  for (const row of byPerson.values()) {
+    if (row.deletedAt) continue;
+    tx.update(expenseShares).set({ deletedAt: now }).where(eq(expenseShares.id, row.id)).run();
   }
 }
 
 export type ExpenseChanges = Omit<NewExpenseInput, 'tripId'> & { id: string };
 
 /**
- * Saves edits to an expense. The old shares are removed and new ones written,
- * so a new amount or new people always get a fresh, exact split.
+ * Saves edits to an expense. The shares are worked out again, so a new
+ * amount or new people always get a fresh, exact split.
  */
 export function updateExpense({
   id,
@@ -154,9 +177,6 @@ export function updateExpense({
       })
       .where(eq(expenses.id, id))
       .run();
-    // Hard delete: (expense, person) is unique, so a soft-deleted row would
-    // block adding the same person back.
-    tx.delete(expenseShares).where(eq(expenseShares.expenseId, id)).run();
     writeShares(tx, id, shares);
   });
 }

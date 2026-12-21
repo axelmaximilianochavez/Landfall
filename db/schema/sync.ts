@@ -1,0 +1,31 @@
+import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+
+/**
+ * Tables for sync. They live only on the phone and are never uploaded.
+ *
+ * sync_outbox: rows changed on this phone that the server does not have yet.
+ * SQLite triggers fill it (see drizzle/0006_sync_outbox.sql), so every write
+ * is caught, also ones that forget to say so. One entry per row: a newer
+ * change replaces the old entry and gets a new, higher seq.
+ */
+export const syncOutbox = sqliteTable(
+  'sync_outbox',
+  {
+    seq: integer('seq').primaryKey({ autoIncrement: true }),
+    tableName: text('table_name').notNull(),
+    rowId: text('row_id').notNull(),
+  },
+  (t) => [uniqueIndex('sync_outbox_row').on(t.tableName, t.rowId)]
+);
+
+/**
+ * Small key/value settings for sync, e.g. the download cursor per table.
+ * While the key 'applying_remote' exists, the triggers skip the outbox:
+ * rows that came from the server must not be sent back.
+ */
+export const syncState = sqliteTable('sync_state', {
+  key: text('key').primaryKey(),
+  value: text('value'),
+});
+
+export type SyncOutboxEntry = typeof syncOutbox.$inferSelect;

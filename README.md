@@ -146,6 +146,7 @@ Then press `i` for the iOS simulator, `a` for the Android emulator, or scan the 
 | `pnpm ios` / `pnpm android` | Start and open on iOS / Android |
 | `pnpm web` | Start on web (UI only, see below) |
 | `pnpm lint` | Run ESLint |
+| `pnpm test` | Run the app's tests in Node, on a real SQLite database in memory |
 | `pnpm db:generate` | Make a new SQL migration from the schema |
 | `pnpm db:studio` | Open Drizzle Studio |
 | `pnpm supabase:start` | Start the local Supabase database in Docker, with the migrations in `supabase/migrations` |
@@ -195,11 +196,13 @@ Landfall/
 │   ├── schema/               # Drizzle tables
 │   ├── queries/              # Reads and writes per feature (*.web.ts = web stubs)
 │   ├── live.ts               # Live queries that watch several tables
+│   ├── backup.ts             # Copies the database to a new file
 │   └── use-migrations.ts     # Runs migrations when the app starts
 ├── drizzle/                  # Generated SQL migrations
 ├── supabase/                 # Shared database for sync
 │   ├── migrations/           # Tables, access and RLS rules (SQL)
 │   └── tests/                # Database tests (pgTAP)
+├── test/                     # App tests (node --test; shims/ stand in for Expo modules)
 ├── lib/                      # Logic with no UI
 │   ├── flight-lookup.ts      # AeroDataBox client
 │   ├── places.ts             # Google Places and Static Maps client

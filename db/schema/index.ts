@@ -47,3 +47,4 @@ export * from './expenses';
 export * from './expense-shares';
 export * from './photos';
 export * from './settlements';
+export * from './sync';

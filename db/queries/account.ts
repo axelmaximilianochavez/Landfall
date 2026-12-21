@@ -41,7 +41,10 @@ export function useAccountSummary(today: string): { summary: AccountSummary | un
         where: isNull(trips.deletedAt),
         with: {
           people: true,
-          expenses: { where: isNull(expenses.deletedAt), with: { shares: true } },
+          expenses: {
+            where: isNull(expenses.deletedAt),
+            with: { shares: { where: isNull(expenseShares.deletedAt) } },
+          },
           settlements: { where: isNull(settlements.deletedAt) },
         },
       }),

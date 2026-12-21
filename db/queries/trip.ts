@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, getTableName, isNull } from 'drizzle-orm';
 
-import { newId } from '@/lib/id';
+import { newId, pairId } from '@/lib/id';
 
 import { db, type Tx } from '../client';
 import { useLiveTables } from '../live';
@@ -54,34 +54,38 @@ const TRIP_TABLES = [
   settlements,
 ].map(getTableName);
 
-/** One trip with everything the detail screen renders, kept live. */
-export function useTrip(tripId: string): { trip: FullTrip | undefined; error?: Error } {
-  const { data, error } = useLiveTables(
-    () =>
-      db.query.trips.findFirst({
-        where: and(eq(trips.id, tripId), isNull(trips.deletedAt)),
+/** One trip with everything the detail screen renders. */
+export function findTrip(tripId: string) {
+  return db.query.trips.findFirst({
+    where: and(eq(trips.id, tripId), isNull(trips.deletedAt)),
+    with: {
+      segments: { orderBy: [asc(segments.sortOrder)] },
+      people: true,
+      items: {
+        where: isNull(items.deletedAt),
+        orderBy: [asc(items.startAt), asc(items.sortOrder)],
         with: {
-          segments: { orderBy: [asc(segments.sortOrder)] },
-          people: true,
-          items: {
-            where: isNull(items.deletedAt),
-            orderBy: [asc(items.startAt), asc(items.sortOrder)],
-            with: { fromPlace: true, toPlace: true, people: true },
-          },
-          expenses: {
-            where: isNull(expenses.deletedAt),
-            orderBy: [asc(expenses.spentAt)],
-            with: { shares: true },
-          },
-          settlements: {
-            where: isNull(settlements.deletedAt),
-            orderBy: [asc(settlements.paidAt)],
-          },
+          fromPlace: true,
+          toPlace: true,
+          people: { where: isNull(itemPeople.deletedAt) },
         },
-      }),
-    TRIP_TABLES,
-    [tripId]
-  );
+      },
+      expenses: {
+        where: isNull(expenses.deletedAt),
+        orderBy: [asc(expenses.spentAt)],
+        with: { shares: { where: isNull(expenseShares.deletedAt) } },
+      },
+      settlements: {
+        where: isNull(settlements.deletedAt),
+        orderBy: [asc(settlements.paidAt)],
+      },
+    },
+  });
+}
+
+/** findTrip, kept live. */
+export function useTrip(tripId: string): { trip: FullTrip | undefined; error?: Error } {
+  const { data, error } = useLiveTables(() => findTrip(tripId), TRIP_TABLES, [tripId]);
   return { trip: data as FullTrip | undefined, error };
 }
 
@@ -172,9 +176,7 @@ export function createItem({
       .values({ id: itemId, tripId, segmentId, kind, title, startAt, endAt, isAllDay, notes, details })
       .run();
 
-    for (const personId of personIds) {
-      tx.insert(itemPeople).values({ id: newId(), itemId, personId }).run();
-    }
+    setItemPeople(tx, itemId, personIds);
 
     if (place) savePlace(tx, tripId, itemId, place);
   });
@@ -182,15 +184,32 @@ export function createItem({
   return itemId;
 }
 
+/**
+ * Sets who is on an item. Soft deletes only, so sync can send the removal.
+ * A person added back gets their old row back; a new one gets pairId.
+ */
+function setItemPeople(tx: Tx, itemId: string, personIds: string[]) {
+  const rows = tx.select().from(itemPeople).where(eq(itemPeople.itemId, itemId)).all();
+  const now = new Date();
+  for (const row of rows) {
+    const wanted = personIds.includes(row.personId);
+    if (wanted === !row.deletedAt) continue;
+    tx.update(itemPeople)
+      .set({ deletedAt: wanted ? null : now })
+      .where(eq(itemPeople.id, row.id))
+      .run();
+  }
+
+  const known = new Set(rows.map((row) => row.personId));
+  for (const personId of personIds) {
+    if (known.has(personId)) continue;
+    tx.insert(itemPeople).values({ id: pairId(itemId, personId), itemId, personId }).run();
+  }
+}
+
 export type UpdateItemInput = Omit<NewItemInput, 'tripId'> & { id: string };
 
-/**
- * Rewrites an item and its passenger list.
- *
- * The passenger list is replaced wholesale rather than diffed: the set is
- * tiny, and a delete-then-insert inside one transaction cannot leave a
- * half-updated list behind the way a diff can.
- */
+/** Rewrites an item and its passenger list, in one transaction. */
 export function updateItem({
   id,
   segmentId = null,
@@ -210,10 +229,7 @@ export function updateItem({
       .where(eq(items.id, id))
       .run();
 
-    tx.delete(itemPeople).where(eq(itemPeople.itemId, id)).run();
-    for (const personId of personIds) {
-      tx.insert(itemPeople).values({ id: newId(), itemId: id, personId }).run();
-    }
+    setItemPeople(tx, id, personIds);
 
     if (place !== undefined) {
       const tripId = tx.select({ tripId: items.tripId }).from(items).where(eq(items.id, id)).get()?.tripId;
