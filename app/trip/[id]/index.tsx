@@ -20,7 +20,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useFillPendingRates } from '@/db/queries/expense';
-import { invitePerson, resendInvite, useTrip } from '@/db/queries/trip';
+import { invitePerson, markInvited, useTrip } from '@/db/queries/trip';
 import { formatTripDates } from '@/lib/date';
 import { currencySymbol } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
@@ -157,7 +157,7 @@ export default function TripDetail() {
                     person={person}
                     index={index}
                     onSend={() => setInvitingId(person.id)}
-                    onResend={() => resendInvite(person.id)}
+                    onResend={() => setInvitingId(person.id)}
                   />
                 ))}
               </View>
@@ -298,10 +298,13 @@ export default function TripDetail() {
 
       <PersonSheet
         visible={!!invitingId}
-        personName={trip.people.find((p) => p.id === invitingId)?.displayName}
+        person={trip.people.find((p) => p.id === invitingId)}
+        tripId={trip.id}
+        tripTitle={trip.title}
         onCancel={() => setInvitingId(null)}
-        onSubmit={(email) => {
-          if (invitingId) invitePerson(invitingId, email);
+        onSent={(email) => {
+          if (invitingId && email) invitePerson(invitingId, email);
+          else if (invitingId) markInvited(invitingId);
           setInvitingId(null);
         }}
       />

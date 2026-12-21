@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { inviteLabel, inviteMessage, inviteUrl, isInviteToken } from '../lib/invite';
+
+const TOKEN = '99999999-9999-4999-8999-999999999999';
+
+test('the link goes to the join page with the token', () => {
+  assert.equal(inviteUrl(TOKEN), `https://axelchavez.com/landfall/join?t=${TOKEN}`);
+  assert.equal(inviteLabel(TOKEN), `axelchavez.com/landfall/join?t=${TOKEN}`);
+});
+
+test('the message for Share, WhatsApp and email has the trip and the link', () => {
+  assert.equal(inviteMessage('Lisbon', TOKEN), `Join "Lisbon" on Landfall: ${inviteUrl(TOKEN)}`);
+});
+
+test('only a whole token counts as a token', () => {
+  assert.equal(isInviteToken(TOKEN), true);
+  assert.equal(isInviteToken(TOKEN.slice(0, 30)), false);
+  assert.equal(isInviteToken('8KQ2-TYO'), false);
+});

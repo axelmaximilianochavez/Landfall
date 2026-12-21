@@ -94,6 +94,6 @@ export function invitePerson(_personId: string, _email: string): void {
   unavailable();
 }
 
-export function resendInvite(_personId: string): void {
+export function markInvited(_personId: string): void {
   unavailable();
 }

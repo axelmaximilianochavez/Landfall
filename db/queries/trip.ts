@@ -289,11 +289,9 @@ export function updateItemDetails(itemId: string, details: ItemDetails): void {
 }
 
 /**
- * Records that an invite went out to `email`.
- *
- * There is no server to actually send it yet — this only moves the person into
- * the pending state so the UI reflects the intent. Resending rewrites the
- * timestamp, because what matters is how stale the outstanding invite is.
+ * Records that an invite link went out to `email` (see components/person-sheet.tsx).
+ * Sending again rewrites the time, because what matters is how old the
+ * last invite is.
  */
 export function invitePerson(personId: string, email: string): void {
   db.update(people)
@@ -302,8 +300,8 @@ export function invitePerson(personId: string, email: string): void {
     .run();
 }
 
-/** Bumps the invite timestamp, keeping the existing address. */
-export function resendInvite(personId: string): void {
+/** Marks someone as invited now, e.g. after sending the link on WhatsApp. */
+export function markInvited(personId: string): void {
   db.update(people).set({ invitedAt: new Date() }).where(eq(people.id, personId)).run();
 }
 

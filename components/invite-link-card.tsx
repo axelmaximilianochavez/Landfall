@@ -6,11 +6,13 @@ import { Pressable, Share, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { getInvite, resetInvite } from '@/db/sync/invites';
-import { inviteLabel, inviteUrl } from '@/lib/invite';
+import { savedInvite } from '@/db/sync/saved-invites';
+import { inviteLabel, inviteMessage, inviteUrl } from '@/lib/invite';
 
-type LinkState = { token: string } | { error: string } | 'loading';
+type Result = { token: string } | { error: string };
+type LinkState = Result | 'loading';
 
-function fetchLink(make: () => Promise<string>): Promise<LinkState> {
+function fetchLink(make: () => Promise<string>): Promise<Result> {
   return make().then(
     (token) => ({ token }),
     (e: unknown) => ({ error: e instanceof Error ? e.message : 'Could not make a link.' })
@@ -19,15 +21,27 @@ function fetchLink(make: () => Promise<string>): Promise<LinkState> {
 
 /**
  * The invite link block from the design (People · invite). The link comes
- * from the server, so the trip is uploaded first (see db/sync/invites.ts).
+ * from the server (see db/sync/invites.ts). A link saved on this phone shows
+ * at once, while the server is checked in the background.
  */
 export function InviteLinkCard({ tripId, tripTitle }: { tripId: string; tripTitle: string }) {
-  const [link, setLink] = useState<LinkState>('loading');
+  const [link, setLink] = useState<LinkState>(() => {
+    const token = savedInvite(tripId);
+    return token ? { token } : 'loading';
+  });
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
-    fetchLink(() => getInvite(tripId)).then((next) => active && setLink(next));
+    // The saved link may have been replaced on another phone, so ask anyway.
+    // If that fails, keep showing the saved link rather than an error.
+    fetchLink(() => getInvite(tripId)).then((next) => {
+      if (!active) return;
+      setLink((now) => {
+        const showingSaved = typeof now === 'object' && 'token' in now;
+        return 'error' in next && showingSaved ? now : next;
+      });
+    });
     return () => {
       active = false;
     };
@@ -59,7 +73,7 @@ export function InviteLinkCard({ tripId, tripTitle }: { tripId: string; tripTitl
     const url = inviteUrl(token);
     try {
       // Android reads `message`; iOS prefers `url` and appends it.
-      await Share.share({ message: `Join "${tripTitle}" on Landfall: ${url}`, url });
+      await Share.share({ message: inviteMessage(tripTitle, token), url });
     } catch {
       // The user dismissing the sheet throws on some platforms — not an error.
     }

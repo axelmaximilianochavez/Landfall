@@ -4,6 +4,7 @@ import { newId } from '@/lib/id';
 import { supabase } from '@/lib/supabase';
 
 import { requestSync } from './index';
+import { KEEP_IF_LEFT_MS, saveInvite } from './saved-invites';
 
 /** What an invite link shows before you join (public.invite_preview). */
 export type InvitePreview = {
@@ -15,33 +16,47 @@ export type InvitePreview = {
   people: { id: string; name: string; linked: boolean }[];
 };
 
-// Keep using a link while it has at least this long left (links last 14 days).
-const KEEP_IF_LEFT_MS = 3 * 24 * 60 * 60 * 1000;
-
 /**
- * The trip's invite token. The trip must be on the server first, so this
- * uploads it, then reuses a link that is still good or makes a new one.
+ * A good link for the trip from the server: one with 3+ days left, or a new
+ * one. It is saved on the phone (db/sync/saved-invites.ts). Only members can
+ * make links, so if the trip is not on the server yet, this uploads it first.
  */
 export async function getInvite(tripId: string): Promise<string> {
-  const status = await requestSync(false);
-  if (status.state === 'signed-out') throw new Error('Sign in to invite people.');
-
   const client = supabase();
+  const { data } = await client.auth.getSession();
+  if (!data.session) throw new Error('Sign in to invite people.');
+
   const goodUntil = new Date(Date.now() + KEEP_IF_LEFT_MS).toISOString();
   const found = await client
     .from('trip_invites')
-    .select('token')
+    .select('token, expires_at')
     .eq('trip_id', tripId)
     .is('revoked_at', null)
     .gt('expires_at', goodUntil)
     .order('created_at', { ascending: false })
     .limit(1);
   if (found.error) throw inviteError(found.error);
-  if (found.data[0]) return found.data[0].token as string;
+  if (found.data[0]) return save(tripId, found.data[0]);
 
-  const made = await client.from('trip_invites').insert({ trip_id: tripId }).select('token').single();
+  let made = await makeInvite(tripId);
+  if (made.error?.code === '42501') {
+    // Not a member yet: the trip is not on the server. Upload, then try again.
+    await requestSync(false);
+    made = await makeInvite(tripId);
+    if (made.error?.code === '42501') {
+      throw new Error('The trip is not on the server yet. Try again in a moment.');
+    }
+  }
   if (made.error) throw inviteError(made.error);
-  return made.data.token as string;
+  return save(tripId, made.data);
+}
+
+function makeInvite(tripId: string) {
+  return supabase().from('trip_invites').insert({ trip_id: tripId }).select('token, expires_at').single();
+}
+
+function save(tripId: string, row: { token: string; expires_at: string }): string {
+  return saveInvite(tripId, row.token, Date.parse(row.expires_at));
 }
 
 /** Stops every link for the trip, then makes a new one. */

@@ -3,8 +3,9 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 
+import { renameSelf } from '../db/queries/account';
 import { createItem, updateItem } from '../db/queries/trip';
-import { createTrip } from '../db/queries/trips';
+import { createTrip, deleteTrip } from '../db/queries/trips';
 import { OtherAccountError, pull, sync } from '../db/sync/engine';
 import { pairId } from '../lib/id';
 import { setupDatabase, setupPhone } from './db';
@@ -242,4 +243,53 @@ test('a friend who picks a typed name becomes that person, on every phone', asyn
     { user_id: USER_C, is_self: 0 },
     'your phone learns Ana now has an account'
   );
+});
+
+test('a trip deleted before it was ever sent, and everything in it, stays on this phone', async () => {
+  const gone = createTrip({ title: 'Never sent', companions: ['Rui'] });
+  createItem({ tripId: gone, kind: 'activity', title: 'Fado', personIds: [person('Rui')] });
+  deleteTrip(gone);
+
+  const result = await syncA();
+  assert.equal(result.failed, 0, 'nothing refused');
+  assert.equal(server.table('trips').has(gone), false);
+  assert.equal([...server.table('people').values()].some((row) => row.trip_id === gone), false);
+  assert.equal([...server.table('items').values()].some((row) => row.trip_id === gone), false);
+  assert.equal(outboxSize(phoneA.raw), 0);
+});
+
+test('a new name goes only to your person on live trips, and only once', async () => {
+  const selfOn = (deleted: boolean) =>
+    phoneA.raw
+      .prepare(
+        `SELECT p.id FROM people p JOIN trips t ON t.id = p.trip_id
+         WHERE p.is_self = 1 AND (t.deleted_at IS NOT NULL) = ? ORDER BY p.id`
+      )
+      .all(deleted ? 1 : 0)
+      .map((row) => row.id);
+
+  renameSelf('Axel');
+  const queued = phoneA.raw
+    .prepare("SELECT row_id FROM sync_outbox WHERE table_name = 'people' ORDER BY row_id")
+    .all()
+    .map((row) => row.row_id);
+  assert.deepEqual(queued, selfOn(false), 'you on each live trip');
+  assert.equal(selfOn(true).length, 1, 'there is a deleted trip with you on it');
+  assert.ok(!queued.includes(selfOn(true)[0]), 'but not you on the deleted trip');
+  await syncA();
+
+  renameSelf('Axel');
+  assert.equal(outboxSize(phoneA.raw), 0, 'the same name again sends nothing');
+});
+
+test('deleting a trip the server has reaches the server, but other changes in it are not sent', async () => {
+  const titleBefore = server.table('items').get(itemId)?.title;
+  phoneA.raw.prepare('UPDATE items SET title = ?, updated_at = ? WHERE id = ?').run('Changed', Date.now(), itemId);
+  deleteTrip(tripId);
+
+  const result = await syncA();
+  assert.equal(result.failed, 0);
+  assert.notEqual(server.table('trips').get(tripId)?.deleted_at, null, 'the delete reached the server');
+  assert.equal(server.table('items').get(itemId)?.title, titleBefore, 'the item change in the deleted trip was not sent');
+  assert.equal(outboxSize(phoneA.raw), 0);
 });

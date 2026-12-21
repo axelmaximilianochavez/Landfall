@@ -21,15 +21,21 @@ type Kind = 'boolean' | 'json' | 'plain';
 export type TableSpec = {
   name: string;
   columns: { name: string; kind: Kind }[];
-  /** Join tables: one row per (parent, person), see lib/id.ts pairId. */
-  pair?: { parent: string };
+  /**
+   * Join tables: one row per (parent, person), see lib/id.ts pairId.
+   * `parent` is the column, `table` the parent's table.
+   */
+  pair?: { parent: string; table: string };
 };
 
 // Only on the phone: is_self means "this phone's user". Sync works it out
 // from people.user_id instead (see supabase/migrations).
 const PHONE_ONLY = new Set(['people.is_self']);
 
-const PAIRS: Record<string, string> = { item_people: 'item_id', expense_shares: 'expense_id' };
+const PAIRS: Record<string, { parent: string; table: string }> = {
+  item_people: { parent: 'item_id', table: 'items' },
+  expense_shares: { parent: 'expense_id', table: 'expenses' },
+};
 
 /**
  * The synced tables, parents first. Upload and download go in this order,
@@ -52,7 +58,7 @@ export const SYNC_TABLES: TableSpec[] = [
   const columns = Object.values(getTableColumns(table))
     .filter((column) => !PHONE_ONLY.has(`${name}.${column.name}`))
     .map((column) => ({ name: column.name, kind: kindOf(column.columnType) }));
-  return { name, columns, ...(PAIRS[name] ? { pair: { parent: PAIRS[name] } } : {}) };
+  return { name, columns, ...(PAIRS[name] ? { pair: PAIRS[name] } : {}) };
 });
 
 function kindOf(columnType: string): Kind {

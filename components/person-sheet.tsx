@@ -1,31 +1,77 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SendOption, WHATSAPP_GREEN } from '@/components/ui/send-option';
 import { Text } from '@/components/ui/text';
+import type { Person } from '@/db/schema';
+import { getInvite } from '@/db/sync/invites';
+import { savedInvite } from '@/db/sync/saved-invites';
+import { inviteMessage } from '@/lib/invite';
+import { displayNameOf } from '@/lib/person';
+
+type Via = 'whatsapp' | 'email';
 
 /**
- * Asks for the address to send someone's invite to. They are already on the
- * trip by name, so the email is the only thing missing.
+ * Sends someone already on the trip (by name) the invite link, on WhatsApp
+ * or by email. Both open the other app with the message ready; nothing is
+ * sent by Landfall itself. `onSent` gets the email, or null for WhatsApp.
  */
 export function PersonSheet({
   visible,
-  personName,
-  onSubmit,
+  person,
+  tripId,
+  tripTitle,
+  onSent,
   onCancel,
 }: {
   visible: boolean;
-  personName?: string;
-  onSubmit: (email: string) => void;
+  person?: Person;
+  tripId: string;
+  tripTitle: string;
+  onSent: (email: string | null) => void;
   onCancel: () => void;
 }) {
+  const [via, setVia] = useState<Via>('whatsapp');
   const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
+  const name = person ? displayNameOf(person) : 'them';
   const trimmedEmail = email.trim();
   // A crude check on purpose: rejecting valid-but-unusual addresses is worse
-  // than letting a typo through, since nothing is sent yet anyway.
-  const canSubmit = /\S+@\S+\.\S+/.test(trimmedEmail);
+  // than letting a typo through.
+  const canSend = !busy && (via === 'whatsapp' || /\S+@\S+\.\S+/.test(trimmedEmail));
+
+  const send = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const token = savedInvite(tripId) ?? (await getInvite(tripId));
+      const message = `Hi ${name}! ${inviteMessage(tripTitle, token)}`;
+      const subject = `Join "${tripTitle}" on Landfall`;
+      const url =
+        via === 'whatsapp'
+          ? `https://wa.me/?text=${encodeURIComponent(message)}`
+          : `mailto:${trimmedEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+      try {
+        await Linking.openURL(url);
+      } catch {
+        throw new Error(
+          via === 'whatsapp'
+            ? "Couldn't open WhatsApp. Check that it's installed."
+            : "Couldn't open an email app."
+        );
+      }
+      onSent(via === 'email' ? trimmedEmail : null);
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : 'Could not get the link.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Modal
@@ -33,9 +79,14 @@ export function PersonSheet({
       transparent
       animationType="slide"
       onRequestClose={onCancel}
-      // Clear on open rather than in an effect, so the previous person's
+      // Reset on open rather than in an effect, so the previous person's
       // details never flash and the React Compiler stays happy.
-      onShow={() => setEmail('')}
+      onShow={() => {
+        setVia(person?.email ? 'email' : 'whatsapp');
+        setEmail(person?.email ?? '');
+        setBusy(false);
+        setProblem(null);
+      }}
       statusBarTranslucent
     >
       <Pressable onPress={onCancel} className="flex-1 justify-end">
@@ -46,34 +97,64 @@ export function PersonSheet({
 
             <View className="gap-[4px]">
               <Text variant="h2" className="text-[22px]">
-                Invite {personName ?? 'them'}
+                Invite {name}
               </Text>
               <Text variant="bodySm" className="text-muted-foreground">
-                They will get a link to join this trip.
+                They get a link to join this trip.
               </Text>
             </View>
 
             <View className="gap-[7px]">
-              <Text variant="label">Email</Text>
-              <Input
-                value={email}
-                onChangeText={setEmail}
-                placeholder="yuki@example.com"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-                autoFocus
-                returnKeyType="done"
-                onSubmitEditing={() => canSubmit && onSubmit(trimmedEmail)}
-              />
+              <Text variant="label">Send with</Text>
+              <View className="bg-card overflow-hidden rounded-lg">
+                <SendOption
+                  icon={<MaterialCommunityIcons name="whatsapp" size={21} color={WHATSAPP_GREEN} />}
+                  iconClassName="bg-settled-muted"
+                  title="WhatsApp"
+                  caption="Opens WhatsApp with the link. You pick the chat."
+                  checked={via === 'whatsapp'}
+                  radio
+                  onPress={() => setVia('whatsapp')}
+                />
+                <SendOption
+                  icon={<MaterialCommunityIcons name="email-outline" size={20} color="#14161A" />}
+                  iconClassName="bg-well"
+                  title="Email"
+                  caption="Opens your email app with the link."
+                  checked={via === 'email'}
+                  radio
+                  onPress={() => setVia('email')}
+                  divider
+                />
+              </View>
             </View>
 
-            <Button
-              size="block"
-              disabled={!canSubmit}
-              onPress={() => onSubmit(trimmedEmail)}
-            >
-              <Text>Send invite</Text>
+            {via === 'email' ? (
+              <View className="gap-[7px]">
+                <Text variant="label">Email</Text>
+                <Input
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="yuki@example.com"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  returnKeyType="done"
+                  onSubmitEditing={() => canSend && send()}
+                />
+              </View>
+            ) : null}
+
+            {problem ? (
+              <Text variant="caption" className="text-owed-strong">
+                {problem}
+              </Text>
+            ) : null}
+
+            <Button size="block" disabled={!canSend} onPress={send}>
+              <Text>
+                {busy ? 'Getting the link…' : via === 'whatsapp' ? 'Open WhatsApp' : 'Open email'}
+              </Text>
             </Button>
           </Pressable>
         </KeyboardAvoidingView>

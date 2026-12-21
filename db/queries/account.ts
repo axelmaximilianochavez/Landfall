@@ -1,4 +1,4 @@
-import { eq, getTableName, isNull } from 'drizzle-orm';
+import { and, eq, getTableName, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
 
 import { personBalances } from '@/lib/money';
 
@@ -83,16 +83,28 @@ export function useAccountSummary(today: string): { summary: AccountSummary | un
 }
 
 /**
+ * You on every trip that is not deleted, where `changed` holds. Only these
+ * rows are updated, so sync sends nothing for a name or photo that is the same.
+ */
+function selfRows(changed: SQL) {
+  const liveTrips = db.select({ id: trips.id }).from(trips).where(isNull(trips.deletedAt));
+  return and(eq(people.isSelf, true), inArray(people.tripId, liveTrips), changed);
+}
+
+/**
  * Renames you on every trip at once.
  *
  * Each trip carries its own `isSelf` row, so without this the avatars and the
  * People tab would keep saying "Me" after you set a name.
  */
 export function renameSelf(name: string): void {
-  db.update(people).set({ displayName: name }).where(eq(people.isSelf, true)).run();
+  db.update(people).set({ displayName: name }).where(selfRows(ne(people.displayName, name))).run();
 }
 
 /** Same as renameSelf, for your photo (from Google sign-in). */
 export function setSelfPhoto(photo: string | null): void {
-  db.update(people).set({ avatarUri: photo }).where(eq(people.isSelf, true)).run();
+  db.update(people)
+    .set({ avatarUri: photo })
+    .where(selfRows(sql`${people.avatarUri} IS NOT ${photo}`))
+    .run();
 }

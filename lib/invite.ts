@@ -15,6 +15,11 @@ export function inviteUrl(token: string): string {
   return `${INVITE_PAGE}?t=${token}`;
 }
 
+/** The text sent with a link: by Share, WhatsApp or email. */
+export function inviteMessage(tripTitle: string, token: string): string {
+  return `Join "${tripTitle}" on Landfall: ${inviteUrl(token)}`;
+}
+
 /** What the invite card shows: the link without https://. */
 export function inviteLabel(token: string): string {
   return inviteUrl(token).replace(/^https:\/\//, '');

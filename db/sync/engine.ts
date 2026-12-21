@@ -97,8 +97,11 @@ export async function sync(
   return { pushed, failed, pulled };
 }
 
+const LIVE_TRIPS = sql`SELECT id FROM trips WHERE deleted_at IS NULL`;
+
 /**
- * Fills in what the server needs. Safe to run before every sync.
+ * Fills in what the server needs, on trips that are not deleted. Safe to run
+ * before every sync.
  * - A trip with no owner is yours: the server only takes new trips you own.
  * - Your own person on each trip gets your account id.
  * - Made-up 'local:' account ids (from before sign-in existed) are removed.
@@ -106,12 +109,30 @@ export async function sync(
 export function prepare(db: Db, userId: string) {
   const now = Date.now();
   db.transaction((tx) => {
-    tx.run(sql`UPDATE trips SET owner_user_id = ${userId}, updated_at = ${now} WHERE owner_user_id IS NULL`);
+    tx.run(sql`
+      UPDATE trips SET owner_user_id = ${userId}, updated_at = ${now}
+      WHERE owner_user_id IS NULL AND deleted_at IS NULL`);
     tx.run(sql`
       UPDATE people SET user_id = ${userId}, updated_at = ${now}
-      WHERE is_self = 1 AND (user_id IS NULL OR user_id LIKE 'local:%')`);
-    tx.run(sql`UPDATE people SET user_id = NULL, updated_at = ${now} WHERE user_id LIKE 'local:%'`);
+      WHERE is_self = 1 AND (user_id IS NULL OR user_id LIKE 'local:%') AND trip_id IN (${LIVE_TRIPS})`);
+    tx.run(sql`
+      UPDATE people SET user_id = NULL, updated_at = ${now}
+      WHERE user_id LIKE 'local:%' AND trip_id IN (${LIVE_TRIPS})`);
   });
+}
+
+/**
+ * SQL filter: the rows of this table worth sending. Rows in a deleted trip
+ * are not: the trip's own row carries the delete. A deleted trip with no
+ * owner was never sent (sending needs an owner), so the server never needs it.
+ */
+function worthSending(spec: TableSpec): SQL {
+  if (spec.name === 'trips') return sql`(deleted_at IS NULL OR owner_user_id IS NOT NULL)`;
+  if (spec.pair) {
+    const parents = sql`SELECT id FROM ${sql.identifier(spec.pair.table)} WHERE trip_id IN (${LIVE_TRIPS})`;
+    return sql`${sql.identifier(spec.pair.parent)} IN (${parents})`;
+  }
+  return sql`trip_id IN (${LIVE_TRIPS})`;
 }
 
 /** Rows made before pairId existed get their pairId now, before any upload. */
@@ -139,9 +160,12 @@ export async function push(db: Db, remote: Remote): Promise<{ pushed: number; fa
   for (const spec of SYNC_TABLES) {
     const ids = entries.filter((entry) => entry.table_name === spec.name).map((entry) => entry.row_id);
     for (const chunk of chunks(ids, 200)) {
-      // A row that is gone (e.g. it got its pairId) has nothing to send.
+      // A row that is gone (e.g. it got its pairId) or not worth sending is
+      // skipped, and leaves the outbox below.
       const rows = db
-        .all<Row>(sql`SELECT * FROM ${sql.identifier(spec.name)} WHERE id IN (${list(chunk)})`)
+        .all<Row>(
+          sql`SELECT * FROM ${sql.identifier(spec.name)} WHERE id IN (${list(chunk)}) AND ${worthSending(spec)}`
+        )
         .map((row) => toServer(spec, row));
       if (!rows.length) continue;
       const failed = await upload(remote, spec.name, rows);
@@ -297,11 +321,12 @@ function writeCursor(db: Db, table: string, cursor: Cursor) {
   setState(db, `cursor:${table}`, JSON.stringify(cursor));
 }
 
-function getState(db: Runner, key: string): string | null {
+/** A value from sync_state, the phone's small key/value table. */
+export function getState(db: Runner, key: string): string | null {
   return db.get<{ value: string | null }>(sql`SELECT value FROM sync_state WHERE key = ${key}`)?.value ?? null;
 }
 
-function setState(db: Runner, key: string, value: string) {
+export function setState(db: Runner, key: string, value: string) {
   db.run(sql`
     INSERT INTO sync_state (key, value) VALUES (${key}, ${value})
     ON CONFLICT (key) DO UPDATE SET value = excluded.value`);
