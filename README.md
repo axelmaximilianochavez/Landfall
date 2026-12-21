@@ -150,7 +150,7 @@ Then press `i` for the iOS simulator, `a` for the Android emulator, or scan the 
 | `pnpm db:generate` | Make a new SQL migration from the schema |
 | `pnpm db:studio` | Open Drizzle Studio |
 | `pnpm supabase:start` | Start the local Supabase database in Docker, with the migrations in `supabase/migrations` |
-| `pnpm supabase:test` | Run the database tests (who can see what, invites, last write wins) |
+| `pnpm supabase:test` | Run the database tests (who can see what, uploads, invites, last write wins) |
 | `pnpm supabase:reset` | Rebuild the local database from the migrations |
 | `pnpm supabase:stop` | Stop the local database |
 

@@ -1,0 +1,36 @@
+# Two-phone test (step 5d)
+
+Checks that sync and invite links work between two real phones.
+Build: EAS preview `5cf1f331` (commit `b090daf`).
+
+## Before you start
+
+| Check | Why |
+|---|---|
+| Phone 1 (yours): install the new APK **over** the old app. Never uninstall first. | Uninstalling deletes your trips. Same signing key, so the trips stay. |
+| Phone 2 (friend): an Android phone with a **different** Google account. Install the same APK. | Sync is per account. |
+| Google Cloud → Google Auth Platform → Audience: if it says **Testing**, add the friend's Gmail under **Test users**. | In Testing mode only listed accounts can sign in. |
+| On phone 1, one trip has your friend's name typed in, with an expense they share. | To try "that's me". |
+
+On its first sync, phone 1 makes a backup of the database (`landfall-before-sync-<time>.db`), then uploads all your trips.
+
+## Steps
+
+| # | Phone | Do | Expect |
+|---|---|---|---|
+| 1 | 1 | Open the app. Account tab → **Sync** card. | "Up to date", synced just now. |
+| 2 | — | Supabase → Table Editor → `trips`. | Your trips are there. |
+| 3 | 1 | Open the trip → People → **Share**. Send the link to phone 2. | A link like `axelchavez.com/landfall/join?t=…` |
+| 4 | 2 | Tap the link. If the chat app opens its own browser, choose **Open in Chrome**. Tap **Open in Landfall**. | The app opens on "You're invited to a trip". |
+| 5 | 2 | **Continue with Google**. | Trip name, dates and people show. |
+| 6 | 2 | Under "Are you already on the trip?", pick the typed name. **Join trip**. | The trip opens, with its items and expenses. The shared expense is theirs. |
+| 7 | 1 | Wait 1 minute, or **Sync now**. People tab. | No second copy of your friend. |
+| 8 | 2 | Add an expense. | On phone 1 within about 1 minute. |
+| 9 | 1 | Change the trip title. | On phone 2 within about 1 minute. |
+| 10 | 2 | Airplane mode on. Edit an item title. Then on phone 1 edit the same title. Airplane mode off on phone 2. | Phone 1's edit wins on both phones: it was made last, even though phone 2 sends later. |
+| 11 | 1 | Take someone off an item. | Gone on phone 2 too. |
+| 12 | 1 | People → **New link**. On phone 2, tap the **old** link. | "This invite link is not valid any more". |
+
+## If something fails
+
+Send the step number, a screenshot, and the text on the **Sync** card (Account tab).
