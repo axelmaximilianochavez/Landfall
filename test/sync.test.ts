@@ -154,6 +154,29 @@ test('taking someone off an item reaches the other phone', async () => {
   assert.ok(row?.deleted_at, 'Ana is soft-deleted on phone B too');
 });
 
+test('stays, places and trains reach the friend, with the exact map position', async () => {
+  const day = { tripId, startAt: new Date(2027, 2, 3), isAllDay: true, personIds: [me, ana] };
+  const hotel = { name: 'Hotel', address: 'Rua Augusta 1', lat: 38.7139, lng: -9.1334, googlePlaceId: 'g1' };
+  const stay = createItem({ ...day, kind: 'lodging', title: 'Hotel', place: hotel });
+  const place = createItem({ ...day, kind: 'activity', title: 'Castle', place: { ...hotel, googlePlaceId: 'g2' } });
+  const train = createItem({ ...day, kind: 'transport', title: 'Lisbon to Porto' });
+
+  const result = await syncA();
+  assert.equal(result.reason, undefined);
+  assert.equal(result.failed, 0);
+
+  await syncB();
+  for (const id of [stay, place, train]) {
+    assert.ok(one(phoneB.raw, 'SELECT id FROM items WHERE id = ?', id), 'the friend has it');
+  }
+  const position = one(
+    phoneB.raw,
+    'SELECT lat, lng FROM places WHERE id = (SELECT from_place_id FROM items WHERE id = ?)',
+    stay
+  );
+  assert.deepEqual({ ...position }, { lat: 38.7139, lng: -9.1334 });
+});
+
 test('a refused row stays in the outbox, and the other rows still upload', async () => {
   // B makes a trip that says A owns it: the server refuses it, and its destination too.
   const stray = randomUUID();
@@ -165,6 +188,7 @@ test('a refused row stays in the outbox, and the other rows still upload', async
 
   const result = await syncB();
   assert.equal(result.failed, 2);
+  assert.match(result.reason ?? '', /^trips: /, 'says which table and why');
   assert.equal(outboxSize(phoneB.raw), 2);
   assert.equal(server.table('people').get(bea)?.display_name, 'Beatriz');
   assert.equal(server.table('trips').get(tripId)?.notes, 'Bring sunscreen');

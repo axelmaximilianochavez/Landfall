@@ -26,9 +26,8 @@ export const places = sqliteTable(
     name: text('name').notNull(),
     address: text('address'),
 
-    // Micro-degrees: degrees * 1e6, so 35.6812 -> 35681200. Integers
-    // because these get compared and keyed; SQLite ints are 64-bit so
-    // there is no precision risk at this scale.
+    // Degrees, with decimals. SQLite keeps them even in an integer column;
+    // on the server the columns are double precision.
     lat: integer('lat'),
     lng: integer('lng'),
 

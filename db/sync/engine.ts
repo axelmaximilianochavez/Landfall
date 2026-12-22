@@ -59,6 +59,8 @@ export type SyncResult = {
   pushed: number;
   /** Rows the server refused. They stay in the outbox and are tried again. */
   failed: number;
+  /** Why the first of them was refused, e.g. 'places: invalid input…'. */
+  reason?: string;
   /** Rows saved from the server. */
   pulled: number;
 };
@@ -92,9 +94,9 @@ export async function sync(
   }
 
   prepare(db, userId);
-  const { pushed, failed } = await push(db, remote);
+  const sent = await push(db, remote);
   const pulled = options.pull ? await pull(db, remote, userId) : 0;
-  return { pushed, failed, pulled };
+  return { ...sent, pulled };
 }
 
 const LIVE_TRIPS = sql`SELECT id FROM trips WHERE deleted_at IS NULL`;
@@ -148,7 +150,7 @@ function givePairIds(tx: Tx, name: string, parent: string) {
 }
 
 /** Uploads the outbox, parents first. */
-export async function push(db: Db, remote: Remote): Promise<{ pushed: number; failed: number }> {
+export async function push(db: Db, remote: Remote): Promise<Omit<SyncResult, 'pulled'>> {
   const maxSeq = db.get<{ seq: number | null }>(sql`SELECT max(seq) AS seq FROM sync_outbox`)?.seq;
   if (!maxSeq) return { pushed: 0, failed: 0 };
   const entries = db.all<{ table_name: string; row_id: string }>(
@@ -156,7 +158,7 @@ export async function push(db: Db, remote: Remote): Promise<{ pushed: number; fa
   );
 
   let pushed = 0;
-  const refused: { table: string; id: string }[] = [];
+  const refused: { table: string; id: string; reason: string }[] = [];
   for (const spec of SYNC_TABLES) {
     const ids = entries.filter((entry) => entry.table_name === spec.name).map((entry) => entry.row_id);
     for (const chunk of chunks(ids, 200)) {
@@ -170,7 +172,7 @@ export async function push(db: Db, remote: Remote): Promise<{ pushed: number; fa
       if (!rows.length) continue;
       const failed = await upload(remote, spec.name, rows);
       pushed += rows.length - failed.length;
-      refused.push(...failed.map((row) => ({ table: spec.name, id: row.id as string })));
+      refused.push(...failed);
     }
   }
 
@@ -182,30 +184,27 @@ export async function push(db: Db, remote: Remote): Promise<{ pushed: number; fa
       tx.run(sql`INSERT OR IGNORE INTO sync_outbox (table_name, row_id) VALUES (${table}, ${id})`);
     }
   });
-  return { pushed, failed: refused.length };
+  return { pushed, failed: refused.length, reason: refused[0] && `${refused[0].table}: ${refused[0].reason}` };
 }
 
 /**
  * Sends rows in one request. If the server refuses the batch, sends them one
  * by one, so one bad row does not hold back the others. Returns the refused rows.
  */
-async function upload(remote: Remote, table: string, rows: Row[]): Promise<Row[]> {
+async function upload(
+  remote: Remote,
+  table: string,
+  rows: Row[]
+): Promise<{ table: string; id: string; reason: string }[]> {
   try {
     await remote.upsert(table, rows);
     return [];
   } catch (error) {
     if (!(error instanceof RejectedError)) throw error;
-    if (rows.length === 1) return rows;
+    if (rows.length === 1) return [{ table, id: rows[0].id as string, reason: error.message }];
   }
-  const refused: Row[] = [];
-  for (const row of rows) {
-    try {
-      await remote.upsert(table, [row]);
-    } catch (error) {
-      if (!(error instanceof RejectedError)) throw error;
-      refused.push(row);
-    }
-  }
+  const refused = [];
+  for (const row of rows) refused.push(...(await upload(remote, table, [row])));
   return refused;
 }
 

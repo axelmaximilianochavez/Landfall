@@ -62,7 +62,12 @@ async function runSync(pull: boolean) {
       pull,
       backup: () => backupDatabase('before-sync'),
     });
-    setSyncStatus({ state: 'idle', lastSyncedAt: Date.now(), refused: result.failed });
+    setSyncStatus({
+      state: 'idle',
+      lastSyncedAt: Date.now(),
+      refused: result.failed,
+      reason: result.reason,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     setSyncStatus({ ...getSyncStatus(), state: 'error', error: message });

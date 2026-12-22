@@ -1,10 +1,31 @@
+import { readdirSync, readFileSync } from 'node:fs';
+
 import { RejectedError, type Cursor, type Remote } from '../db/sync/engine';
 import type { Row } from '../db/sync/tables';
 
+const MIGRATIONS = new URL('../supabase/migrations/', import.meta.url);
+
+/** 'table.column' of every whole-number column on the server, read from the migrations. */
+function wholeNumberColumns(): Set<string> {
+  const types = new Map<string, string>();
+  for (const file of readdirSync(MIGRATIONS).sort()) {
+    const sql = readFileSync(new URL(file, MIGRATIONS), 'utf8');
+    for (const [, table, body] of sql.matchAll(/(?:create|alter) table public\.(\w+)([^;]*);/g)) {
+      for (const [, column, type] of body.matchAll(/^\s+(?:alter column )?(\w+) (?:type )?(\w+)/gm)) {
+        types.set(`${table}.${column}`, type);
+      }
+    }
+  }
+  return new Set([...types].filter(([, type]) => type === 'integer' || type === 'bigint').map(([name]) => name));
+}
+
+const WHOLE_NUMBERS = wholeNumberColumns();
+
 /**
  * A small stand-in for Supabase with the rules of supabase/migrations:
- * members only, you add only trips you own, last write wins by updated_at,
- * and server_updated_at from the server's clock, in microseconds like Postgres.
+ * members only, you add only trips you own, no decimals in whole-number
+ * columns, last write wins by updated_at, and server_updated_at from the
+ * server's clock, in microseconds like Postgres.
  */
 export class FakeServer {
   private tables = new Map<string, Map<string, Row>>();
@@ -54,6 +75,14 @@ export class FakeServer {
   /** Saves rows as `userId`. All or nothing, like one SQL statement. */
   write(userId: string, table: string, rows: Row[]) {
     for (const row of rows) {
+      for (const [column, value] of Object.entries(row)) {
+        if (typeof value === 'number' && !Number.isInteger(value) && WHOLE_NUMBERS.has(`${table}.${column}`)) {
+          throw new RejectedError(`invalid input syntax for type integer: "${value}"`, '22P02');
+        }
+      }
+      if (row.from_place_id && !this.table('places').has(row.from_place_id as string)) {
+        throw new RejectedError('violates foreign key constraint', '23503');
+      }
       if (table === 'trips' && !this.table('trips').has(row.id as string)) {
         if (row.owner_user_id !== userId) throw new RejectedError('violates row-level security policy', '42501');
         continue;

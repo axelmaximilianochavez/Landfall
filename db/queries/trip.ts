@@ -137,8 +137,6 @@ function savePlace(tx: Tx, tripId: string, itemId: string, place: PlaceInput | n
     return;
   }
 
-  // lat/lng are INTEGER columns, but SQLite keeps a value that does not fit an
-  // integer exactly as REAL, so the decimals survive the round trip.
   const values = {
     name: place.name,
     address: place.address,

@@ -8,6 +8,8 @@ export type SyncStatus = {
   lastSyncedAt?: number;
   /** Changes the server refused last time. They are tried again. */
   refused?: number;
+  /** Why the first of them was refused, in the server's words. */
+  reason?: string;
   error?: string;
 };
 
@@ -40,7 +42,7 @@ export function describeSync(status: SyncStatus): string {
   if (status.state === 'syncing') return 'Syncing…';
   if (status.state === 'error') return `Could not sync: ${status.error}`;
   if (status.refused) {
-    return `${status.refused} change${status.refused === 1 ? '' : 's'} could not be sent. Landfall will try again.`;
+    return `${status.refused} change${status.refused === 1 ? '' : 's'} could not be sent. Landfall will try again. (${status.reason})`;
   }
   if (status.lastSyncedAt) return `Up to date. Synced ${formatRelativeTime(new Date(status.lastSyncedAt))}.`;
   return 'Not synced yet.';

@@ -5,7 +5,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'a@example.com');
 
@@ -34,10 +34,17 @@ select lives_ok(
   'a new segment uploads'
 );
 select lives_ok(
-  $$ insert into public.places (id, trip_id, name, updated_at)
-     values ('55555555-5555-4555-8555-555555555555', '11111111-1111-4111-8111-111111111111', 'Airport', 1000)
+  $$ insert into public.places (id, trip_id, name, lat, lng, updated_at)
+     select id, trip_id, name, lat, lng, updated_at from json_populate_recordset(null::public.places,
+       '[{"id": "55555555-5555-4555-8555-555555555555", "trip_id": "11111111-1111-4111-8111-111111111111",
+          "name": "Hotel", "lat": 38.7139, "lng": -9.1334, "updated_at": 1000}]')
      on conflict (id) do update set name = excluded.name, updated_at = excluded.updated_at $$,
-  'a new place uploads'
+  'a new place uploads, with its map position as JSON, like the app sends it'
+);
+select results_eq(
+  $$ select lat::text, lng::text from public.places where id = '55555555-5555-4555-8555-555555555555' $$,
+  $$ values ('38.7139', '-9.1334') $$,
+  'the map position keeps its decimals'
 );
 select lives_ok(
   $$ insert into public.items (id, trip_id, kind, title, updated_at)
