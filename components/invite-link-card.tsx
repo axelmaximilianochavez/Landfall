@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import { Pressable, Share, View } from 'react-native';
 
+import { InviteQrSheet } from '@/components/invite-qr-sheet';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { getInvite, resetInvite } from '@/db/sync/invites';
@@ -30,6 +31,7 @@ export function InviteLinkCard({ tripId, tripTitle }: { tripId: string; tripTitl
     return token ? { token } : 'loading';
   });
   const [copied, setCopied] = useState(false);
+  const [showQr, setShowQr] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -114,9 +116,21 @@ export function InviteLinkCard({ tripId, tripTitle }: { tripId: string; tripTitl
           <Text className="text-[15px]">Share</Text>
         </Button>
       </View>
+      <Button variant="outline" size="sm" onPress={() => setShowQr(true)} disabled={!token}>
+        <Text className="text-[15px]">Show QR</Text>
+      </Button>
 
       {token ? (
         <Text variant="caption">Anyone with this link can join. New link stops the old one.</Text>
+      ) : null}
+
+      {token ? (
+        <InviteQrSheet
+          visible={showQr}
+          token={token}
+          tripTitle={tripTitle}
+          onClose={() => setShowQr(false)}
+        />
       ) : null}
     </View>
   );
