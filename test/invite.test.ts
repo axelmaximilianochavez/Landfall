@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { inviteLabel, inviteMessage, inviteUrl, isInviteToken } from '../lib/invite';
+import { inviteLabel, inviteMessage, inviteTokenFrom, inviteUrl, isInviteToken } from '../lib/invite';
 
 const TOKEN = '99999999-9999-4999-8999-999999999999';
 
@@ -18,4 +18,12 @@ test('only a whole token counts as a token', () => {
   assert.equal(isInviteToken(TOKEN), true);
   assert.equal(isInviteToken(TOKEN.slice(0, 30)), false);
   assert.equal(isInviteToken('8KQ2-TYO'), false);
+});
+
+test('a scanned QR opens only if it is an invite', () => {
+  assert.equal(inviteTokenFrom(inviteUrl(TOKEN)), TOKEN);
+  assert.equal(inviteTokenFrom(`landfall://j/${TOKEN}`), TOKEN);
+  assert.equal(inviteTokenFrom('https://example.com'), null);
+  assert.equal(inviteTokenFrom(`https://example.com/landfall/join?t=${TOKEN}`), null);
+  assert.equal(inviteTokenFrom(inviteUrl('not-a-token')), null);
 });

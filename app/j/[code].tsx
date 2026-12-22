@@ -122,8 +122,11 @@ function messageOf(error: unknown): string {
 
 function Loading() {
   return (
-    <SafeAreaView className="bg-background flex-1 items-center justify-center">
+    <SafeAreaView className="bg-background flex-1 items-center justify-center gap-3">
       <ActivityIndicator />
+      <Text variant="bodySm" className="text-muted-foreground">
+        Opening your invite…
+      </Text>
     </SafeAreaView>
   );
 }

@@ -42,8 +42,16 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Landfall uses the camera to take photos of the places on your trip.",
+          "cameraPermission": "Landfall uses the camera to take photos of the places on your trip, and to scan invites.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Landfall uses the camera to take photos of the places on your trip, and to scan invites.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ],
       [

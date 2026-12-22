@@ -81,6 +81,7 @@ export default function RootLayout() {
         <Stack.Screen name="trip/[id]/expense/[expenseId]" />
         <Stack.Screen name="trip/[id]/expense/edit/[expenseId]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="trip/[id]/settle" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="join" options={{ presentation: 'modal' }} />
         <Stack.Screen name="j/[code]" />
       </Stack>
     </GestureHandlerRootView>

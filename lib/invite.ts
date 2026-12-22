@@ -25,6 +25,13 @@ export function inviteLabel(token: string): string {
   return inviteUrl(token).replace(/^https:\/\//, '');
 }
 
+/** The token in a scanned QR code, or null when it is not an invite. */
+export function inviteTokenFrom(text: string): string | null {
+  const start = [`${INVITE_PAGE}?t=`, 'landfall://j/'].find((prefix) => text.startsWith(prefix));
+  const token = start ? text.slice(start.length).trim() : '';
+  return isInviteToken(token) ? token : null;
+}
+
 /** Tokens are UUIDs. Anything else is a broken or cut-off link. */
 export function isInviteToken(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);

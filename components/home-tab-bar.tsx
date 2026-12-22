@@ -1,10 +1,11 @@
+import { router } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { iconStroke, TabBar, type TabSpec } from '@/components/ui/tab-bar';
 
 export type HomeTab = 'trips' | 'account';
 
-const TABS: TabSpec<HomeTab>[] = [
+const TABS: TabSpec<HomeTab | 'join'>[] = [
   {
     key: 'trips',
     label: 'Trips',
@@ -12,6 +13,20 @@ const TABS: TabSpec<HomeTab>[] = [
       // A suitcase: body, handle, and the strap across.
       <Svg width={22} height={22} viewBox="0 0 24 24">
         <Path d="M4 8h16v11H4zM9 8V5.5h6V8M4 13h16" {...iconStroke(color)} />
+      </Svg>
+    ),
+  },
+  {
+    key: 'join',
+    label: 'Join',
+    icon: (color) => (
+      // A scan frame: four corners and the line across.
+      <Svg width={22} height={22} viewBox="0 0 24 24">
+        <Path
+          d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5M7 12h10"
+          strokeLinejoin="round"
+          {...iconStroke(color)}
+        />
       </Svg>
     ),
   },
@@ -28,7 +43,7 @@ const TABS: TabSpec<HomeTab>[] = [
   },
 ];
 
-/** Bottom tabs on the home screen: your trips, and you. */
+/** Bottom tabs on the home screen: your trips, join one (opens the camera), and you. */
 export function HomeTabBar({
   active,
   onChange,
@@ -36,5 +51,11 @@ export function HomeTabBar({
   active: HomeTab;
   onChange: (tab: HomeTab) => void;
 }) {
-  return <TabBar tabs={TABS} active={active} onChange={onChange} />;
+  return (
+    <TabBar
+      tabs={TABS}
+      active={active}
+      onChange={(tab) => (tab === 'join' ? router.push('/join') : onChange(tab))}
+    />
+  );
 }

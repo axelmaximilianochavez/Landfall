@@ -9,6 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const shims = {
   'expo-sqlite': 'test/shims/expo-sqlite.ts',
   'expo-crypto': 'test/shims/expo-crypto.ts',
+  'expo-linking': 'test/shims/expo-linking.ts',
 };
 const endings = ['', '.ts', '.js', '/index.ts'];
 

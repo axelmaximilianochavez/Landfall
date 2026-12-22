@@ -103,6 +103,13 @@ function TripsList({
             >
               <Text className="text-[14px]">Create your first trip</Text>
             </Button>
+            <Button
+              variant="outline"
+              className="rounded-[12px] px-[22px] py-3"
+              onPress={() => router.push('/join')}
+            >
+              <Text className="text-[14px]">Join a friend&apos;s trip</Text>
+            </Button>
           </View>
         )
       }
