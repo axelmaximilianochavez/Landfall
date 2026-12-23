@@ -19,6 +19,7 @@
  */
 
 import { getT } from './i18n';
+import { DARK_MAP_QUERY } from './map-style';
 
 const BASE = 'https://places.googleapis.com/v1';
 
@@ -156,7 +157,11 @@ export function mapsUrlFor(place: { name: string; lat: number; lng: number; goog
  * Billed per image load, so the caller must cache it on disk — expo-image
  * does by default — rather than refetching on every visit.
  */
-export function staticMapUrl(lat: number, lng: number, width: number, height: number): string | undefined {
+export function staticMapUrl(
+  lat: number,
+  lng: number,
+  { width, height, isDark }: { width: number; height: number; isDark: boolean }
+): string | undefined {
   const key = placesKey();
   if (!key) return undefined;
   const center = `${lat},${lng}`;
@@ -164,6 +169,6 @@ export function staticMapUrl(lat: number, lng: number, width: number, height: nu
     'https://maps.googleapis.com/maps/api/staticmap' +
     // 640 is the API's per-side limit; scale=2 doubles the pixels for sharp screens.
     `?center=${center}&zoom=15&size=${Math.min(640, Math.round(width))}x${Math.min(640, Math.round(height))}&scale=2` +
-    `&markers=color:0xFF6A3D%7C${center}&key=${encodeURIComponent(key)}`
+    `&markers=color:0xFF6A3D%7C${center}${isDark ? DARK_MAP_QUERY : ''}&key=${encodeURIComponent(key)}`
   );
 }

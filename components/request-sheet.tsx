@@ -11,6 +11,7 @@ import type { Person } from '@/db/schema';
 import { askToPay, type AskResult } from '@/lib/friend-alerts';
 import { useT } from '@/lib/i18n';
 import { initialOfPerson } from '@/lib/person';
+import { useColors } from '@/lib/theme';
 
 /** Why the notification did not go out. */
 const NOT_SENT = {
@@ -44,6 +45,7 @@ export function RequestSheet({
   onClose: () => void;
 }) {
   const t = useT();
+  const colors = useColors();
   const draft = t(
     'Hi {name}, for {trip} you owe me {amount}. Can you send it when you have a moment? Thanks!',
     { name, trip: tripTitle, amount }
@@ -109,7 +111,7 @@ export function RequestSheet({
       statusBarTranslucent
     >
       <Pressable onPress={onClose} className="flex-1 justify-end">
-        <View style={StyleSheet.absoluteFill} className="bg-foreground/40" />
+        <View style={StyleSheet.absoluteFill} className="bg-scrim/40" />
         <KeyboardAvoidingView behavior="padding">
           <Pressable
             onPress={() => {}}
@@ -153,7 +155,7 @@ export function RequestSheet({
               <View className="bg-card overflow-hidden rounded-lg">
                 <SendOption
                   icon={
-                    <MaterialCommunityIcons name="bell-ring-outline" size={19} color="#14161A" />
+                    <MaterialCommunityIcons name="bell-ring-outline" size={19} color={colors.foreground} />
                   }
                   iconClassName="bg-well"
                   title={t('Landfall notification')}

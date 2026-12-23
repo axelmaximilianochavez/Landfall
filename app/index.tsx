@@ -20,9 +20,11 @@ import { signInWithGoogle, useAuthUser } from '@/lib/auth';
 import { applyGoogleProfile } from '@/lib/google-profile';
 import { useT } from '@/lib/i18n';
 import { useOnboardingSeen } from '@/lib/onboarding';
+import { useColors } from '@/lib/theme';
 
 /** The dashed arc with a pin at each end, from the design's login artboard. */
 function FlightPath() {
+  const colors = useColors();
   const { width } = useWindowDimensions();
   const height = (500 / 402) * width;
   return (
@@ -30,13 +32,13 @@ function FlightPath() {
       <Svg width={width} height={height} viewBox="0 0 402 500">
         <Path
           d="M40 300 C 120 160, 250 150, 340 260"
-          stroke="#4A8EE0"
+          stroke={colors.transit}
           strokeWidth={2}
           strokeDasharray="6 7"
           fill="none"
         />
-        <Circle cx={40} cy={300} r={7} fill="#FF6A3D" />
-        <Circle cx={340} cy={260} r={7} fill="#FF6A3D" />
+        <Circle cx={40} cy={300} r={7} fill={colors.place} />
+        <Circle cx={340} cy={260} r={7} fill={colors.place} />
       </Svg>
     </View>
   );
@@ -44,6 +46,7 @@ function FlightPath() {
 
 export default function Login() {
   const t = useT();
+  const colors = useColors();
   const signedIn = useAuthUser();
   const { seen } = useOnboardingSeen();
   const [busy, setBusy] = useState(false);
@@ -102,7 +105,7 @@ export default function Login() {
 
   return (
     <View className="flex-1 justify-end">
-      <LinearGradient colors={['#DCE5DD', '#EFEBE2']} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={[colors.skyTop, colors.skyBottom]} style={StyleSheet.absoluteFill} />
       <TopoBackdrop />
       <FlightPath />
 
@@ -125,7 +128,7 @@ export default function Login() {
             </View>
 
             <Button size="block" disabled={busy} onPress={signIn} className="flex-row gap-[10px]">
-              <AntDesign name="google" size={17} color={busy ? '#8A8D95' : '#FFFFFF'} />
+              <AntDesign name="google" size={17} color={busy ? colors.subtle : colors.primaryForeground} />
               <Text>{busy ? t('Signing in…') : t('Continue with Google')}</Text>
             </Button>
 

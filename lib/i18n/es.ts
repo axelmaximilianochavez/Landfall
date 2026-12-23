@@ -553,7 +553,7 @@ export const es = {
   Light: 'Claro',
   Dark: 'Oscuro',
   Auto: 'Auto',
-  'Try it on the postcard. The rest of the app follows later.': 'Pruébalo en la postal. El resto de la app vendrá después.',
+  'Auto follows your phone.': 'Auto sigue el modo de tu teléfono.',
   'Default currency': 'Moneda predeterminada',
   '{currency}, for new trips': '{currency}, para viajes nuevos',
   'For new trips': 'Para viajes nuevos',

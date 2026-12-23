@@ -7,8 +7,9 @@ import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FlightRouteMap } from '@/components/flight-route-map';
-import { TopoBackdrop } from '@/components/topo-backdrop';
+import { InkStatusBar } from '@/components/ink-status-bar';
 import { ItemPhotos } from '@/components/item-photos';
+import { TopoBackdrop } from '@/components/topo-backdrop';
 import { WeatherCard } from '@/components/weather-card';
 import { PersonAvatar } from '@/components/ui/avatar-stack';
 import { BackButton } from '@/components/ui/back-button';
@@ -22,6 +23,7 @@ import { plural, useT, type Label } from '@/lib/i18n';
 import { formatInBase } from '@/lib/money';
 import { mapsUrlFor, staticMapUrl } from '@/lib/places';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
+import { useColors, useIsDark } from '@/lib/theme';
 import { formatDayLabel, formatItemTime } from '@/lib/timeline';
 import { cn } from '@/lib/utils';
 
@@ -51,7 +53,7 @@ function clock(date: Date): string {
 /** Static map of a pinned place. Tapping it opens the place in Maps. */
 function PlaceMap({ lat, lng, onPress }: { lat: number; lng: number; onPress: () => void }) {
   const t = useT();
-  const uri = staticMapUrl(lat, lng, 600, 300);
+  const uri = staticMapUrl(lat, lng, { width: 600, height: 300, isDark: useIsDark() });
   if (!uri) return null;
   return (
     <Pressable
@@ -69,6 +71,7 @@ function PlaceMap({ lat, lng, onPress }: { lat: number; lng: number; onPress: ()
 
 export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem }) {
   const t = useT();
+  const colors = useColors();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const details = item.details;
@@ -118,10 +121,10 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
   // A place gets a light, map-like header instead of the dark instrument one,
   // matching the design. No real map yet — the crosshatch stands in for it.
   const onMap = item.kind === 'activity';
-  const headerText = onMap ? 'text-foreground' : 'text-primary-foreground';
-  const headerMuted = onMap ? 'text-muted-foreground' : 'text-[#CFCBBE]';
+  const headerText = onMap ? 'text-foreground' : 'text-ink-foreground';
+  const headerMuted = onMap ? 'text-muted-foreground' : 'text-ink-muted';
   const circleBg = onMap ? 'bg-card' : 'bg-[#FFFFFF1F]';
-  const chevron = onMap ? '#14161A' : '#F7F5EE';
+  const chevron = onMap ? colors.foreground : colors.inkForeground;
 
   const flight = details?.kind === 'flight' ? details : null;
 
@@ -204,7 +207,8 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
     <View className="bg-background flex-1">
       <ScrollView contentContainerClassName="pb-8">
         {/* Dark header: the two times are the point of a flight. */}
-        <View className={cn('px-5 pb-5', onMap ? 'bg-well' : 'bg-foreground')}>
+        <View className={cn('px-5 pb-5', onMap ? 'bg-well' : 'bg-ink')}>
+          {onMap ? null : <InkStatusBar />}
           {onMap ? <TopoBackdrop /> : null}
           {onMap ? (
             <View className="absolute right-8 top-[86px] h-[18px] w-[18px] items-center justify-center">
@@ -237,10 +241,10 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
             {transit ? (
               <View className="flex-row items-center justify-between gap-3">
                 <View className="gap-[2px]">
-                  <Text variant="metric" className="text-primary-foreground text-[42px]">
+                  <Text variant="metric" className="text-ink-foreground text-[42px]">
                     {formatItemTime(item)}
                   </Text>
-                  <Text variant="monoSm" className="text-[#CFCBBE]">
+                  <Text variant="monoSm" className="text-ink-muted">
                     {[transit.from, transit.departureTerminal && t('Terminal {terminal}', { terminal: transit.departureTerminal })]
                       .filter(Boolean)
                       .join(' · ')
@@ -250,7 +254,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
 
                 <View className="flex-1 items-center gap-1">
                   {duration ? (
-                    <Text variant="monoSm" className="text-[#8A8D95]">
+                    <Text variant="monoSm" className="text-ink-subtle">
                       {duration}
                     </Text>
                   ) : null}
@@ -258,12 +262,12 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                 </View>
 
                 <View className="items-end gap-[2px]">
-                  <Text variant="metric" className="text-primary-foreground text-[42px]">
+                  <Text variant="metric" className="text-ink-foreground text-[42px]">
                     {item.endAt
                       ? `${String(item.endAt.getHours()).padStart(2, '0')}:${String(item.endAt.getMinutes()).padStart(2, '0')}`
                       : '—'}
                   </Text>
-                  <Text variant="monoSm" className="text-[#CFCBBE]">
+                  <Text variant="monoSm" className="text-ink-muted">
                     {[transit.to, transit.arrivalTerminal && t('Terminal {terminal}', { terminal: transit.arrivalTerminal })]
                       .filter(Boolean)
                       .join(' · ')
@@ -274,11 +278,11 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
             ) : item.kind === 'lodging' ? (
               <View className="gap-4">
                 <View className="gap-[6px]">
-                  <Text variant="h1" className="text-primary-foreground">
+                  <Text variant="h1" className="text-ink-foreground">
                     {item.title}
                   </Text>
                   {stay?.address ? (
-                    <Text variant="body" className="text-[#CFCBBE]">
+                    <Text variant="body" className="text-ink-muted">
                       {stay.address}
                     </Text>
                   ) : null}
@@ -287,11 +291,11 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                 <View className="gap-3">
                   {item.startAt ? (
                     <View className="gap-[2px]">
-                      <Text variant="monoSm" className="text-[#8A8D95]">
+                      <Text variant="monoSm" className="text-ink-subtle">
                         {t('CHECK IN')}
                       </Text>
                       <View className="flex-row items-center gap-3">
-                        <Text variant="metricSm" className="text-primary-foreground text-[26px]">
+                        <Text variant="metricSm" className="text-ink-foreground text-[26px]">
                           {formatDayMonth(t, toISODate(item.startAt))}
                           {item.isAllDay ? '' : ` · ${clock(item.startAt)}`}
                         </Text>
@@ -301,11 +305,11 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                   ) : null}
                   {item.endAt ? (
                     <View className="gap-[2px]">
-                      <Text variant="monoSm" className="text-[#8A8D95]">
+                      <Text variant="monoSm" className="text-ink-subtle">
                         {t('CHECK OUT')}
                       </Text>
                       <View className="flex-row items-center gap-3">
-                        <Text variant="metricSm" className="text-primary-foreground text-[26px]">
+                        <Text variant="metricSm" className="text-ink-foreground text-[26px]">
                           {formatDayMonth(t, toISODate(item.endAt))} · {clock(item.endAt)}
                         </Text>
                         <View className="h-px flex-1 bg-[#FFFFFF33]" />
@@ -333,11 +337,11 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
 
             {flight?.lookedUpAt ? (
               <View className="mt-3 gap-[6px]">
-                <Text variant="bodySm" className="text-[#CFCBBE]">
+                <Text variant="bodySm" className="text-ink-muted">
                   {countryFlag(flight.countryFrom)} {flight.airportFromName ?? flight.from} →{' '}
                   {countryFlag(flight.countryTo)} {flight.airportToName ?? flight.to}
                 </Text>
-                <Text variant="monoSm" className="text-[#8A8D95]">
+                <Text variant="monoSm" className="text-ink-subtle">
                   {[
                     flight.airline,
                     flight.aircraft,
@@ -361,7 +365,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                     {flight.liveStatus ? ` · ${flightStatus(t, flight.liveStatus)}` : ''}
                   </Text>
                 ) : flight.liveStatus ? (
-                  <Text variant="bodySm" className="text-[#8A8D95]">
+                  <Text variant="bodySm" className="text-ink-subtle">
                     {flightStatus(t, flight.liveStatus)}
                 </Text>
                 ) : null}
@@ -375,13 +379,13 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                   accessibilityRole="button"
                   className={cn(
                     'rounded-full px-4 py-[11px] active:opacity-90',
-                    onMap ? 'bg-primary' : 'bg-primary-foreground'
+                    onMap ? 'bg-primary' : 'bg-ink-foreground'
                   )}
                 >
                   <Text
                     className={cn(
                       'font-body-semibold text-[13px]',
-                      onMap ? 'text-primary-foreground' : 'text-foreground'
+                      onMap ? 'text-primary-foreground' : 'text-ink'
                     )}
                   >
                     {t('Open in Maps')}
@@ -401,7 +405,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                   <Text
                     className={cn(
                       'font-body-semibold text-[13px]',
-                      onMap ? 'text-foreground' : 'text-primary-foreground'
+                      onMap ? 'text-foreground' : 'text-ink-foreground'
                     )}
                   >
                     {t('Website')}
@@ -414,9 +418,9 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                   onPress={refreshFlight}
                   disabled={refreshing}
                   accessibilityRole="button"
-                  className="bg-primary-foreground rounded-full px-4 py-[11px] active:opacity-90"
+                  className="bg-ink-foreground rounded-full px-4 py-[11px] active:opacity-90"
                 >
-                  <Text className="font-body-semibold text-foreground text-[13px]">
+                  <Text className="font-body-semibold text-ink text-[13px]">
                     {refreshing ? t('Checking…') : t('Refresh')}
                   </Text>
                 </Pressable>
@@ -434,7 +438,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                   <Text
                     className={cn(
                       'font-body-semibold text-[13px]',
-                      onMap ? 'text-foreground' : 'text-primary-foreground'
+                      onMap ? 'text-foreground' : 'text-ink-foreground'
                     )}
                   >
                     {t('Add expense')}

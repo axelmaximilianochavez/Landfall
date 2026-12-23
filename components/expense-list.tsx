@@ -27,6 +27,7 @@ import {
   type ExpenseCategory,
 } from '@/lib/money';
 import { displayNameOf } from '@/lib/person';
+import { useColors } from '@/lib/theme';
 import { formatDayLabel } from '@/lib/timeline';
 import { cn } from '@/lib/utils';
 
@@ -39,10 +40,10 @@ const ICON: Record<ExpenseCategory, React.ComponentProps<typeof AntDesign>['name
 
 /** Category tints, at the low opacity the design uses for the icon tiles. */
 const TILE: Record<ExpenseCategory, string> = {
-  food: '#FFEDE6',
-  transit: '#EAF2FC',
-  stay: '#FBF0DC',
-  other: '#F1EFE9',
+  food: 'bg-place-muted',
+  transit: 'bg-transit-muted',
+  stay: 'bg-stay-muted',
+  other: 'bg-well',
 };
 
 type Filter = 'all' | ExpenseCategory | 'mine';
@@ -52,17 +53,18 @@ const ACTION_WIDTH = 96;
 
 function ActionPanel({ kind }: { kind: 'edit' | 'delete' }) {
   const t = useT();
+  const colors = useColors();
   const edit = kind === 'edit';
   return (
     <View
       style={{ width: ACTION_WIDTH }}
-      className={cn('items-center justify-center gap-1', edit ? 'bg-foreground' : 'bg-owed-muted')}
+      className={cn('items-center justify-center gap-1', edit ? 'bg-ink' : 'bg-owed-muted')}
     >
-      <AntDesign name={edit ? 'edit' : 'delete'} size={18} color={edit ? '#FFFFFF' : '#C93B3B'} />
+      <AntDesign name={edit ? 'edit' : 'delete'} size={18} color={edit ? colors.inkForeground : colors.owedStrong} />
       <Text
         className={cn(
           'font-body-semibold text-[12.5px]',
-          edit ? 'text-primary-foreground' : 'text-owed-strong'
+          edit ? 'text-ink-foreground' : 'text-owed-strong'
         )}
       >
         {edit ? t('Edit') : t('Delete')}
@@ -149,6 +151,7 @@ export function ExpenseList({
   selfPersonId?: string | null;
 }) {
   const t = useT();
+  const colors = useColors();
   const [filter, setFilter] = useState<Filter>('all');
   const [pendingDelete, setPendingDelete] = useState<TripExpense | null>(null);
 
@@ -248,8 +251,7 @@ export function ExpenseList({
                 >
                   <View className="bg-card flex-row items-center gap-3 rounded-lg p-[13px]">
                     <View
-                      className="h-[38px] w-[38px] items-center justify-center rounded-[12px]"
-                      style={{ backgroundColor: TILE[category] }}
+                      className={cn('h-[38px] w-[38px] items-center justify-center rounded-[12px]', TILE[category])}
                     >
                       <AntDesign name={ICON[category]} size={16} color={CATEGORY_COLOR[category]} />
                       {newIds.has(expense.id) ? <NewDot className="absolute -right-[3px] -top-[3px]" /> : null}
@@ -265,10 +267,10 @@ export function ExpenseList({
                           {expense.description}
                         </Text>
                         {expense.photoUri || expense.storagePath ? (
-                          <MaterialCommunityIcons name="image-outline" size={14} color="#8A8D95" />
+                          <MaterialCommunityIcons name="image-outline" size={14} color={colors.subtle} />
                         ) : null}
                         {expense.notes ? (
-                          <MaterialCommunityIcons name="note-text-outline" size={14} color="#8A8D95" />
+                          <MaterialCommunityIcons name="note-text-outline" size={14} color={colors.subtle} />
                         ) : null}
                       </View>
                       <Text variant="caption" numberOfLines={1}>

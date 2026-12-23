@@ -29,12 +29,15 @@ import {
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { dropPhoto } from '@/lib/photo-capture';
 import { usePhotoSource } from '@/lib/photo-source';
+import { useColors } from '@/lib/theme';
 import { formatDayLabel } from '@/lib/timeline';
 import { cn } from '@/lib/utils';
+import { InkStatusBar } from '@/components/ink-status-bar';
 
 /** One expense in full: amount, photo, memo, who paid and how it is split. */
 export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: TripExpense }) {
   const t = useT();
+  const colors = useColors();
   const [viewingPhoto, setViewingPhoto] = useState(false);
   const photo = usePhotoSource({ uri: expense.photoUri, storagePath: expense.storagePath });
   const hasPhoto = !!(expense.photoUri || expense.storagePath);
@@ -62,15 +65,16 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
   return (
     <View className="bg-background flex-1">
       <ScrollView contentContainerClassName="pb-8">
-        <View className="bg-foreground px-5 pb-6">
+        <View className="bg-ink px-5 pb-6">
+          <InkStatusBar />
           <SafeAreaView edges={['top']}>
             <View className="flex-row items-center justify-between pb-5 pt-2">
               <BackButton
                 fallback={`/trip/${trip.id}`}
-                color="#F7F5EE"
+                color={colors.inkForeground}
                 className="bg-[#FFFFFF1F]"
               />
-              <Text variant="mono" className="text-[13px] text-[#CFCBBE]">
+              <Text variant="mono" className="text-[13px] text-ink-muted">
                 {t('EXPENSE')}
               </Text>
               <Pressable
@@ -79,24 +83,24 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
                 accessibilityLabel={t('Edit')}
                 className="h-[34px] w-[34px] items-center justify-center rounded-full bg-[#FFFFFF1F] active:opacity-70"
               >
-                <AntDesign name="edit" size={16} color="#F7F5EE" />
+                <AntDesign name="edit" size={16} color={colors.inkForeground} />
               </Pressable>
             </View>
 
-            <Text variant="metric" className="text-primary-foreground text-[44px] leading-[46px]">
+            <Text variant="metric" className="text-ink-foreground text-[44px] leading-[46px]">
               {formatMoney(expense.amountMinor, expense.currency)}
             </Text>
             {foreign ? (
-              <Text variant="mono" className="mt-1 text-[13px] text-[#CFCBBE]">
+              <Text variant="mono" className="mt-1 text-[13px] text-ink-muted">
                 {pending
                   ? t('{currency} amount added when online', { currency: base })
                   : `≈ ${formatMoney(toBaseMinor(expense.amountMinor, expense, base), base)}`}
               </Text>
             ) : null}
-            <Text variant="h2" className="text-primary-foreground mt-4">
+            <Text variant="h2" className="text-ink-foreground mt-4">
               {expense.description}
             </Text>
-            <Text variant="monoSm" className="mt-1 text-[#8A8D95]">
+            <Text variant="monoSm" className="mt-1 text-ink-subtle">
               {formatDayLabel(t, toISODate(expense.spentAt))} ·{' '}
               <Text variant="monoSm" style={{ color: CATEGORY_COLOR[category] }}>
                 {t(CATEGORY_LABEL[category]).toUpperCase()}
@@ -171,7 +175,7 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
                   width: '100%',
                   aspectRatio: 4 / 3,
                   borderRadius: 16,
-                  backgroundColor: '#EFEDE6',
+                  backgroundColor: colors.well,
                 }}
                 contentFit="cover"
               />

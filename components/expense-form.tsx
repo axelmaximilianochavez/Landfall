@@ -49,6 +49,7 @@ import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { dropPhoto, keepPhoto, type PhotoProblem } from '@/lib/photo-capture';
 import { usePhotoSource } from '@/lib/photo-source';
 import { splitEqually } from '@/lib/split';
+import { useColors } from '@/lib/theme';
 import { friendsOn } from '@/lib/trip-friends';
 import { cn } from '@/lib/utils';
 
@@ -91,6 +92,7 @@ function onDay(day: string, time: Date): Date {
  */
 export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripExpense }) {
   const t = useT();
+  const colors = useColors();
   const editing = !!expense;
   const [amountText, setAmountText] = useState(
     expense ? minorToInput(expense.amountMinor, expense.currency) : ''
@@ -633,7 +635,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
               <>
                 <Image
                   source={photo}
-                  style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 16, backgroundColor: '#EFEDE6' }}
+                  style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 16, backgroundColor: colors.well }}
                   contentFit="cover"
                 />
                 {/* To change a photo, remove it first, so nobody loses one by accident. */}

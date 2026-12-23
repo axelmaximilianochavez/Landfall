@@ -1,4 +1,5 @@
 import type { Label, T } from './i18n';
+import { light } from './palette';
 
 /**
  * Money is stored in MINOR UNITS as integers (db/schema/expenses.ts):
@@ -230,12 +231,12 @@ export const CATEGORY_LABEL: Record<ExpenseCategory, Label> = {
   other: 'Other',
 };
 
-/** Colour carries meaning, one accent per category (design canvas 1a). */
+/** Colour carries meaning, one accent per category. The same in both themes. */
 export const CATEGORY_COLOR: Record<ExpenseCategory, string> = {
-  transit: '#4A8EE0',
-  stay: '#D68A12',
-  food: '#FF6A3D',
-  other: '#8A8D95',
+  transit: light.transit,
+  stay: light.stay,
+  food: light.place,
+  other: light.subtle,
 };
 
 export function asCategory(value: string | null): ExpenseCategory {

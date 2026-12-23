@@ -12,6 +12,7 @@ import {
   type CapturedPhoto,
   type PhotoProblem,
 } from '@/lib/photo-capture';
+import { useColors } from '@/lib/theme';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -25,10 +26,11 @@ export function PhotoButton({
   React.ComponentProps<typeof Button>,
   'variant' | 'size' | 'children'
 >) {
+  const colors = useColors();
   return (
     <Button variant={destructive ? 'destructive' : 'outline'} size="chip" {...props}>
       <View className="flex-row items-center gap-[6px]">
-        <MaterialCommunityIcons name={icon} size={16} color={destructive ? '#C93B3B' : '#14161A'} />
+        <MaterialCommunityIcons name={icon} size={16} color={destructive ? colors.owedStrong : colors.foreground} />
         <Text className="text-[13px]">{label}</Text>
       </View>
     </Button>

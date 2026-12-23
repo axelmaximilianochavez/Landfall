@@ -29,7 +29,7 @@ export function SegmentedControl<T extends string>({
             accessibilityState={{ selected: active }}
             className={cn(
               'flex-1 flex-row items-center justify-center gap-[6px] rounded-full px-2 py-[9px]',
-              active ? 'bg-card' : 'active:opacity-70'
+              active ? 'bg-raised' : 'active:opacity-70'
             )}
           >
             <Text

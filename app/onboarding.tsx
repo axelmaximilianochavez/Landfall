@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import { useT, type Label } from '@/lib/i18n';
 import { useOnboardingSeen } from '@/lib/onboarding';
 import { cn } from '@/lib/utils';
+import { InkStatusBar } from '@/components/ink-status-bar';
 
 /** `text` is the same in every language, `label` is translated. */
 type Row = { color: string } & ({ text: string } | { label: Label });
@@ -33,7 +33,7 @@ const SLIDES: Slide[] = [
     title: 'Everyone on the trip, on the same page.',
     body: 'Invite the people coming with you. Anyone can add an item or log what they spent, and it shows up for the rest straight away.',
     rows: [
-      { color: 'bg-primary-foreground', label: 'You · created the trip' },
+      { color: 'bg-ink-foreground', label: 'You · created the trip' },
       { color: 'bg-transit', label: 'Yuki · added 2 stays' },
       { color: 'bg-stay', label: 'Sam · logged ¥4,200' },
     ],
@@ -72,13 +72,13 @@ export default function Onboarding() {
   };
 
   return (
-    <View className="flex-1 bg-foreground">
-      <StatusBar style="light" />
+    <View className="flex-1 bg-ink">
+      <InkStatusBar />
       <SafeAreaView edges={['top', 'bottom']} className="flex-1">
         <View className="flex-row items-center justify-between px-6 pt-6">
           <LandfallLogo size={34} tone="bone" />
           <Pressable onPress={finish} accessibilityRole="button" hitSlop={12}>
-            <Text className="font-body-medium text-[14px] text-[#CFCBBE]">{t('Skip')}</Text>
+            <Text className="font-body-medium text-[14px] text-ink-muted">{t('Skip')}</Text>
           </Pressable>
         </View>
 
@@ -97,20 +97,20 @@ export default function Onboarding() {
               <View className="gap-[14px]">
                 <Text
                   variant="display"
-                  className="text-[38px] leading-[40px] tracking-[-1.14px] text-primary-foreground"
+                  className="text-[38px] leading-[40px] tracking-[-1.14px] text-ink-foreground"
                 >
                   {t(slide.title)}
                 </Text>
-                <Text variant="body" className="text-[15px] leading-[23px] text-[#CFCBBE]">
+                <Text variant="body" className="text-[15px] leading-[23px] text-ink-muted">
                   {t(slide.body)}
                 </Text>
               </View>
 
-              <View className="gap-3 rounded-2xl bg-[#F7F5EE12] p-4">
+              <View className="gap-3 rounded-2xl bg-ink-foreground/[0.07] p-4">
                 {slide.rows.map((row) => (
                   <View key={row.color} className="flex-row items-center gap-3">
                     <View className={cn('h-2 w-2 rounded-full', row.color)} />
-                    <Text variant="mono" className="text-primary-foreground text-[13px]">
+                    <Text variant="mono" className="text-ink-foreground text-[13px]">
                       {'label' in row ? t(row.label) : row.text}
                     </Text>
                   </View>
@@ -127,7 +127,7 @@ export default function Onboarding() {
                 key={slide.title}
                 className={cn(
                   'h-[7px] rounded-full',
-                  i === index ? 'bg-primary-foreground w-[22px]' : 'w-[7px] bg-[#F7F5EE4D]'
+                  i === index ? 'bg-ink-foreground w-[22px]' : 'w-[7px] bg-ink-foreground/30'
                 )}
               />
             ))}
@@ -135,9 +135,9 @@ export default function Onboarding() {
           <Pressable
             onPress={next}
             accessibilityRole="button"
-            className="bg-primary-foreground items-center rounded-md py-[17px] active:opacity-90"
+            className="bg-ink-foreground items-center rounded-md py-[17px] active:opacity-90"
           >
-            <Text className="font-body-semibold text-foreground text-[16px]">
+            <Text className="font-body-semibold text-ink text-[16px]">
               {index === SLIDES.length - 1 ? t('Get started') : t('Continue')}
             </Text>
           </Pressable>

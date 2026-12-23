@@ -17,6 +17,7 @@ import { plural, useT, type T } from '@/lib/i18n';
 import { formatMoney, isRatePending, personBalances } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { settleUp, type Transfer } from '@/lib/settle';
+import { useColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 /**
@@ -26,6 +27,7 @@ import { cn } from '@/lib/utils';
  */
 export function SettleUp({ trip }: { trip: FullTrip }) {
   const t = useT();
+  const colors = useColors();
   const base = trip.baseCurrency;
   const people = trip.people;
   const transfers = settleUp(
@@ -97,7 +99,7 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
                           accessibilityLabel={t('Ask {name} for {amount}', { name: from, amount })}
                           className="bg-transit-muted flex-row items-center gap-[4px] rounded-full px-3 py-[5px] active:opacity-70"
                         >
-                          <MaterialCommunityIcons name="bell-ring-outline" size={12} color="#2F6FBD" />
+                          <MaterialCommunityIcons name="bell-ring-outline" size={12} color={colors.transitStrong} />
                           <Text variant="caption" className="font-body-medium text-transit-strong">
                             {t('Ask')}
                           </Text>
@@ -256,6 +258,7 @@ function Row({
   amount: string;
   children: React.ReactNode;
 }) {
+  const colors = useColors();
   const avatar = (personId: string) => {
     const index = people.findIndex((p) => p.id === personId);
     const person = people[index];
@@ -274,7 +277,7 @@ function Row({
       <View className="flex-row items-center gap-3">
         <View className="flex-row items-center gap-[6px]">
           {avatar(fromPersonId)}
-          <AntDesign name="arrow-right" size={14} color="#8A8D95" />
+          <AntDesign name="arrow-right" size={14} color={colors.subtle} />
           {avatar(toPersonId)}
         </View>
         <Text variant="body" className="flex-1 text-[14.5px]" numberOfLines={2}>

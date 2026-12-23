@@ -4,6 +4,7 @@ import { Keyboard, Modal, Platform, Pressable, StyleSheet, View } from 'react-na
 
 import { Text } from '@/components/ui/text';
 import { useT } from '@/lib/i18n';
+import { useColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 /** 'delete' takes something away (red). 'change' saves an edit (blue). */
@@ -39,6 +40,7 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   const t = useT();
+  const colors = useColors();
   const deleting = action === 'delete';
   return (
     <Modal
@@ -61,14 +63,14 @@ export function ConfirmDialog({
           experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
           style={StyleSheet.absoluteFill}
         />
-        <View style={StyleSheet.absoluteFill} className="bg-foreground/35" />
+        <View style={StyleSheet.absoluteFill} className="bg-scrim/35" />
 
         {/* Swallow presses on the card so it does not dismiss itself. */}
         <Pressable
           onPress={() => {}}
           className="bg-background w-full max-w-[360px] overflow-hidden rounded-4xl"
           style={{
-            shadowColor: '#14161A',
+            shadowColor: colors.scrim,
             shadowOpacity: 0.25,
             shadowRadius: 30,
             shadowOffset: { width: 0, height: 16 },
@@ -85,7 +87,7 @@ export function ConfirmDialog({
               <AntDesign
                 name={deleting ? 'delete' : 'edit'}
                 size={26}
-                color={deleting ? '#C93B3B' : '#2F6FBD'}
+                color={deleting ? colors.owedStrong : colors.transitStrong}
               />
             </View>
             <Text variant="h2" className="text-center text-[23px] leading-[27px]">
@@ -98,7 +100,7 @@ export function ConfirmDialog({
             ) : null}
             {note ? (
               <View className="bg-well w-full flex-row items-center gap-3 rounded-lg px-4 py-3">
-                <MaterialCommunityIcons name="account-group-outline" size={20} color="#14161A" />
+                <MaterialCommunityIcons name="account-group-outline" size={20} color={colors.foreground} />
                 <Text variant="bodySm" className="flex-1">
                   {note}
                 </Text>

@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 /** Person chip colours from the design canvas: ink, transit, stay, then repeat. */
 const COLORS = ['bg-primary', 'bg-transit', 'bg-stay'] as const;
 
-export function personColor(index: number) {
+function personColor(index: number) {
   return COLORS[index % COLORS.length];
 }
 
@@ -66,7 +66,7 @@ export function PersonAvatar({
         <Text
           className={cn(
             'font-body-semibold',
-            index === 0 ? 'text-primary-foreground' : 'text-white',
+            personColor(index) === 'bg-primary' ? 'text-primary-foreground' : 'text-white',
             textClassName
           )}
           style={{ fontSize }}

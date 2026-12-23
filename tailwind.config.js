@@ -1,78 +1,36 @@
 const { hairlineWidth } = require('nativewind/theme');
 
+const { light, dark } = require('./lib/palette');
+
+/** placeStrong -> place-strong */
+const kebab = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
+/** '#FF6A3D' -> '13.9 100% 62%', so that classes can add an opacity (`bg-place/25`). */
+function hsl(hex) {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const range = max - min;
+  const lightness = (max + min) / 2;
+  const saturation = range && range / (1 - Math.abs(2 * lightness - 1));
+  let hue = 0;
+  if (range) hue = max === r ? (g - b) / range : max === g ? (b - r) / range + 2 : (r - g) / range + 4;
+  const round = (n) => Number(n.toFixed(1));
+  return `${round((hue * 60 + 360) % 360)} ${round(saturation * 100)}% ${round(lightness * 100)}%`;
+}
+
+const variables = (colors) =>
+  Object.fromEntries(Object.entries(colors).map(([name, hex]) => [`--${kebab(name)}`, hsl(hex)]));
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  // Landfall is a light-only design (see global.css) — no dark: variants.
+  // The theme switches the variables below, so screens need no dark: classes.
+  darkMode: 'class',
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
-      colors: {
-        border: 'hsl(var(--border))',
-        input: 'hsl(var(--input))',
-        ring: 'hsl(var(--ring))',
-        background: 'hsl(var(--background))',
-        foreground: 'hsl(var(--foreground))',
-        subtle: 'hsl(var(--subtle))',
-        well: 'hsl(var(--well))',
-        paper: {
-          DEFAULT: 'hsl(var(--paper))',
-          foreground: 'hsl(var(--paper-foreground))',
-        },
-        primary: {
-          DEFAULT: 'hsl(var(--primary))',
-          foreground: 'hsl(var(--primary-foreground))',
-        },
-        secondary: {
-          DEFAULT: 'hsl(var(--secondary))',
-          foreground: 'hsl(var(--secondary-foreground))',
-        },
-        destructive: {
-          DEFAULT: 'hsl(var(--destructive))',
-          foreground: 'hsl(var(--destructive-foreground))',
-        },
-        muted: {
-          DEFAULT: 'hsl(var(--muted))',
-          foreground: 'hsl(var(--muted-foreground))',
-        },
-        accent: {
-          DEFAULT: 'hsl(var(--accent))',
-          foreground: 'hsl(var(--accent-foreground))',
-        },
-        popover: {
-          DEFAULT: 'hsl(var(--popover))',
-          foreground: 'hsl(var(--popover-foreground))',
-        },
-        card: {
-          DEFAULT: 'hsl(var(--card))',
-          foreground: 'hsl(var(--card-foreground))',
-        },
-        // Categorical signals — one per timeline row, never two.
-        transit: {
-          DEFAULT: 'hsl(var(--transit))',
-          muted: 'hsl(var(--transit-muted))',
-          strong: 'hsl(var(--transit-strong))',
-        },
-        stay: {
-          DEFAULT: 'hsl(var(--stay))',
-          muted: 'hsl(var(--stay-muted))',
-        },
-        place: {
-          DEFAULT: 'hsl(var(--place))',
-          muted: 'hsl(var(--place-muted))',
-          strong: 'hsl(var(--place-strong))',
-        },
-        settled: {
-          DEFAULT: 'hsl(var(--settled))',
-          muted: 'hsl(var(--settled-muted))',
-          strong: 'hsl(var(--settled-strong))',
-        },
-        owed: {
-          DEFAULT: 'hsl(var(--owed))',
-          muted: 'hsl(var(--owed-muted))',
-          strong: 'hsl(var(--owed-strong))',
-        },
-      },
+      colors: Object.fromEntries(Object.keys(light).map((name) => [kebab(name), `hsl(var(--${kebab(name)}))`])),
       fontFamily: {
         display: ['SpaceGrotesk_600SemiBold'],
         'display-medium': ['SpaceGrotesk_500Medium'],
@@ -98,5 +56,5 @@ module.exports = {
       },
     },
   },
-  plugins: [],
+  plugins: [({ addBase }) => addBase({ ':root': variables(light), '.dark:root': variables(dark) })],
 };

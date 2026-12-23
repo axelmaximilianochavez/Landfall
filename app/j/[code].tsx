@@ -16,6 +16,7 @@ import { applyGoogleProfile } from '@/lib/google-profile';
 import { getT, useT } from '@/lib/i18n';
 import { isInviteToken } from '@/lib/invite';
 import { useProfile } from '@/lib/profile';
+import { useColors } from '@/lib/theme';
 
 /**
  * Where an invite link lands: landfall://j/<token>, opened by the page at
@@ -24,6 +25,7 @@ import { useProfile } from '@/lib/profile';
  */
 export default function JoinTrip() {
   const t = useT();
+  const colors = useColors();
   const { code = '' } = useLocalSearchParams<{ code: string }>();
   const stored = useAuthUser();
   const [justSignedIn, setJustSignedIn] = useState<AuthUser | null>(null);
@@ -92,7 +94,7 @@ export default function JoinTrip() {
         back={false}>
         <View className="mt-4 w-full gap-3">
           <Button size="block" disabled={busy} onPress={signIn} className="flex-row gap-[10px]">
-            <AntDesign name="google" size={17} color={busy ? '#8A8D95' : '#FFFFFF'} />
+            <AntDesign name="google" size={17} color={busy ? colors.subtle : colors.primaryForeground} />
             <Text>{busy ? t('Signing in…') : t('Continue with Google')}</Text>
           </Button>
           {error ? (

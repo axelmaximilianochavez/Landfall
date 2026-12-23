@@ -9,6 +9,7 @@ import { HomeTabBar, type HomeTab } from '@/components/home-tab-bar';
 import { AvatarStack } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { TripConfirm } from '@/components/trip-confirm';
+import { TripsBackdrop } from '@/components/trips-backdrop';
 import { LandfallLogo } from '@/components/landfall-logo';
 import { SettingsView } from '@/components/settings-view';
 import { NewCount } from '@/components/ui/new-mark';
@@ -150,15 +151,18 @@ export default function Dashboard() {
 
   return (
     <View className="bg-background flex-1">
-      <SafeAreaView edges={['top']} className="flex-1">
-        {tab === 'trips' ? (
-          <TripsList trips={trips} error={error} onLongPress={setPendingDelete} />
-        ) : tab === 'account' ? (
-          <AccountView />
-        ) : (
-          <SettingsView />
-        )}
-      </SafeAreaView>
+      <View className="flex-1">
+        {tab === 'trips' ? <TripsBackdrop /> : null}
+        <SafeAreaView edges={['top']} className="flex-1">
+          {tab === 'trips' ? (
+            <TripsList trips={trips} error={error} onLongPress={setPendingDelete} />
+          ) : tab === 'account' ? (
+            <AccountView />
+          ) : (
+            <SettingsView />
+          )}
+        </SafeAreaView>
+      </View>
 
       <HomeTabBar active={tab} onChange={setTab} />
 

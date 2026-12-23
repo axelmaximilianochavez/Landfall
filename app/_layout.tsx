@@ -10,6 +10,8 @@ import {
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -20,6 +22,7 @@ import { Text } from '@/components/ui/text';
 import { useDatabaseInspector, useDatabaseMigrations } from '@/db';
 import { useSync } from '@/db/sync';
 import { useSavedLanguage, useT } from '@/lib/i18n';
+import { useColors, useSavedTheme } from '@/lib/theme';
 
 // Hold the splash screen until both the fonts and the schema are ready, so the
 // first frame is never unstyled text.
@@ -46,11 +49,19 @@ export default function RootLayout() {
   });
 
   const languageReady = useSavedLanguage();
-  const ready = languageReady && (fontsLoaded || !!fontError) && (success || !!error);
+  const themeReady = useSavedTheme();
+  const ready = languageReady && themeReady && (fontsLoaded || !!fontError) && (success || !!error);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
+
+  // The window behind the screens, so no other colour flashes between them.
+  const { background } = useColors();
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(background).catch(() => {});
+  }, [background]);
+
 
   if (!ready) return null;
 
@@ -70,10 +81,11 @@ export default function RootLayout() {
   // The root view lets swipe gestures work anywhere (expense list rows).
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <StatusBar style="auto" />
       {/* After migrations, since it reads the itinerary. */}
       <Reminders />
       <FriendAlerts />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FAFAF7' } }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: background } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
         <Stack.Screen name="dashboard" options={{ animation: 'fade' }} />

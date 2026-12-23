@@ -5,10 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NewCount } from '@/components/ui/new-mark';
 import { Text } from '@/components/ui/text';
 import { useT, type Label } from '@/lib/i18n';
+import { useColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-const ACTIVE = '#14161A';
-const IDLE = '#8A8D95';
+
 
 export type TabSpec<T extends string> = {
   key: T;
@@ -32,6 +32,7 @@ export function TabBar<T extends string>({
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
+  const colors = useColors();
   return (
     <View
       className="border-border bg-background/95 flex-row border-t px-2 pt-[11px]"
@@ -48,7 +49,7 @@ export function TabBar<T extends string>({
             className="flex-1 items-center justify-center gap-[5px] active:opacity-60"
           >
             <View>
-              {tab.icon(isActive ? ACTIVE : IDLE)}
+              {tab.icon(isActive ? colors.foreground : colors.subtle)}
               <NewCount small count={counts?.[tab.key] ?? 0} className="absolute -top-[6px] left-[16px]" />
             </View>
             <Text

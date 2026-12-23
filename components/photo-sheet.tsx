@@ -19,6 +19,7 @@ import { useT } from '@/lib/i18n';
 import { savePhotoToPhone, type PhotoProblem } from '@/lib/photo-capture';
 import { usePhotoSource } from '@/lib/photo-source';
 import { isOnPhone } from '@/lib/photo-storage';
+import { useColors } from '@/lib/theme';
 
 /**
  * One photo, opened: the same for a place, a stay and an expense. Tap it for
@@ -44,6 +45,7 @@ export function PhotoSheet({
   children?: React.ReactNode;
 }) {
   const t = useT();
+  const colors = useColors();
   const source = usePhotoSource(photo);
   const onThisPhone = !!photo.uri && isOnPhone(photo.uri);
   const [full, setFull] = useState(false);
@@ -71,7 +73,7 @@ export function PhotoSheet({
       statusBarTranslucent
     >
       <Pressable onPress={onClose} className="flex-1 justify-end">
-        <View style={StyleSheet.absoluteFill} className="bg-foreground/60" />
+        <View style={StyleSheet.absoluteFill} className="bg-scrim/60" />
         <KeyboardAvoidingView behavior="padding">
           <Pressable onPress={() => {}} className="bg-background gap-4 rounded-t-4xl px-5 pb-8 pt-3">
             <View className="bg-input h-1 w-[38px] self-center rounded-full" />
@@ -88,7 +90,7 @@ export function PhotoSheet({
                   width: '100%',
                   height: Math.min(width * 0.75, height * 0.36),
                   borderRadius: 16,
-                  backgroundColor: '#EFEDE6',
+                  backgroundColor: colors.well,
                 }}
                 contentFit="contain"
               />
@@ -100,7 +102,7 @@ export function PhotoSheet({
               <View className="flex-row flex-wrap items-center justify-between gap-2">
                 {onThisPhone ? (
                   <View className="flex-row items-center gap-[6px]">
-                    <MaterialCommunityIcons name="check-circle-outline" size={16} color="#8A8D95" />
+                    <MaterialCommunityIcons name="check-circle-outline" size={16} color={colors.subtle} />
                     <Text variant="caption">{t('Saved on this phone')}</Text>
                   </View>
                 ) : (

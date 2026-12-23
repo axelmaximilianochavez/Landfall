@@ -53,6 +53,10 @@ export async function load(url, context, next) {
     return { format: 'module', source: `export default ${text()};`, shortCircuit: true };
   }
   if (file.endsWith('.ts')) return { format: 'module-typescript', source: text(), shortCircuit: true };
-  if (file.endsWith('.js')) return { format: 'module', source: text(), shortCircuit: true };
+  // The palette is CommonJS, because Tailwind reads it too.
+  if (file.endsWith('.js')) {
+    const format = text().includes('module.exports') ? 'commonjs' : 'module';
+    return { format, source: text(), shortCircuit: true };
+  }
   return next(url, context);
 }

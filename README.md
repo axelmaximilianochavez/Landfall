@@ -74,6 +74,10 @@ It is **local first**. Every trip is saved in SQLite on the phone, so the app wo
 
 - **English, Japanese and Spanish.** Pick one in Settings and the whole app changes at once: texts, dates, reminders, and the messages friends' phones send you. Until you pick, the app follows the phone. What people typed (names, notes) stays as it is.
 
+### Day and night
+
+- **Light, Dark or Auto.** Pick one in Settings. Dark is a warm brown with cream text, and the maps change too. Auto follows the phone, and is the default.
+
 ## Tech stack
 
 | Area | Tools |
@@ -236,6 +240,9 @@ Landfall/
 │   ├── friend-alerts.ts      # Turns "Ana updated Lisbon" on or off for this phone
 │   ├── route.ts, geo.ts      # Stops and legs for the route map
 │   ├── timeline.ts           # Group items by destination and day
+│   ├── palette.js            # Every colour, for light and for dark
+│   ├── theme.ts              # Light, Dark or Auto, and `useColors()` for icons and drawings
+│   ├── saved-choice.ts       # A choice from Settings, kept on the phone
 │   └── i18n/                 # Languages: English is the key, es.ts and ja.ts have the rest
 ├── assets/                   # App icons, splash, world map outline
 ├── docs/                     # Images for this README
@@ -289,7 +296,8 @@ erDiagram
 | Custom live queries ([`db/live.ts`](db/live.ts)) | Drizzle's `useLiveQuery` only watches one table; screens with related data need to update when any of their tables changes |
 | The flight map is drawn as SVG, not map tiles | No provider or key needed, and it looks the same on iOS, Android and web |
 | The English text is the key of a translation (`t('Settle up')`) | The code stays easy to read, and the type check fails when a language misses a text |
-| Profile, language and onboarding flag are kept outside SQLite | They belong to the install, not to a trip |
+| Colours are in one file ([`lib/palette.js`](lib/palette.js)), read by Tailwind and by the icons | A screen only says `bg-card`, and both themes work |
+| Profile, language, theme and onboarding flag are kept outside SQLite | They belong to the install, not to a trip |
 
 ## Roadmap
 

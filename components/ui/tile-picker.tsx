@@ -11,9 +11,9 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Text } from '@/components/ui/text';
+import { useColors } from '@/lib/theme';
 
-const INK = '#14161A';
-const BONE = '#F7F5EE';
+
 const SPRING = { mass: 1, damping: 21, stiffness: 260 };
 
 export type Tile<T extends string> = {
@@ -24,7 +24,7 @@ export type Tile<T extends string> = {
 };
 
 /**
- * One choice out of a few, as a row of tiles. The chosen one turns dark, grows
+ * One choice out of a few, as a row of tiles. The chosen one is filled, grows
  * and gets rounder, and its neighbours make room.
  */
 export function TilePicker<T extends string>({
@@ -68,6 +68,7 @@ function OneTile<T extends string>({
   last: boolean;
   onPress: () => void;
 }) {
+  const colors = useColors();
   const on = useSharedValue(active ? 1 : 0);
   // The colour fades on its own: with the bounce it would flicker.
   const tone = useSharedValue(active ? 1 : 0);
@@ -84,7 +85,7 @@ function OneTile<T extends string>({
     const right = interpolate(on.get(), [0, 1], [last ? 22 : 7, 22]);
     return {
       flexGrow: 1 + on.get() * 0.3 + press.get() * 0.12,
-      backgroundColor: interpolateColor(tone.get(), [0, 1], ['#FFFFFF', INK]),
+      backgroundColor: interpolateColor(tone.get(), [0, 1], [colors.card, colors.primary]),
       borderTopLeftRadius: left,
       borderBottomLeftRadius: left,
       borderTopRightRadius: right,
@@ -104,10 +105,10 @@ function OneTile<T extends string>({
         hitSlop={{ top: 4, bottom: 4 }}
         className="flex-1 flex-row items-center justify-center gap-[7px]"
       >
-        {tile.art(active ? BONE : INK)}
+        {tile.art(active ? colors.primaryForeground : colors.foreground)}
         <Text
           className="font-body-medium text-[12.5px] leading-[17px]"
-          style={{ color: active ? BONE : '#555861' }}
+          style={{ color: active ? colors.primaryForeground : colors.mutedForeground }}
         >
           {tile.label}
         </Text>

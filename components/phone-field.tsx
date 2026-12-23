@@ -16,6 +16,7 @@ import {
   phonePlaceholder,
   type CountryCode,
 } from '@/lib/phone';
+import { useColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 /**
@@ -34,6 +35,7 @@ export function PhoneField({
   onText: (text: string) => void;
 }) {
   const t = useT();
+  const colors = useColors();
   const [open, setOpen] = useState(false);
 
   const here = guessCountry();
@@ -67,7 +69,7 @@ export function PhoneField({
           <Text variant="body" className="text-[15px]">
             {dialCode(country)}
           </Text>
-          <AntDesign name={open ? 'up' : 'down'} size={11} color="#8A8D95" />
+          <AntDesign name={open ? 'up' : 'down'} size={11} color={colors.subtle} />
         </Pressable>
         <Input
           className="flex-1"

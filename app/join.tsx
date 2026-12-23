@@ -1,7 +1,6 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useT } from '@/lib/i18n';
 import { inviteTokenFrom } from '@/lib/invite';
+import { InkStatusBar } from '@/components/ink-status-bar';
 
 /**
  * Scan a friend's invite QR (components/invite-qr-sheet.tsx) from inside the
@@ -41,7 +41,7 @@ export default function ScanInvite() {
 
   if (!permission || firstTime) {
     return (
-      <View className="bg-foreground flex-1 items-center justify-center">
+      <View className="bg-ink flex-1 items-center justify-center">
         <ActivityIndicator color="#FFFFFF" />
       </View>
     );
@@ -71,8 +71,8 @@ export default function ScanInvite() {
   }
 
   return (
-    <View className="bg-foreground flex-1">
-      <StatusBar style="light" />
+    <View className="bg-ink flex-1">
+      <InkStatusBar />
       <CameraView
         style={StyleSheet.absoluteFill}
         facing="back"

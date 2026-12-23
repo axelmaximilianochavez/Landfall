@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
  * Buttons from the Landfall design canvas (artboard 1b, "Buttons").
  *
  * default  — ink CTA, 14px radius        ("Add to trip")
- * outline  — white on a #D8D4C9 hairline ("Open in Maps")
+  * outline  — card on a hairline ("Open in Maps")
  * pill     — well-filled chip, fully round ("Filter")
  * settle   — the one orange CTA, money only ("Settle up")
  * destructive — soft red, for removals. Same tokens as the "You owe" badge.
@@ -33,7 +33,7 @@ const buttonVariants = cva(
         pill: cn('bg-well rounded-full', Platform.select({ web: 'hover:opacity-80' })),
         settle: cn('bg-place rounded-md', Platform.select({ web: 'hover:opacity-90' })),
         destructive: cn('bg-owed-muted rounded-md', Platform.select({ web: 'hover:opacity-90' })),
-        onInk: cn('bg-primary-foreground rounded-full', Platform.select({ web: 'hover:opacity-90' })),
+        onInk: cn('bg-ink-foreground rounded-full', Platform.select({ web: 'hover:opacity-90' })),
         ghost: cn('rounded-md', Platform.select({ web: 'hover:bg-well' })),
         fab: 'bg-primary h-[52px] w-[52px] rounded-full',
       },
@@ -61,7 +61,7 @@ const buttonTextVariants = cva('font-body-semibold text-[15px]', {
       pill: 'font-body-medium text-foreground text-[14px]',
       settle: 'text-white',
       destructive: 'text-owed-strong',
-      onInk: 'text-foreground',
+      onInk: 'text-ink',
       ghost: 'text-foreground',
       fab: 'text-primary-foreground text-[26px]',
     },

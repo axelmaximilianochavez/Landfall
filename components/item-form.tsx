@@ -35,6 +35,7 @@ import {
   type ItemFormState,
 } from '@/lib/item-form';
 import type { PickedPlace } from '@/lib/places';
+import { useColors } from '@/lib/theme';
 import { segmentForDate } from '@/lib/timeline';
 import { friendsOn } from '@/lib/trip-friends';
 import { cn } from '@/lib/utils';
@@ -66,6 +67,7 @@ const EDIT_TITLES: Record<FormKind, Label> = {
  */
 export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }) {
   const t = useT();
+  const colors = useColors();
   const editing = !!item;
   const initial = formStateFromItem(item);
 
@@ -507,7 +509,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
                 accessibilityLabel={t('Add a destination')}
                 className="border-input h-[38px] w-[38px] items-center justify-center rounded-full border border-dashed active:opacity-70"
               >
-                <AntDesign name="plus" size={15} color="#555861" />
+                <AntDesign name="plus" size={15} color={colors.mutedForeground} />
               </Pressable>
             </View>
           </View>
@@ -657,7 +659,6 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
                         photo={person.avatarUri}
                         size={24}
                         fontSize={11}
-                        textClassName="text-white"
                       />
                       <Text
                         className={cn(

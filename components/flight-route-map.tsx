@@ -10,6 +10,7 @@ import {
   unwrapPath,
   type LatLng,
 } from '@/lib/geo';
+import { useColors } from '@/lib/theme';
 
 const WIDTH_TO_HEIGHT = 390 / 190;
 
@@ -34,6 +35,7 @@ export function FlightRouteMap({
   fromLabel?: string | null;
   toLabel?: string | null;
 }) {
+  const colors = useColors();
   const path = unwrapPath(greatCirclePath(from, to, 96));
   const box = routeViewBox(path, WIDTH_TO_HEIGHT);
   const start = path[0];
@@ -57,16 +59,16 @@ export function FlightRouteMap({
         viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}
         preserveAspectRatio="xMidYMid slice"
       >
-        <Rect x={box.x} y={box.y} width={box.width} height={box.height} fill="#E8EDF0" />
+        <Rect x={box.x} y={box.y} width={box.width} height={box.height} fill={colors.sea} />
         {copies.map((offset) => (
           <G key={offset} transform={`translate(${offset} 0)`}>
-            <Path d={WORLD_LAND_PATH} fill="#DCDDD3" stroke="#CFD1C6" strokeWidth={0.2 * scale} />
+            <Path d={WORLD_LAND_PATH} fill={colors.land} stroke={colors.coast} strokeWidth={0.2 * scale} />
           </G>
         ))}
 
         <Path
           d={toSvgPath(path)}
-          stroke="#4A8EE0"
+          stroke={colors.transit}
           strokeWidth={1.6 * scale}
           strokeDasharray={`${4 * scale},${3.5 * scale}`}
           strokeLinecap="round"
@@ -74,12 +76,12 @@ export function FlightRouteMap({
         />
 
         <G>
-          <Circle cx={start.x} cy={start.y} r={dot * 2} fill="#4A8EE0" opacity={0.2} />
-          <Circle cx={start.x} cy={start.y} r={dot} fill="#4A8EE0" stroke="#FFFFFF" strokeWidth={dot * 0.35} />
+          <Circle cx={start.x} cy={start.y} r={dot * 2} fill={colors.transit} opacity={0.2} />
+          <Circle cx={start.x} cy={start.y} r={dot} fill={colors.transit} stroke="#FFFFFF" strokeWidth={dot * 0.35} />
         </G>
         <G>
-          <Circle cx={end.x} cy={end.y} r={dot * 2} fill="#FF6A3D" opacity={0.2} />
-          <Circle cx={end.x} cy={end.y} r={dot} fill="#FF6A3D" stroke="#FFFFFF" strokeWidth={dot * 0.35} />
+          <Circle cx={end.x} cy={end.y} r={dot * 2} fill={colors.place} opacity={0.2} />
+          <Circle cx={end.x} cy={end.y} r={dot} fill={colors.place} stroke="#FFFFFF" strokeWidth={dot * 0.35} />
         </G>
       </Svg>
 

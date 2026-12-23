@@ -55,7 +55,7 @@ export function DestinationSheet({
       statusBarTranslucent
     >
       <Pressable onPress={onCancel} className="flex-1 justify-end">
-        <View style={StyleSheet.absoluteFill} className="bg-foreground/40" />
+        <View style={StyleSheet.absoluteFill} className="bg-scrim/40" />
         <KeyboardAvoidingView behavior="padding">
           <Pressable onPress={() => {}} className="bg-background gap-4 rounded-t-4xl px-5 pb-8 pt-3">
             <View className="bg-input h-1 w-[38px] self-center rounded-full" />

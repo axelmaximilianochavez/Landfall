@@ -1,6 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState, useSyncExternalStore } from 'react';
-
+import { savedChoice } from '../saved-choice';
 import { en } from './en';
 import { es } from './es';
 import { ja } from './ja';
@@ -49,52 +47,21 @@ export function plural(t: T, n: number, one: Label, many: Counted): string {
   return n === 1 ? t(one) : (t as (text: Counted, values: { n: number }) => string)(many, { n });
 }
 
-const KEY = 'landfall.language.v1';
-const isLanguage = (value: unknown): value is Language => typeof value === 'string' && value in TRANSLATORS;
-
 /** The phone's own language when the app has it, else English. */
 function phoneLanguage(): Language {
   try {
     const code = Intl.NumberFormat().resolvedOptions().locale.split('-')[0];
-    return isLanguage(code) ? code : 'en';
+    return code in TRANSLATORS ? (code as Language) : 'en';
   } catch {
     return 'en';
   }
 }
 
-let current: Language = phoneLanguage();
-const listeners = new Set<() => void>();
-
-function change(next: Language) {
-  current = next;
-  listeners.forEach((listener) => listener());
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+// Until a language is picked in Settings, the app follows the phone.
+const choice = savedChoice('landfall.language.v1', Object.keys(TRANSLATORS) as Language[], phoneLanguage());
 
 export const translatorFor = (language: Language): T => TRANSLATORS[language];
-export const getT = (): T => TRANSLATORS[current];
-export const useT = (): T => useSyncExternalStore(subscribe, getT);
-
-/** Picked in Settings. Until then the app follows the phone. */
-export function setLanguage(next: Language) {
-  change(next);
-  AsyncStorage.setItem(KEY, next).catch(() => {});
-}
-
-/** Reads the picked language at the start. True when done. */
-export function useSavedLanguage(): boolean {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then((saved) => {
-        if (isLanguage(saved)) change(saved);
-      })
-      .catch(() => {})
-      .finally(() => setReady(true));
-  }, []);
-  return ready;
-}
+export const getT = (): T => TRANSLATORS[choice.get()];
+export const useT = (): T => TRANSLATORS[choice.useChoice()];
+export const setLanguage = choice.pick;
+export const useSavedLanguage = choice.useSaved;

@@ -37,7 +37,7 @@ export function InviteQrSheet({
       statusBarTranslucent
     >
       <Pressable onPress={onClose} className="flex-1 justify-end">
-        <View style={StyleSheet.absoluteFill} className="bg-foreground/40" />
+        <View style={StyleSheet.absoluteFill} className="bg-scrim/40" />
         <Pressable onPress={() => {}} className="bg-background gap-4 rounded-t-4xl px-5 pb-8 pt-3">
           <View className="bg-input h-1 w-[38px] self-center rounded-full" />
 
@@ -56,6 +56,7 @@ export function InviteQrSheet({
             accessibilityRole="image"
             accessibilityLabel={t('QR code to join {trip}', { trip: tripTitle })}
             className="self-center overflow-hidden rounded-lg"
+            // Black on white in both themes, so every camera can read it.
             style={{ backgroundColor: '#FFFFFF' }}
           >
             <Svg width={side} height={side} viewBox={`0 0 ${qr.size} ${qr.size}`}>

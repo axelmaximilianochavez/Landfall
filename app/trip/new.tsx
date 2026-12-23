@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { initialOf, personColor } from '@/components/ui/avatar-stack';
+import { initialOf, PersonAvatar } from '@/components/ui/avatar-stack';
 import { isDatabaseAvailable } from '@/db';
 import { createTrip, type NewDestination } from '@/db/queries/trips';
 import { useT } from '@/lib/i18n';
@@ -159,13 +159,7 @@ export default function NewTrip() {
                     accessibilityLabel={t('Remove {name}', { name })}
                     className="bg-well flex-row items-center gap-2 rounded-full py-[7px] pl-[7px] pr-[15px]"
                   >
-                    <View
-                      className={`h-6 w-6 items-center justify-center rounded-full ${personColor(index + 1)}`}
-                    >
-                      <Text className="font-body-semibold text-[11px] text-white">
-                        {initialOf(name)}
-                      </Text>
-                    </View>
+                    <PersonAvatar index={index + 1} initial={initialOf(name)} size={24} fontSize={11} />
                     <Text className="font-body-medium text-[13.5px]">{name}</Text>
                   </Pressable>
                 ))}

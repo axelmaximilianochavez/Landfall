@@ -12,6 +12,7 @@ import { savedInvite } from '@/db/sync/saved-invites';
 import { useT } from '@/lib/i18n';
 import { inviteMessage, inviteTitle } from '@/lib/invite';
 import { displayNameOf } from '@/lib/person';
+import { useColors } from '@/lib/theme';
 
 type Via = 'whatsapp' | 'email';
 
@@ -36,6 +37,7 @@ export function PersonSheet({
   onCancel: () => void;
 }) {
   const t = useT();
+  const colors = useColors();
   const [via, setVia] = useState<Via>('whatsapp');
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -92,7 +94,7 @@ export function PersonSheet({
       statusBarTranslucent
     >
       <Pressable onPress={onCancel} className="flex-1 justify-end">
-        <View style={StyleSheet.absoluteFill} className="bg-foreground/40" />
+        <View style={StyleSheet.absoluteFill} className="bg-scrim/40" />
         <KeyboardAvoidingView behavior="padding">
           <Pressable onPress={() => {}} className="bg-background gap-4 rounded-t-4xl px-5 pb-8 pt-3">
             <View className="bg-input h-1 w-[38px] self-center rounded-full" />
@@ -119,7 +121,7 @@ export function PersonSheet({
                   onPress={() => setVia('whatsapp')}
                 />
                 <SendOption
-                  icon={<MaterialCommunityIcons name="email-outline" size={20} color="#14161A" />}
+                  icon={<MaterialCommunityIcons name="email-outline" size={20} color={colors.foreground} />}
                   iconClassName="bg-well"
                   title={t('Email')}
                   caption={t('Opens your email app with the link.')}

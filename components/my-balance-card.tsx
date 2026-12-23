@@ -18,12 +18,10 @@ import type { TripExpense } from '@/db/queries/trip';
 import type { Person, Settlement } from '@/db/schema';
 import { useT } from '@/lib/i18n';
 import { formatMoney, personBalances } from '@/lib/money';
+import { useColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-const GREEN = '#2E8A50'; // --settled-strong
-const RED = '#C93B3B'; // --owed-strong
-const INK = '#14161A';
-const MUTED = '#8A8D95';
+
 
 type Mood = 'owed' | 'owe' | 'square';
 
@@ -45,6 +43,7 @@ export function MyBalanceCard({
   baseCurrency: string;
 }) {
   const t = useT();
+  const colors = useColors();
   const self = people.find((p) => p.isSelf);
   if (!self) return null;
 
@@ -103,7 +102,7 @@ export function MyBalanceCard({
         </Text>
       </View>
 
-      <AntDesign name="right" size={14} color={MUTED} />
+      <AntDesign name="right" size={14} color={colors.subtle} />
     </Pressable>
   );
 }
@@ -133,6 +132,7 @@ function arc(from: number, to: number) {
  * less motion.
  */
 function BalanceDial({ mood }: { mood: Mood }) {
+  const colors = useColors();
   const reduceMotion = useReducedMotion();
   const tilt = useSharedValue(0);
 
@@ -164,15 +164,15 @@ function BalanceDial({ mood }: { mood: Mood }) {
   return (
     <View style={{ width: SIZE, height: SIZE }}>
       <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} fill="none">
-        <Path d={arc(180, 114)} stroke={RED} strokeWidth={5} strokeLinecap="round" />
-        <Path d={arc(102, 78)} stroke="#D6D2C6" strokeWidth={5} strokeLinecap="round" />
-        <Path d={arc(66, 0)} stroke={GREEN} strokeWidth={5} strokeLinecap="round" />
+        <Path d={arc(180, 114)} stroke={colors.owedStrong} strokeWidth={5} strokeLinecap="round" />
+        <Path d={arc(102, 78)} stroke={colors.input} strokeWidth={5} strokeLinecap="round" />
+        <Path d={arc(66, 0)} stroke={colors.settledStrong} strokeWidth={5} strokeLinecap="round" />
         <Line
           x1={7}
           y1={PIVOT.y}
           x2={SIZE - 7}
           y2={PIVOT.y}
-          stroke={INK}
+          stroke={colors.foreground}
           strokeWidth={2.2}
           strokeLinecap="round"
         />
@@ -192,7 +192,7 @@ function BalanceDial({ mood }: { mood: Mood }) {
             y1={PIVOT.y}
             x2={PIVOT.x}
             y2={PIVOT.y - NEEDLE}
-            stroke={INK}
+            stroke={colors.foreground}
             strokeWidth={3}
             strokeLinecap="round"
           />
@@ -206,7 +206,7 @@ function BalanceDial({ mood }: { mood: Mood }) {
         fill="none"
         style={{ position: 'absolute' }}
       >
-        <Circle cx={PIVOT.x} cy={PIVOT.y} r={4.2} fill="#FF6A3D" />
+        <Circle cx={PIVOT.x} cy={PIVOT.y} r={4.2} fill={colors.place} />
       </Svg>
     </View>
   );

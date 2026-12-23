@@ -22,11 +22,9 @@ import {
   isRatePending,
   tripTotals,
 } from '@/lib/money';
+import { useColors } from '@/lib/theme';
 
-const MUTED = '#8A8D95';
-const SOFT = '#CFCBBE';
-const PERFORATION = '#3A3D44';
-const ORANGE = '#FF6A3D';
+
 
 /**
  * The dark card at the top of Money, drawn like a boarding pass: the total
@@ -44,20 +42,21 @@ export function MoneySummary({
   selfPersonId?: string | null;
 }) {
   const t = useT();
+  const colors = useColors();
   const { totalMinor, yourShareMinor } = tripTotals(expenses, baseCurrency, selfPersonId);
   const empty = expenses.length === 0;
   const categories = categoryTotals(expenses, baseCurrency);
   const pendingCount = expenses.filter(isRatePending).length;
 
   return (
-    <View className="bg-foreground flex-row overflow-hidden rounded-2xl">
+    <View className="bg-ink flex-row overflow-hidden rounded-2xl">
       <View className="flex-1 gap-[6px] py-4 pl-4 pr-2">
-        <Text variant="monoSm" style={{ color: MUTED }}>
+        <Text variant="monoSm" className="text-ink-subtle">
           {t('TOTAL SPENT')}
         </Text>
         <Text
           variant="metric"
-          className="text-primary-foreground text-[32px] leading-[36px]"
+          className="text-ink-foreground text-[32px] leading-[36px]"
           numberOfLines={1}
           adjustsFontSizeToFit
         >
@@ -74,7 +73,7 @@ export function MoneySummary({
         />
 
         {empty ? (
-          <Text variant="bodySm" className="text-[12.5px]" style={{ color: SOFT }}>
+          <Text variant="bodySm" className="text-ink-muted text-[12.5px]">
             {t('Nothing logged yet.')}
           </Text>
         ) : (
@@ -85,7 +84,7 @@ export function MoneySummary({
                   className="h-[7px] w-[7px] rounded-full"
                   style={{ backgroundColor: CATEGORY_COLOR[entry.category] }}
                 />
-                <Text variant="bodySm" className="text-[12.5px]" style={{ color: SOFT }}>
+                <Text variant="bodySm" className="text-ink-muted text-[12.5px]">
                   {t(CATEGORY_LABEL[entry.category])}
                 </Text>
               </View>
@@ -94,7 +93,7 @@ export function MoneySummary({
         )}
 
         {pendingCount > 0 ? (
-          <Text variant="bodySm" className="text-[12px] leading-[17px]" style={{ color: SOFT }}>
+          <Text variant="bodySm" className="text-ink-muted text-[12px] leading-[17px]">
             {plural(
               t,
               pendingCount,
@@ -115,7 +114,7 @@ export function MoneySummary({
               y1={0}
               x2={1}
               y2="100%"
-              stroke={PERFORATION}
+              stroke={colors.inkLine}
               strokeWidth={2}
               strokeDasharray="5 4"
             />
@@ -125,14 +124,14 @@ export function MoneySummary({
       </View>
 
       <View className="w-[96px] justify-between py-4 pl-2 pr-4">
-        <MaterialCommunityIcons name="airplane-takeoff" size={20} color={ORANGE} />
+        <MaterialCommunityIcons name="airplane-takeoff" size={20} color={colors.place} />
         <View className="gap-[3px]">
-          <Text variant="monoSm" style={{ color: MUTED }}>
+          <Text variant="monoSm" className="text-ink-subtle">
             {t('YOURS')}
           </Text>
           <Text
             variant="metricSm"
-            className="text-primary-foreground"
+            className="text-ink-foreground"
             numberOfLines={1}
             adjustsFontSizeToFit
           >
@@ -179,7 +178,7 @@ function CategoryBar({
         <View key={part.key} style={{ flex: part.weight, backgroundColor: part.color }} />
       ))}
       <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: 'right' }, cover]}>
-        <View className="bg-foreground flex-1" />
+        <View className="bg-ink flex-1" />
       </Animated.View>
     </View>
   );

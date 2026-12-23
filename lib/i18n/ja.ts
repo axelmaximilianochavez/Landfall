@@ -555,7 +555,7 @@ export const ja: Record<Key, string> = {
   Light: 'ライト',
   Dark: 'ダーク',
   Auto: '自動',
-  'Try it on the postcard. The rest of the app follows later.': '上のはがきで試せます。アプリ全体は今後対応します。',
+  'Auto follows your phone.': '「自動」はスマホの設定に合わせます。',
   'Default currency': '既定の通貨',
   '{currency}, for new trips': '{currency}（新しい旅行用）',
   'For new trips': '新しい旅行用',

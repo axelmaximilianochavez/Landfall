@@ -4,11 +4,11 @@ import { View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
 import { useT } from '@/lib/i18n';
+import { useColors } from '@/lib/theme';
 import { formatDayLabel } from '@/lib/timeline';
 import { describeWeather, getWeather, type WeatherResult } from '@/lib/weather';
 
-const INK = '#14161A';
-const MUTED = '#8A8D95';
+
 
 /**
  * Weather at a pinned stay or place: on its day when it has one, otherwise
@@ -60,6 +60,7 @@ export function WeatherCard({ lat, lng, date }: { lat: number; lng: number; date
 
 function WeatherBody({ result: { weather } }: { result: Extract<WeatherResult, { ok: true }> }) {
   const t = useT();
+  const colors = useColors();
   const condition = describeWeather(weather.code);
   const icon = weather.isNow && !weather.isDay ? (condition.nightIcon ?? condition.icon) : condition.icon;
   const headline = weather.currentC ?? weather.maxC;
@@ -67,7 +68,7 @@ function WeatherBody({ result: { weather } }: { result: Extract<WeatherResult, {
   return (
     <>
       <View className="flex-row items-center gap-4">
-        <MaterialCommunityIcons name={icon} size={44} color={INK} />
+        <MaterialCommunityIcons name={icon} size={44} color={colors.foreground} />
         <View className="flex-1 gap-[3px]">
           <Text variant="monoSm">
             {weather.isNow ? t('NOW') : t('FORECAST')} · {formatDayLabel(t, weather.date)}
@@ -91,14 +92,14 @@ function WeatherBody({ result: { weather } }: { result: Extract<WeatherResult, {
 
       <View className="border-border flex-row justify-between border-t pt-3">
         <View className="flex-row items-center gap-2">
-          <MaterialCommunityIcons name="weather-sunset-up" size={20} color={MUTED} />
+          <MaterialCommunityIcons name="weather-sunset-up" size={20} color={colors.subtle} />
           <Text variant="mono" className="text-[13px]">
             {weather.sunrise}
           </Text>
           <Text variant="caption">{t('Sunrise')}</Text>
         </View>
         <View className="flex-row items-center gap-2">
-          <MaterialCommunityIcons name="weather-sunset-down" size={20} color={MUTED} />
+          <MaterialCommunityIcons name="weather-sunset-down" size={20} color={colors.subtle} />
           <Text variant="mono" className="text-[13px]">
             {weather.sunset}
           </Text>

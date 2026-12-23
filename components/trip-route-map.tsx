@@ -8,16 +8,18 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import type { TimelineItem } from '@/db/queries/trip';
 import { plural, useT } from '@/lib/i18n';
+import { DARK_MAP } from '@/lib/map-style';
+import { light } from '@/lib/palette';
 import { buildRoute, type Stop, type StopKind } from '@/lib/route';
+import { useColors, useIsDark } from '@/lib/theme';
 
 /** Same accents as the timeline: transit blue, stay amber, place orange. */
 const KIND_COLOR: Record<StopKind, string> = {
-  airport: '#4A8EE0',
-  stay: '#D68A12',
-  place: '#FF6A3D',
+  airport: light.transit,
+  stay: light.stay,
+  place: light.place,
 };
-const OFF_ROUTE = '#8A8D95';
-const INK = '#14161A';
+const OFF_ROUTE = light.subtle;
 
 /**
  * The Route tab: every located stop on the trip, numbered in timeline order,
@@ -25,6 +27,8 @@ const INK = '#14161A';
  */
 export function TripRouteMap({ tripId, items }: { tripId: string; items: TimelineItem[] }) {
   const t = useT();
+  const isDark = useIsDark();
+  const colors = useColors();
   const route = useMemo(() => buildRoute(t, items), [t, items]);
   const all = [...route.stops, ...route.offRoute];
   const [selected, setSelected] = useState<Stop | null>(null);
@@ -69,6 +73,9 @@ export function TripRouteMap({ tripId, items }: { tripId: string; items: Timelin
         toolbarEnabled={false}
         mapPadding={ready ? { top: 0, right: 0, bottom: cardHeight + 16, left: 0 } : undefined}
         showsPointsOfInterests={false}
+        userInterfaceStyle="light"
+        // An empty list puts Google's own colours back.
+        customMapStyle={isDark ? DARK_MAP : []}
       >
         {route.legs.map((leg) => (
           <Polyline
@@ -77,7 +84,7 @@ export function TripRouteMap({ tripId, items }: { tripId: string; items: Timelin
             // A flight is curved and dashed: it is the one leg not on the ground.
             geodesic={leg.mode === 'flight'}
             lineDashPattern={leg.mode === 'flight' ? [14, 10] : undefined}
-            strokeColor={leg.mode === 'flight' ? KIND_COLOR.airport : INK}
+            strokeColor={leg.mode === 'flight' ? KIND_COLOR.airport : colors.foreground}
             strokeWidth={3}
           />
         ))}
@@ -94,7 +101,7 @@ export function TripRouteMap({ tripId, items }: { tripId: string; items: Timelin
             <MaterialCommunityIcons
               name="navigation"
               size={20}
-              color={leg.mode === 'flight' ? KIND_COLOR.airport : INK}
+              color={leg.mode === 'flight' ? KIND_COLOR.airport : colors.foreground}
             />
           </Marker>
         ))}

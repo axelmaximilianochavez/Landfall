@@ -17,10 +17,11 @@ import { dropPhoto, keepPhoto, type CapturedPhoto } from '@/lib/photo-capture';
 import { MORE_PHOTOS_TIP, photoLimitNote } from '@/lib/photo-limit';
 import { usePhotoSource } from '@/lib/photo-source';
 import { mapsUrlFor } from '@/lib/places';
+import { useColors } from '@/lib/theme';
 import { formatDayLabel } from '@/lib/timeline';
 import { friendsOn } from '@/lib/trip-friends';
 
-const MUTED = '#8A8D95';
+
 
 /**
  * Photos of a stay or a place: the shots in a grid, and buttons to add one
@@ -89,12 +90,13 @@ export function ItemPhotos({
 
 function PhotoTile({ photo, onPress }: { photo: Photo; onPress: () => void }) {
   const t = useT();
+  const colors = useColors();
   const source = usePhotoSource(photo);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" className="w-[48%] gap-[6px] active:opacity-80">
       <Image
         source={source}
-        style={{ width: '100%', aspectRatio: 1, borderRadius: 12, backgroundColor: '#EFEDE6' }}
+        style={{ width: '100%', aspectRatio: 1, borderRadius: 12, backgroundColor: colors.well }}
         contentFit="cover"
         recyclingKey={photo.id}
       />
@@ -103,7 +105,7 @@ function PhotoTile({ photo, onPress }: { photo: Photo; onPress: () => void }) {
       </Text>
       {photo.locationLabel ? (
         <View className="flex-row items-center gap-1">
-          <MaterialCommunityIcons name="map-marker-outline" size={13} color={MUTED} />
+          <MaterialCommunityIcons name="map-marker-outline" size={13} color={colors.subtle} />
           <Text variant="caption" numberOfLines={1} className="flex-1">
             {photo.locationLabel}
           </Text>

@@ -1,5 +1,8 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { useColors } from '@/lib/theme';
+
+/** 'ink' follows the theme. 'bone' is for panels that are always dark. */
 type Tone = 'ink' | 'bone';
 
 /**
@@ -9,8 +12,9 @@ type Tone = 'ink' | 'bone';
  * so the mark and the map share one vocabulary.
  */
 export function LandfallLogo({ size = 48, tone = 'ink' }: { size?: number; tone?: Tone }) {
-  const stroke = tone === 'ink' ? '#14161A' : '#F7F5EE';
-  const arc = tone === 'ink' ? '#4A8EE0' : '#7CF29B';
+  const colors = useColors();
+  const stroke = tone === 'ink' ? colors.foreground : colors.inkForeground;
+  const arc = tone === 'ink' ? colors.transit : '#7CF29B';
 
   return (
     <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
@@ -22,7 +26,7 @@ export function LandfallLogo({ size = 48, tone = 'ink' }: { size?: number; tone?
         strokeWidth={2.4}
         strokeLinecap="round"
       />
-      <Circle cx="29.2" cy="29.5" r="3.6" fill="#FF6A3D" />
+      <Circle cx="29.2" cy="29.5" r="3.6" fill={colors.place} />
     </Svg>
   );
 }

@@ -16,9 +16,8 @@ import { notificationsSupported, setFriendAlerts } from '@/lib/friend-alerts';
 import { setLanguage, useT, type Label, type Language } from '@/lib/i18n';
 import { currencyName } from '@/lib/money';
 import { useProfile } from '@/lib/profile';
+import { setTheme, useColors, useTheme, type Theme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-
-type Theme = 'light' | 'dark' | 'auto';
 
 const GREETING: Record<Language, { hello: string; line: string }> = {
   en: { hello: 'Hello', line: 'Where to next?' },
@@ -80,15 +79,11 @@ const THEMES: (Tile<Theme> & { label: Label })[] = [
   },
 ];
 
-/**
- * The Settings tab on the home screen. Everything marked "Soon" is layout
- * only: the theme moves the postcard, and changes nothing else yet.
- */
+/** The Settings tab on the home screen. What says "Soon" is layout only. */
 export function SettingsView() {
   const t = useT();
   const { lastSyncedAt } = useSyncStatus();
-  
-  const [theme, setTheme] = useState<Theme>('light');
+  const theme = useTheme();
   const { profile, saveProfile } = useProfile();
   const [pickingCurrency, setPickingCurrency] = useState(false);
 
@@ -104,13 +99,13 @@ export function SettingsView() {
           <TilePicker tiles={LANGUAGES} value={t.language} onChange={setLanguage} />
         </Section>
 
-        <Section title={t('Theme')} soon>
+        <Section title={t('Theme')}>
           <TilePicker
             tiles={THEMES.map((tile) => ({ ...tile, label: t(tile.label) }))}
             value={theme}
             onChange={setTheme}
           />
-          <Text variant="caption">{t('Try it on the postcard. The rest of the app follows later.')}</Text>
+          <Text variant="caption">{t('Auto follows your phone.')}</Text>
         </Section>
 
         <Section title={t('Money')}>
@@ -230,13 +225,10 @@ function FriendAlertsRow({ on, onChange }: { on: boolean; onChange: (on: boolean
   );
 }
 
-function Section({ title, soon, children }: { title: string; soon?: boolean; children: ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View className="gap-[9px]">
-      <View className="h-[21px] flex-row items-center justify-between">
-        <Text variant="label">{title}</Text>
-        {soon ? <Soon /> : null}
-      </View>
+      <Text variant="label">{title}</Text>
       {children}
     </View>
   );
@@ -248,11 +240,11 @@ function Rows({ children }: { children: ReactNode }) {
 }
 
 const TINT = {
-  settled: { box: 'bg-settled-muted', icon: '#2E8A50' },
-  transit: { box: 'bg-transit-muted', icon: '#2F6FBD' },
-  stay: { box: 'bg-stay-muted', icon: '#D68A12' },
-  place: { box: 'bg-place-muted', icon: '#C74A1C' },
-};
+  settled: { box: 'bg-settled-muted', icon: 'settledStrong' },
+  transit: { box: 'bg-transit-muted', icon: 'transitStrong' },
+  stay: { box: 'bg-stay-muted', icon: 'stay' },
+  place: { box: 'bg-place-muted', icon: 'placeStrong' },
+} as const;
 
 function Row({
   icon,
@@ -271,6 +263,7 @@ function Row({
   right?: ReactNode;
   onPress?: () => void;
 }) {
+  const colors = useColors();
   const Box = onPress ? Pressable : View;
   return (
     <Box
@@ -282,7 +275,7 @@ function Row({
       )}
     >
       <View className={cn('h-[40px] w-[40px] items-center justify-center rounded-full', TINT[tint].box)}>
-        <MaterialCommunityIcons name={icon} size={20} color={TINT[tint].icon} />
+        <MaterialCommunityIcons name={icon} size={20} color={colors[TINT[tint].icon]} />
       </View>
       <View className="flex-1 gap-[2px]">
         <Text variant="body" className="font-body-medium">
@@ -314,12 +307,13 @@ function Toggle({
   disabled: boolean;
   onChange: (on: boolean) => void;
 }) {
+  const colors = useColors();
   return (
     <Switch
       value={on}
       disabled={disabled}
       onValueChange={onChange}
-      trackColor={{ true: '#4A8EE0', false: '#D8D4C9' }}
+      trackColor={{ true: colors.transit, false: colors.input }}
       thumbColor="#FFFFFF"
     />
   );
