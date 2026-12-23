@@ -45,6 +45,7 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 25 | 1 | Settle up → **Ask** → Send request. Then ask the same person again. | Phone 2 gets "<name> asks you to pay" with your text. The second time the app says you already asked. |
 | 26 | 2 | Settings → **Language** → 日本語. Then change something on phone 1. | Phone 2 is all in Japanese, also after closing the app. Its message is in Japanese; phone 1 stays as it was. |
 | 27 | 1 | Settings → **Theme** → Dark. Open a trip, the Route tab, a flight and a place. Close the app and open it. Then pick Auto, and turn the phone's dark mode on and off. | Warm brown everywhere, the maps too, and the clock at the top is always readable. It is still dark after opening again. Auto follows the phone. |
+| 28 | both | On the home screen, hold a trip for 1 second: first a trip phone 1 created, then one phone 2 created. Look at the People tab too. | Only the phone that created the trip gets the delete question. On the other phone nothing happens. **OWNER** is next to the person who created it, on both phones. |
 
 ## If something fails
 

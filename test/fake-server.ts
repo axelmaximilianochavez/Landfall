@@ -23,7 +23,7 @@ const WHOLE_NUMBERS = wholeNumberColumns();
 
 /**
  * A small stand-in for Supabase with the rules of supabase/migrations:
- * members only, you add only trips you own, no decimals in whole-number
+ * members only, you add and delete only trips you own, no decimals in whole-number
  * columns, last write wins by updated_at, and server_updated_at from the
  * server's clock, in microseconds like Postgres.
  */
@@ -103,6 +103,11 @@ export class FakeServer {
       if (old && (row.updated_at as number) < (old.updated_at as number)) continue; // last write wins
       if (old) row.created_at = old.created_at;
       if (old && table === 'trips' && old.owner_user_id) row.owner_user_id = old.owner_user_id;
+      // Not your trip: the delete is undone, a little newer so your phone gets it back.
+      if (old && table === 'trips' && old.owner_user_id !== userId && row.deleted_at !== old.deleted_at) {
+        row.deleted_at = old.deleted_at;
+        row.updated_at = (row.updated_at as number) + 1;
+      }
       this.clock += 1234;
       row.server_updated_at = stamp(this.clock);
       this.table(table).set(row.id as string, row);

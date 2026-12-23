@@ -29,6 +29,7 @@ import { useT, type Label } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { groupTimeline } from '@/lib/timeline';
+import { isCreator } from '@/lib/trip-friends';
 
 const NO_EXPENSES: never[] = [];
 
@@ -175,6 +176,7 @@ export default function TripDetail() {
                   <PersonRow
                     key={person.id}
                     person={person}
+                    isCreator={isCreator(trip, person)}
                     index={index}
                     onSend={() => setInvitingId(person.id)}
                     onResend={() => setInvitingId(person.id)}

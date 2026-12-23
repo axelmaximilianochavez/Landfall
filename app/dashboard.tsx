@@ -18,6 +18,7 @@ import { deleteTrip, useTrips, type TripWithPeople } from '@/db/queries/trips';
 import { useUnread } from '@/db/queries/unread';
 import { daysUntil, formatTripDates } from '@/lib/date';
 import { plural, useT } from '@/lib/i18n';
+import { canDeleteTrip } from '@/lib/trip-friends';
 
 function TripCard({
   trip,
@@ -31,19 +32,22 @@ function TripCard({
   const t = useT();
   const countdown = daysUntil(trip.startDate);
   const names = trip.people.map((p) => p.displayName);
+  const canDelete = canDeleteTrip(trip);
 
   return (
     <Pressable
       onPress={() => router.push(`/trip/${trip.id}`)}
       onLongPress={() => {
+        // On a friend's trip, holding does nothing.
+        if (!canDelete) return;
         // The buzz is the only signal the press registered — the dialog takes
         // a beat to fade in behind it.
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         onLongPress();
       }}
-      delayLongPress={500}
+      delayLongPress={1000}
       accessibilityRole="button"
-      accessibilityHint={t('Long press to delete this trip')}
+      accessibilityHint={canDelete ? t('Long press to delete this trip') : undefined}
       className="bg-card gap-4 rounded-3xl p-[18px] active:opacity-90"
     >
       <View className="flex-row items-start justify-between gap-3">

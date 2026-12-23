@@ -61,7 +61,7 @@ It is **local first**. Every trip is saved in SQLite on the phone, so the app wo
 - **Currency.** Choose the currency for a trip's totals when you make it. Settings has the one new trips start with. Expenses can be in any currency.
 - **Exact splits.** ¥1,000 between 3 people is ¥334 / ¥333 / ¥333. The split is worked out once and saved, so the balances always add up.
 - **Balances.** See who owes what on each trip. The Account tab shows what you paid and your share across all trips.
-- **Shared edits.** Before an edit or a delete, the app says which friends it affects.
+- **Shared edits.** Before an edit or a delete, the app says which friends it affects. Only the person who created a trip can delete it.
 
 ### Get reminded
 

@@ -15,11 +15,14 @@ import { cn } from '@/lib/utils';
  */
 export function PersonRow({
   person,
+  isCreator,
   index,
   onSend,
   onResend,
 }: {
   person: Person;
+  /** They created the trip. */
+  isCreator: boolean;
   index: number;
   onSend: () => void;
   onResend: () => void;
@@ -30,7 +33,9 @@ export function PersonRow({
   const name = displayNameOf(person);
 
   const subtitle = person.isSelf
-    ? t('You · created the trip')
+    ? isCreator
+      ? t('You · created the trip')
+      : t('You')
     : pending
       ? person.invitedAt
         ? t('Invited {ago}', { ago: formatRelativeTime(t, person.invitedAt) })
@@ -65,7 +70,7 @@ export function PersonRow({
         </Text>
       </View>
 
-      {person.isSelf ? <Text variant="monoSm">{t('OWNER')}</Text> : null}
+      {isCreator ? <Text variant="monoSm">{t('OWNER')}</Text> : null}
 
       {!person.isSelf && status === 'none' ? (
         <Pressable onPress={onSend} accessibilityRole="button" hitSlop={8}>

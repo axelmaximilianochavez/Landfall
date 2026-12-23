@@ -1,4 +1,4 @@
-import type { Person } from '@/db/schema';
+import type { Person, Trip } from '@/db/schema';
 
 import type { T } from './i18n';
 import { displayNameOf } from './person';
@@ -16,3 +16,11 @@ export function everyoneNote(t: T, people: Person[]): string | null {
   const who = shown.length === 1 ? shown[0] : t('{names} and {last}', { names: before, last: shown.at(-1)! });
   return t('This affects everyone on the trip. {who} will see it too.', { who });
 }
+
+/** Did this person create the trip? Before the first sync a trip has no owner yet: it is yours. */
+export const isCreator = (trip: Trip, person: Person): boolean =>
+  trip.ownerUserId ? person.userId === trip.ownerUserId : person.isSelf;
+
+/** Only the person who created a trip may delete it. The server checks this too. */
+export const canDeleteTrip = (trip: Trip & { people: Person[] }): boolean =>
+  trip.people.some((person) => person.isSelf && isCreator(trip, person));

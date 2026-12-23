@@ -14,8 +14,8 @@ export type TripsResult = { data: TripWithPeople[]; error?: Error };
 /**
  * Live list of trips with their travellers, for the avatar stack on each card.
  *
- * Filters soft-deleted rows. Not filtered by account yet: trips.ownerUserId is
- * null while the app is local-only, so every trip on this device is "mine".
+ * Filters soft-deleted rows. Friends' trips you joined are here too: see
+ * `isCreator` in lib/trip-friends.ts.
  */
 // Watches people too, so the avatar stack updates when travellers change.
 const TRIPS_TABLES = [trips, people].map(getTableName);

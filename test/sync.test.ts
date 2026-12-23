@@ -10,6 +10,7 @@ import { createTrip, deleteTrip } from '../db/queries/trips';
 import { OtherAccountError, pull, sync } from '../db/sync/engine';
 import { pairId } from '../lib/id';
 import { rateToMicros } from '../lib/money';
+import { canDeleteTrip, isCreator } from '../lib/trip-friends';
 import { setupDatabase, setupPhone } from './db';
 import { FakeServer } from './fake-server';
 
@@ -27,6 +28,8 @@ const syncB = () => sync(phoneB.db, server.remote(USER_B), USER_B, { pull: true,
 
 const one = (raw: DatabaseSync, query: string, ...params: (string | number)[]) =>
   raw.prepare(query).get(...params) as Record<string, unknown> | undefined;
+const tripOn = ({ db }: typeof phoneA, id: string) =>
+  db.query.trips.findFirst({ where: (trips, { eq }) => eq(trips.id, id), with: { people: true } }).sync()!;
 const outboxSize = (raw: DatabaseSync) => one(raw, 'SELECT count(*) AS n FROM sync_outbox')?.n;
 
 const tripId = createTrip({ title: 'Lisbon', companions: ['Ana'] });
@@ -85,6 +88,25 @@ test('a friend who joins gets the whole trip, and only their own person is "self
   assert.deepEqual(JSON.parse(flight?.details as string), { flightNumber: 'TP1234' });
   assert.equal(one(phoneB.raw, 'SELECT count(*) AS n FROM item_people')?.n, 3);
   assert.equal(outboxSize(phoneB.raw), 0, 'rows from the server are not sent back');
+});
+
+test('only the person who created the trip can delete it', async () => {
+  const creators = (trip: ReturnType<typeof tripOn>) =>
+    trip.people.filter((person) => isCreator(trip, person)).map((person) => person.id);
+
+  assert.equal(canDeleteTrip(tripOn(phoneA, tripId)), true);
+  assert.equal(canDeleteTrip(tripOn(phoneB, tripId)), false);
+  assert.deepEqual(creators(tripOn(phoneA, tripId)), [me]);
+  assert.deepEqual(creators(tripOn(phoneB, tripId)), [me], 'the friend sees the same owner');
+
+  // An older app version on the friend's phone could still try.
+  const now = Date.now();
+  phoneB.raw.prepare('UPDATE trips SET deleted_at = ?, updated_at = ? WHERE id = ?').run(now, now, tripId);
+  const result = await syncB();
+  assert.equal(result.failed, 0);
+  assert.equal(server.table('trips').get(tripId)?.deleted_at, null, 'the server keeps the trip');
+  assert.equal(tripOn(phoneB, tripId).deletedAt, null, 'and the friend gets it back');
+  assert.equal(outboxSize(phoneB.raw), 0);
 });
 
 test('last write wins, whichever phone syncs first', async () => {
@@ -280,6 +302,7 @@ test('a friend who picks a typed name becomes that person, on every phone', asyn
 test('a trip deleted before it was ever sent, and everything in it, stays on this phone', async () => {
   const gone = createTrip({ title: 'Never sent', companions: ['Rui'] });
   createItem({ tripId: gone, kind: 'activity', title: 'Fado', personIds: [person('Rui')] });
+  assert.equal(canDeleteTrip(tripOn(phoneA, gone)), true, 'no owner yet, so it is yours');
   deleteTrip(gone);
 
   const result = await syncA();
