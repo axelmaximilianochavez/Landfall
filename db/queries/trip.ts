@@ -89,6 +89,20 @@ export function useTrip(tripId: string): { trip: FullTrip | undefined; error?: E
   return { trip: data as FullTrip | undefined, error };
 }
 
+/** Is this account already on the trip, as far as this phone knows? */
+export function isOnTrip(tripId: string, userId: string): boolean {
+  const trip = db.query.trips
+    .findFirst({
+      columns: { id: true },
+      where: and(eq(trips.id, tripId), isNull(trips.deletedAt)),
+      with: {
+        people: { columns: { id: true }, where: and(eq(people.userId, userId), isNull(people.deletedAt)) },
+      },
+    })
+    .sync();
+  return !!trip?.people.length;
+}
+
 export type NewItemInput = {
   tripId: string;
   /** Destination this belongs to. Null falls back to grouping by date. */

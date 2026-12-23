@@ -8,8 +8,10 @@ import { JoinTripForm } from '@/components/join-trip-form';
 import { LandfallLogo } from '@/components/landfall-logo';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { isOnTrip } from '@/db/queries/trip';
 import { joinWithInvite, previewInvite, type InvitePreview } from '@/db/sync/invites';
 import { signInWithGoogle, useAuthUser, type AuthUser } from '@/lib/auth';
+import { formatTripDates } from '@/lib/date';
 import { applyGoogleProfile } from '@/lib/google-profile';
 import { isInviteToken } from '@/lib/invite';
 import { useProfile } from '@/lib/profile';
@@ -17,7 +19,7 @@ import { useProfile } from '@/lib/profile';
 /**
  * Where an invite link lands: landfall://j/<token>, opened by the page at
  * axelchavez.com/landfall/join (see lib/invite.ts). Sign in, see the trip,
- * join, and the trip downloads.
+ * join, and the trip downloads. Already on it: just open the trip.
  */
 export default function JoinTrip() {
   const { code = '' } = useLocalSearchParams<{ code: string }>();
@@ -26,7 +28,7 @@ export default function JoinTrip() {
   const user = justSignedIn ?? stored;
   const { profile } = useProfile();
 
-  const [trip, setTrip] = useState<InvitePreview | { error: string } | null>(null);
+  const [trip, setTrip] = useState<(InvitePreview & { joined: boolean }) | { error: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,7 +39,7 @@ export default function JoinTrip() {
     if (!user || !validCode) return;
     let active = true;
     previewInvite(code)
-      .then((preview) => active && setTrip(preview))
+      .then((preview) => active && setTrip({ ...preview, joined: isOnTrip(preview.tripId, user.id) }))
       .catch((e: unknown) => active && setTrip({ error: messageOf(e) }));
     return () => {
       active = false;
@@ -104,6 +106,18 @@ export default function JoinTrip() {
   if (!trip || !profile) return <Loading />;
 
   if ('error' in trip) return <Notice title="This invite can't be opened" message={trip.error} />;
+
+  if (trip.joined) {
+    return (
+      <Notice
+        title="You're already on this trip"
+        message={`${trip.title} · ${formatTripDates(trip.startDate, trip.endDate)}`}>
+        <Button size="block" className="mt-4" onPress={() => router.replace(`/trip/${trip.tripId}`)}>
+          <Text>Open trip</Text>
+        </Button>
+      </Notice>
+    );
+  }
 
   return (
     <JoinTripForm

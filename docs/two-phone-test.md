@@ -29,7 +29,7 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 9 | 1 | Change the trip title. | On phone 2 within about 1 minute. |
 | 10 | 2 | Airplane mode on. Edit an item title. Then on phone 1 edit the same title. Airplane mode off on phone 2. | Phone 1's edit wins on both phones: it was made last, even though phone 2 sends later. |
 | 11 | 1 | Take someone off an item. | Gone on phone 2 too. |
-| 12 | 1, 2 | Phone 1: People → **Show QR**. Phone 2: Trips → **Join**, and scan it. | The invite opens inside the app, without the browser. |
+| 12 | 1, 2 | Phone 1: People → **Show QR**. Phone 2: Trips → **Join**, and scan it. | "You're already on this trip", without the browser. **Open trip** opens it. |
 | 13 | 1 | People → **New link**. On phone 2, tap the **old** link. | "This invite link is not valid any more". |
 
 ## If something fails

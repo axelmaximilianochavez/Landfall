@@ -57,6 +57,10 @@ export function useTrip(_tripId: string): { trip: FullTrip | undefined; error?: 
   return { trip: undefined };
 }
 
+export function isOnTrip(_tripId: string, _userId: string): boolean {
+  return false;
+}
+
 export type UpdateItemInput = Omit<NewItemInput, 'tripId'> & { id: string };
 
 export function createItem(_input: NewItemInput): string {

@@ -4,7 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 
 import { renameSelf } from '../db/queries/account';
-import { createItem, updateItem } from '../db/queries/trip';
+import { createItem, isOnTrip, updateItem } from '../db/queries/trip';
 import { createTrip, deleteTrip } from '../db/queries/trips';
 import { OtherAccountError, pull, sync } from '../db/sync/engine';
 import { pairId } from '../lib/id';
@@ -63,6 +63,12 @@ test('the first sync backs up, uploads every trip, and fills in your account', a
   const again = await syncA();
   assert.equal(again.pushed, 0, 'nothing left to send');
   assert.deepEqual(backups, ['A'], 'the backup runs only once');
+});
+
+test('the invite screen knows if you are already on the trip', () => {
+  assert.equal(isOnTrip(tripId, USER_A), true);
+  assert.equal(isOnTrip(tripId, USER_B), false, 'the friend has not joined yet');
+  assert.equal(isOnTrip(randomUUID(), USER_A), false, 'a trip that is not on this phone');
 });
 
 test('a friend who joins gets the whole trip, and only their own person is "self"', async () => {
@@ -310,6 +316,7 @@ test('deleting a trip the server has reaches the server, but other changes in it
   const titleBefore = server.table('items').get(itemId)?.title;
   phoneA.raw.prepare('UPDATE items SET title = ?, updated_at = ? WHERE id = ?').run('Changed', Date.now(), itemId);
   deleteTrip(tripId);
+  assert.equal(isOnTrip(tripId, USER_A), false, 'a deleted trip does not count');
 
   const result = await syncA();
   assert.equal(result.failed, 0);
