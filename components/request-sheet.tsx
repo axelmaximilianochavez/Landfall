@@ -8,16 +8,22 @@ import { Input } from '@/components/ui/input';
 import { SendOption, WHATSAPP_GREEN } from '@/components/ui/send-option';
 import { Text } from '@/components/ui/text';
 import type { Person } from '@/db/schema';
+import { askToPay, type AskResult } from '@/lib/friend-alerts';
 import { initialOfPerson } from '@/lib/person';
 
+/** Why the notification did not go out. */
+const NOT_SENT: Record<Exclude<AskResult, 'sent'>, (name: string) => string> = {
+  no_phone: (name) => `${name} has notifications turned off. You can send it with WhatsApp.`,
+  too_soon: (name) => `You already asked ${name} in the last 24 hours. You can still use WhatsApp.`,
+};
+
 /**
- * Asks someone on the trip to pay you back.
- *
- * WhatsApp works now: it opens WhatsApp with the message and you pick the
- * chat. The app notification needs accounts and a server, so it is only
- * shown for now. See docs/backend-todo.md.
+ * Asks someone on the trip to pay you back, with your own message.
+ * As a notification on their phone when they have joined the trip, or with
+ * WhatsApp, where you pick the chat.
  */
 export function RequestSheet({
+  tripId,
   visible,
   person,
   personIndex,
@@ -26,6 +32,7 @@ export function RequestSheet({
   tripTitle,
   onClose,
 }: {
+  tripId: string;
   visible: boolean;
   person?: Person;
   personIndex: number;
@@ -37,13 +44,40 @@ export function RequestSheet({
 }) {
   const draft = `Hi ${name}, for ${tripTitle} you owe me ${amount}. Can you send it when you have a moment? Thanks!`;
   const [message, setMessage] = useState(draft);
-  const [whatsApp, setWhatsApp] = useState(true);
+  const joined = !!person?.userId;
+  const [notify, setNotify] = useState(joined);
+  const [whatsApp, setWhatsApp] = useState(!joined);
   const [problem, setProblem] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  // The notification is out. WhatsApp may still come after it.
+  const [sent, setSent] = useState(false);
 
   const text = message.trim();
-  const canSend = whatsApp && text.length > 0;
+  const canSend = (notify || whatsApp) && text.length > 0 && !sending;
+
+  const sendNotification = async (payerId: string) => {
+    setSending(true);
+    try {
+      const result = await askToPay(tripId, payerId, text);
+      if (result === 'sent') {
+        setSent(true);
+        return true;
+      }
+      setProblem(NOT_SENT[result](name));
+      setNotify(false);
+      setWhatsApp(true);
+    } catch (error) {
+      setProblem((error as Error).message);
+    } finally {
+      setSending(false);
+    }
+    return false;
+  };
 
   const send = async () => {
+    setProblem(null);
+    if (notify && !sent && person && !(await sendNotification(person.id))) return;
+    if (!whatsApp) return;
     try {
       // No phone numbers yet, so WhatsApp asks which chat to send it to.
       await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`);
@@ -62,8 +96,10 @@ export function RequestSheet({
       // Reset on open, so the last person's message never shows.
       onShow={() => {
         setMessage(draft);
-        setWhatsApp(true);
+        setNotify(joined);
+        setWhatsApp(!joined);
         setProblem(null);
+        setSent(false);
       }}
       statusBarTranslucent
     >
@@ -100,6 +136,8 @@ export function RequestSheet({
                 value={message}
                 onChangeText={setMessage}
                 multiline
+                maxLength={300}
+                editable={!sent}
                 className="min-h-[88px] py-3"
                 textAlignVertical="top"
               />
@@ -114,10 +152,16 @@ export function RequestSheet({
                   }
                   iconClassName="bg-well"
                   title="Landfall notification"
-                  caption={`${name} gets it on their phone.`}
-                  badge="Soon"
-                  checked
-                  locked
+                  caption={
+                    sent
+                      ? `Sent to ${name}.`
+                      : joined
+                        ? `${name} gets it on their phone.`
+                        : `${name} has not joined with the app yet.`
+                  }
+                  checked={notify}
+                  locked={!joined || sent}
+                  onPress={() => setNotify((on) => !on)}
                 />
                 <SendOption
                   icon={<MaterialCommunityIcons name="whatsapp" size={21} color={WHATSAPP_GREEN} />}
@@ -129,11 +173,6 @@ export function RequestSheet({
                   divider
                 />
               </View>
-              {!whatsApp ? (
-                <Text variant="caption">
-                  Notifications come when Landfall has accounts. Turn on WhatsApp to send it now.
-                </Text>
-              ) : null}
               {problem ? (
                 <Text variant="caption" className="text-owed-strong">
                   {problem}
@@ -141,9 +180,15 @@ export function RequestSheet({
               ) : null}
             </View>
 
-            <Button size="block" disabled={!canSend} onPress={send}>
-              <Text>Send request</Text>
-            </Button>
+            {sent && !whatsApp ? (
+              <Button size="block" onPress={onClose}>
+                <Text>Done</Text>
+              </Button>
+            ) : (
+              <Button size="block" disabled={!canSend} onPress={send}>
+                <Text>{sending ? 'Sending…' : 'Send request'}</Text>
+              </Button>
+            )}
           </Pressable>
         </KeyboardAvoidingView>
       </Pressable>

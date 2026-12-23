@@ -6,9 +6,9 @@ other.
 
 | Feature | Works today | Needs the server |
 |---|---|---|
-| Ask someone to pay (Settle up → Ask) | WhatsApp: opens WhatsApp with the message, you pick the chat | App notification to their phone |
+| Ask someone to pay (Settle up → Ask) | A notification on their phone, or WhatsApp where you pick the chat | - |
 | Phone numbers | Yes, in Account, saved on this phone only | Save on the server and verify by SMS |
-| App notifications (push) | Reminders, and "Ana updated Lisbon" from Supabase (needs the Firebase keys, see README) | Payment requests |
+| App notifications (push) | Reminders, and changes, new people and payments from Supabase (needs the Firebase keys, see README) | - |
 | WhatsApp straight to the right chat | No, you pick the chat | Needs the person's phone number |
 | Invites and shared trips | Link is shown, opens nothing | Real tokens, join, sync |
 
@@ -32,11 +32,11 @@ other.
 
 ## 3. Payment requests
 
-- New table `payment_requests`: trip, from (who asks), to (who pays), amount,
-  currency, message, status (`sent`, `seen`, `paid`, `cancelled`), dates.
-- "Mark paid" on a request makes a settlement, like it does now.
-- Show "Requested 2 days ago" on the Settle up row, and allow a reminder after
-  some time (not more than once a day).
+- Done: Ask sends "Ana asks you to pay" with your text, once a day per person
+  (`ask_to_pay` in `supabase/migrations/*_payment_alerts.sql`). Mark paid sends
+  "Ana paid you" or "Ben got your payment".
+- Maybe later: show "Asked 2 days ago" on the Settle up row. The app does not
+  keep the requests, only the server knows the last time.
 
 ## 4. App notifications (push)
 
@@ -44,8 +44,7 @@ other.
   (`lib/friend-alerts.ts`), and the database sends the message
   (`supabase/migrations/*_friend_alerts.sql`).
 - Left: iOS needs an Apple push key (APNs), when we ship on iPhone.
-- Left: payment requests can use the same way. Tapping one opens
-  `landfall://trip/<id>/settle`.
+- Payments use the same way. Tapping one opens Settle up.
 
 ## 5. WhatsApp
 

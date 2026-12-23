@@ -4,6 +4,7 @@ import type { ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
 import { pairId } from '@/lib/id';
 
 import type * as schema from '../schema';
+import { noteNews } from './news';
 import { SYNC_TABLES, toPhone, toServer, type Row, type TableSpec } from './tables';
 
 /**
@@ -214,10 +215,14 @@ async function upload(
 export async function pull(db: Db, remote: Remote, userId: string): Promise<number> {
   // A trip this phone has never seen (joined here or on another phone) has
   // rows older than the saved cursors, so download everything once more.
+  // Kept until that is done, or a lost connection would leave half a trip.
   const known = new Set(db.all<{ id: string }>(sql`SELECT id FROM trips`).map((row) => row.id));
+  const unfinished = JSON.parse(getState(db, 'joining') ?? '[]') as string[];
+  const joining = new Set([...unfinished, ...(await remote.myTripIds()).filter((id) => !known.has(id))]);
+  if (joining.size) setState(db, 'joining', JSON.stringify([...joining]));
   // Also after an app update that syncs new columns: the old app left them out.
   const updated = getState(db, 'columns') !== COLUMNS;
-  const fresh = updated || (await remote.myTripIds()).some((id) => !known.has(id));
+  const fresh = updated || joining.size > 0;
 
   let pulled = 0;
   for (const spec of SYNC_TABLES) {
@@ -227,7 +232,7 @@ export async function pull(db: Db, remote: Remote, userId: string): Promise<numb
     let complete = true;
     for (;;) {
       const rows = await remote.changes(spec.name, after, PAGE);
-      const result = save(db, spec, rows, userId, updated);
+      const result = save(db, spec, rows, userId, updated, joining);
       pulled += result.saved;
       complete &&= result.complete;
       if (rows.length) {
@@ -242,20 +247,23 @@ export async function pull(db: Db, remote: Remote, userId: string): Promise<numb
     if (complete && newest) writeCursor(db, spec.name, newest);
   }
   if (updated) setState(db, 'columns', COLUMNS);
+  if (joining.size) setState(db, 'joining', '[]');
   return pulled;
 }
 
 /**
  * Saves downloaded rows. Last write wins: a row is only taken if it is newer
  * than the phone's copy, and then the phone's own pending change is dropped.
- * `again` also takes rows that are equally new.
+ * `again` also takes rows that are equally new. In a trip you are `joining`,
+ * nothing counts as news: all of it is new to you.
  */
 function save(
   db: Db,
   spec: TableSpec,
   rows: Row[],
   userId: string,
-  again: boolean
+  again: boolean,
+  joining: Set<string>
 ): { saved: number; complete: boolean } {
   if (!rows.length) return { saved: 0, complete: true };
   const table = sql.identifier(spec.name);
@@ -266,13 +274,13 @@ function save(
     const ids = rows.map((row) => row.id);
     const mine = new Map(
       tx
-        .all<{ id: string; updated_at: number }>(sql`SELECT id, updated_at FROM ${table} WHERE id IN (${list(ids)})`)
-        .map((row) => [row.id, row.updated_at])
+        .all<Row>(sql`SELECT * FROM ${table} WHERE id IN (${list(ids)})`)
+        .map((row) => [row.id as string, row])
     );
 
     for (const row of rows) {
-      const phoneUpdatedAt = mine.get(row.id as string);
-      const age = phoneUpdatedAt === undefined ? 1 : (row.updated_at as number) - phoneUpdatedAt;
+      const old = mine.get(row.id as string);
+      const age = old ? (row.updated_at as number) - (old.updated_at as number) : 1;
       if (age < 0 || (age === 0 && !again)) continue;
 
       const values = toPhone(spec, row);
@@ -301,6 +309,7 @@ function save(
           // The row is the server's now: no upload for it, and a pending
           // older change from this phone is dropped.
           one.run(sql`DELETE FROM sync_outbox WHERE table_name = ${spec.name} AND row_id = ${row.id}`);
+          if (age > 0 && !joining.has(row.trip_id as string)) noteNews(one, spec, row, old, userId);
         });
         saved++;
       } catch {

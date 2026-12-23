@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { setFriendAlerts } from '../lib/friend-alerts';
+import { askToPay, clearFriendAlerts, setFriendAlerts } from '../lib/friend-alerts';
 import { listenForTaps } from '../lib/notify';
-import { phone, tap } from './shims/expo-notifications';
+import { phone, shown, tap } from './shims/expo-notifications';
 
 process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://server.test';
 process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'test-key';
@@ -13,7 +13,10 @@ let asked: string[] = [];
 let online = true;
 globalThis.fetch = async (url, init) => {
   if (!online) throw new TypeError('Network request failed');
-  asked.push(`${String(url).split('/rpc/')[1]} ${JSON.parse(String(init?.body)).phone_token}`);
+  const name = String(url).split('/rpc/')[1];
+  const body = JSON.parse(String(init?.body));
+  asked.push(`${name} ${body.phone_token ?? Object.values(body).join(' ')}`);
+  if (name === 'ask_to_pay') return Response.json('too_soon');
   return new Response(null, { status: 204 });
 };
 
@@ -47,11 +50,31 @@ test('when Android blocks notifications, the server is not asked', async () => {
   assert.deepEqual(asked, []);
 });
 
-test("a tap on a friend's change opens the trip, a reminder opens its item", () => {
+test("a tap on a friend's change opens the trip, a reminder its item, a payment Settle up", () => {
   const opened: unknown[] = [];
   listenForTaps((target) => opened.push(target));
   tap({ type: 'trip-change', tripId: 'trip-1' });
   tap({ tripId: 'trip-1', itemId: 'item-1', fingerprint: 'x' });
+  tap({ type: 'trip-change', tripId: 'trip-1', screen: 'settle' });
   tap({ type: 'trip-change' }); // A deleted trip: only opens the app.
-  assert.deepEqual(opened, [{ tripId: 'trip-1' }, { tripId: 'trip-1', itemId: 'item-1' }]);
+  assert.deepEqual(opened, [
+    { tripId: 'trip-1' },
+    { tripId: 'trip-1', itemId: 'item-1' },
+    { tripId: 'trip-1', settle: true },
+  ]);
+});
+
+test('asking a friend to pay passes on what the server says', async () => {
+  assert.equal(await askToPay('trip-1', 'ben', 'Hi Ben'), 'too_soon');
+  assert.deepEqual(asked, ['ask_to_pay trip-1 ben Hi Ben']);
+  online = false;
+  await assert.rejects(askToPay('trip-1', 'ben', 'Hi Ben'), /connection/);
+});
+
+test('opening a trip removes only its own messages from the phone', async () => {
+  shown.set('a', { type: 'trip-change', tripId: 'trip-1' });
+  shown.set('b', { type: 'trip-change', tripId: 'trip-2' });
+  shown.set('reminder', { tripId: 'trip-1', itemId: 'item-1' });
+  await clearFriendAlerts('trip-1');
+  assert.deepEqual([...shown.keys()], ['b', 'reminder']);
 });

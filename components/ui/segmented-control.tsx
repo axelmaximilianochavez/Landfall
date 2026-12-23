@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native';
 
+import { NewDot } from '@/components/ui/new-mark';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
@@ -9,7 +10,8 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
 }: {
-  options: { value: T; label: string }[];
+  /** `isNew` puts a dot next to the label. */
+  options: { value: T; label: string; isNew?: boolean }[];
   value: T;
   onChange: (value: T) => void;
 }) {
@@ -24,7 +26,7 @@ export function SegmentedControl<T extends string>({
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             className={cn(
-              'flex-1 items-center rounded-full px-4 py-[9px]',
+              'flex-1 flex-row items-center justify-center gap-[6px] rounded-full px-4 py-[9px]',
               active ? 'bg-card' : 'active:opacity-70'
             )}
           >
@@ -36,6 +38,7 @@ export function SegmentedControl<T extends string>({
             >
               {option.label}
             </Text>
+            {option.isNew ? <NewDot className="h-[8px] w-[8px]" /> : null}
           </Pressable>
         );
       })}

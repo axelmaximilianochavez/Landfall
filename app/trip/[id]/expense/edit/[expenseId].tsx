@@ -3,10 +3,12 @@ import { useLocalSearchParams } from 'expo-router';
 import { ExpenseForm } from '@/components/expense-form';
 import { FormFallback } from '@/components/item-form-fallback';
 import { useTrip } from '@/db/queries/trip';
+import { useSeen, useUnread } from '@/db/queries/unread';
 
 export default function EditExpense() {
   const { id, expenseId } = useLocalSearchParams<{ id: string; expenseId: string }>();
   const { trip, error } = useTrip(id);
+  useSeen(useUnread(id).filter((row) => row.id === expenseId));
   const expense = trip?.expenses.find((candidate) => candidate.id === expenseId);
 
   if (!trip) return <FormFallback error={error} />;

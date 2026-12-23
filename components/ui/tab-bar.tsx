@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { NewCount } from '@/components/ui/new-mark';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
@@ -19,10 +20,13 @@ export type TabSpec<T extends string> = {
 export function TabBar<T extends string>({
   tabs,
   active,
+  counts,
   onChange,
 }: {
   tabs: TabSpec<T>[];
   active: T;
+  /** New things per tab, shown as a number on its icon. */
+  counts?: Partial<Record<T, number>>;
   onChange: (tab: T) => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -41,7 +45,10 @@ export function TabBar<T extends string>({
             accessibilityState={{ selected: isActive }}
             className="flex-1 items-center justify-center gap-[5px] active:opacity-60"
           >
-            {tab.icon(isActive ? ACTIVE : IDLE)}
+            <View>
+              {tab.icon(isActive ? ACTIVE : IDLE)}
+              <NewCount small count={counts?.[tab.key] ?? 0} className="absolute -top-[6px] left-[16px]" />
+            </View>
             <Text
               className={cn(
                 'text-[10.5px]',

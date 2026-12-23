@@ -161,6 +161,7 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
       </ScrollView>
 
       <RequestSheet
+        tripId={trip.id}
         visible={asking !== null}
         person={people[askingIndex]}
         personIndex={askingIndex}

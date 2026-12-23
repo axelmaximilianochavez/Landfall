@@ -57,6 +57,13 @@
       "when": 1797993007736,
       "tag": "0007_photo_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798013034964,
+      "tag": "0008_unread",
+      "breakpoints": true
     }
   ]
 }

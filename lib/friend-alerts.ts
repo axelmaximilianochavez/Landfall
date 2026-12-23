@@ -16,6 +16,13 @@ export const notificationsSupported =
 // The address the server has for this phone, so it can be taken back.
 const KEY = 'landfall.push-token.v1';
 
+/** Takes a trip's "Ana updated Lisbon" off the phone, once the trip is open. */
+export async function clearFriendAlerts(tripId: string): Promise<void> {
+  if (!notificationsSupported) return;
+  const { dismissFriendAlerts } = await import('./notify');
+  await dismissFriendAlerts(tripId);
+}
+
 /**
  * Makes the server match the switch in Settings: "Ana updated Lisbon" on this
  * phone, or not. The server sends the message (*_friend_alerts.sql).
@@ -41,4 +48,16 @@ export async function setFriendAlerts(on: boolean): Promise<'on' | 'off' | 'bloc
   if (error) throw new Error(error.message);
   await AsyncStorage.setItem(KEY, token);
   return 'on';
+}
+
+export type AskResult = 'sent' | 'no_phone' | 'too_soon';
+
+/**
+ * Sends "Ana asks you to pay" with your text to a friend's phone. What the
+ * answers mean is in the server's ask_to_pay (*_payment_alerts.sql).
+ */
+export async function askToPay(tripId: string, payerId: string, message: string): Promise<AskResult> {
+  const { data, error } = await supabase().rpc('ask_to_pay', { on_trip: tripId, payer_id: payerId, message });
+  if (error) throw new Error("Couldn't send it. Check your connection and try again.");
+  return data as AskResult;
 }

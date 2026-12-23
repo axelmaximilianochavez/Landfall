@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Pressable, View } from 'react-native';
 
+import { NewDot } from '@/components/ui/new-mark';
 import { Text } from '@/components/ui/text';
 import type { TimelineItem } from '@/db/queries/trip';
 import type { ItemKind } from '@/db/schema';
@@ -21,10 +22,13 @@ const KIND: Record<ItemKind, { label: string; dot: string; text: string; card: s
 
 export function TimelineItemCard({
   item,
+  isNew,
   onPress,
   onLongPress,
 }: {
   item: TimelineItem;
+  /** A friend added or changed it, and you have not opened it yet. */
+  isNew?: boolean;
   onPress?: () => void;
   onLongPress?: () => void;
 }) {
@@ -82,6 +86,7 @@ export function TimelineItemCard({
             {kind.label}
           </Text>
           {tag ? <Text variant="monoSm">{tag.toUpperCase()}</Text> : null}
+          {isNew ? <NewDot className="ml-auto" /> : null}
         </View>
         <Text variant="subtitle">{item.title}</Text>
         {subtitle ? (

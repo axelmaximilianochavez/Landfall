@@ -30,4 +30,17 @@ export const photoTrash = sqliteTable('photo_trash', {
   path: text('path').primaryKey(),
 });
 
+/**
+ * Friends' changes you have not opened yet (db/sync/news.ts). One row per
+ * thing to open, so 3 photos on one place are one.
+ */
+export const unread = sqliteTable('unread', {
+  /** Id of the item, expense, person or settlement. */
+  id: text('id').primaryKey(),
+  tripId: text('trip_id').notNull(),
+  kind: text('kind').$type<UnreadKind>().notNull(),
+});
+
+export type UnreadKind = 'item' | 'expense' | 'person' | 'settlement';
+export type Unread = typeof unread.$inferSelect;
 export type SyncOutboxEntry = typeof syncOutbox.$inferSelect;

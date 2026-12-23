@@ -9,6 +9,7 @@ import ReanimatedSwipeable, {
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { DeleteExpenseDialog } from '@/components/trip-confirm';
+import { NewDot } from '@/components/ui/new-mark';
 import { Text } from '@/components/ui/text';
 import { deleteExpense } from '@/db/queries/expense';
 import type { TripExpense } from '@/db/queries/trip';
@@ -132,11 +133,14 @@ function SwipeRow({
 
 export function ExpenseList({
   expenses,
+  newIds,
   people,
   baseCurrency,
   selfPersonId,
 }: {
   expenses: TripExpense[];
+  /** Expenses a friend added or changed that you have not opened yet. */
+  newIds: Set<string>;
   people: Person[];
   baseCurrency: string;
   selfPersonId?: string | null;
@@ -244,6 +248,7 @@ export function ExpenseList({
                       style={{ backgroundColor: TILE[category] }}
                     >
                       <AntDesign name={ICON[category]} size={16} color={CATEGORY_COLOR[category]} />
+                      {newIds.has(expense.id) ? <NewDot className="absolute -right-[3px] -top-[3px]" /> : null}
                     </View>
 
                     <View className="flex-1 gap-[2px]">

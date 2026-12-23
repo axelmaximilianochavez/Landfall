@@ -11,11 +11,21 @@ import { Button } from '@/components/ui/button';
 import { TripConfirm } from '@/components/trip-confirm';
 import { LandfallLogo } from '@/components/landfall-logo';
 import { SettingsView } from '@/components/settings-view';
+import { NewCount } from '@/components/ui/new-mark';
 import { Text } from '@/components/ui/text';
 import { deleteTrip, useTrips, type TripWithPeople } from '@/db/queries/trips';
+import { useUnread } from '@/db/queries/unread';
 import { daysUntil, formatTripDates } from '@/lib/date';
 
-function TripCard({ trip, onLongPress }: { trip: TripWithPeople; onLongPress: () => void }) {
+function TripCard({
+  trip,
+  newCount,
+  onLongPress,
+}: {
+  trip: TripWithPeople;
+  newCount: number;
+  onLongPress: () => void;
+}) {
   const countdown = daysUntil(trip.startDate);
   const names = trip.people.map((p) => p.displayName);
 
@@ -51,6 +61,7 @@ function TripCard({ trip, onLongPress }: { trip: TripWithPeople; onLongPress: ()
           size={32}
         />
       </View>
+      <NewCount count={newCount} className="absolute -right-[6px] -top-[7px]" />
     </Pressable>
   );
 }
@@ -64,9 +75,11 @@ function TripsList({
   error?: Error;
   onLongPress: (trip: TripWithPeople) => void;
 }) {
+  const unread = useUnread();
   return (
     <FlatList
       data={trips}
+      extraData={unread}
       keyExtractor={(trip) => trip.id}
       contentContainerClassName="gap-[18px] px-5 pb-7 pt-6"
       ListHeaderComponent={
@@ -114,7 +127,13 @@ function TripsList({
           </View>
         )
       }
-      renderItem={({ item }) => <TripCard trip={item} onLongPress={() => onLongPress(item)} />}
+      renderItem={({ item }) => (
+        <TripCard
+          trip={item}
+          newCount={unread.filter((row) => row.tripId === item.id).length}
+          onLongPress={() => onLongPress(item)}
+        />
+      )}
     />
   );
 }

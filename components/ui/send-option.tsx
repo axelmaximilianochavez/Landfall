@@ -1,6 +1,5 @@
 import { Pressable, View } from 'react-native';
 
-import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
@@ -16,7 +15,6 @@ export function SendOption({
   iconClassName,
   title,
   caption,
-  badge,
   checked,
   locked,
   radio,
@@ -27,7 +25,6 @@ export function SendOption({
   iconClassName: string;
   title: string;
   caption: string;
-  badge?: string;
   checked: boolean;
   locked?: boolean;
   radio?: boolean;
@@ -54,12 +51,9 @@ export function SendOption({
         {icon}
       </View>
       <View className="flex-1 gap-[2px]">
-        <View className="flex-row items-center gap-2">
-          <Text variant="body" className="text-[15px]">
-            {title}
-          </Text>
-          {badge ? <Badge label={badge} variant="transit" className="px-[8px] py-[3px]" /> : null}
-        </View>
+        <Text variant="body" className="text-[15px]">
+          {title}
+        </Text>
         <Text variant="caption">{caption}</Text>
       </View>
       <Checkbox checked={checked} className={cn(locked && 'opacity-40')} />

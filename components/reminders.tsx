@@ -6,8 +6,8 @@ import { notificationsSupported } from '@/lib/friend-alerts';
 import { planReminders } from '@/lib/reminders';
 
 /**
- * Keeps trip reminders scheduled, and opens the item or trip when a
- * notification is tapped.
+ * Keeps trip reminders scheduled, and opens the item, trip or Settle up when
+ * a notification is tapped.
  * Renders nothing; mounted once the database is ready (app/_layout.tsx).
  *
  * Flights and trains: 3 hours before. Stays and places: 1 hour before.
@@ -32,11 +32,15 @@ export function Reminders() {
     import('@/lib/notify')
       .then((notify) => {
         if (!active) return;
-        unsubscribe = notify.listenForTaps(({ tripId, itemId }) =>
-          itemId
-            ? router.push({ pathname: '/trip/[id]/item/[itemId]', params: { id: tripId, itemId } })
-            : router.push({ pathname: '/trip/[id]', params: { id: tripId } })
-        );
+        unsubscribe = notify.listenForTaps(({ tripId, itemId, settle }) => {
+          if (itemId) {
+            router.push({ pathname: '/trip/[id]/item/[itemId]', params: { id: tripId, itemId } });
+            return;
+          }
+          router.push({ pathname: '/trip/[id]', params: { id: tripId } });
+          // On top of the trip, so Done goes back to it.
+          if (settle) router.push({ pathname: '/trip/[id]/settle', params: { id: tripId } });
+        });
       })
       .catch(() => {});
     return () => {

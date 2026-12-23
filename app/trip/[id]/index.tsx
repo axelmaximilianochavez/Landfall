@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,7 +21,10 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useFillPendingRates } from '@/db/queries/expense';
 import { invitePerson, markInvited, useTrip } from '@/db/queries/trip';
+import { useSeen, useUnread } from '@/db/queries/unread';
+import type { UnreadKind } from '@/db/schema';
 import { formatTripDates } from '@/lib/date';
+import { clearFriendAlerts } from '@/lib/friend-alerts';
 import { currencySymbol } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { groupTimeline } from '@/lib/timeline';
@@ -45,6 +48,19 @@ export default function TripDetail() {
   const [invitingId, setInvitingId] = useState<string | null>(null);
   // Expenses saved offline get their exchange rate once we are online.
   useFillPendingRates(trip?.expenses ?? NO_EXPENSES, trip?.baseCurrency ?? '');
+
+  // Friends' changes you have not opened yet: numbers on the tabs, dots below.
+  const unread = useUnread(id);
+  const newIds = new Set(unread.map((row) => row.id));
+  const newOf = (kind: UnreadKind) => unread.filter((row) => row.kind === kind);
+  // These have no page of their own, so looking at the list is opening them.
+  const listed = tab === 'people' ? 'person' : tab === 'money' && moneyView === 'balances' ? 'settlement' : null;
+  useSeen(listed ? newOf(listed) : []);
+
+  // You are here now, so the message on the phone is old news.
+  useEffect(() => {
+    clearFriendAlerts(id).catch(() => {});
+  }, [id, unread.length]);
 
   if (error || !trip) {
     return (
@@ -114,6 +130,7 @@ export default function TripDetail() {
                         <TimelineItemCard
                           key={item.id}
                           item={item}
+                          isNew={newIds.has(item.id)}
                           onPress={() => router.push(`/trip/${trip.id}/item/${item.id}`)}
                           onLongPress={() => router.push(`/trip/${trip.id}/edit/${item.id}`)}
                         />
@@ -168,7 +185,14 @@ export default function TripDetail() {
 
           {tab === 'money' ? (
             <View className="gap-4">
-              <SegmentedControl options={MONEY_VIEWS} value={moneyView} onChange={setMoneyView} />
+              <SegmentedControl
+                options={MONEY_VIEWS.map((view) => ({
+                  ...view,
+                  isNew: newOf(view.value === 'balances' ? 'settlement' : 'expense').length > 0,
+                }))}
+                value={moneyView}
+                onChange={setMoneyView}
+              />
 
               {moneyView === 'expenses' ? (
                 <>
@@ -200,6 +224,7 @@ export default function TripDetail() {
                   ) : (
                     <ExpenseList
                       expenses={trip.expenses}
+                      newIds={newIds}
                       people={trip.people}
                       baseCurrency={trip.baseCurrency}
                       selfPersonId={selfId}
@@ -294,7 +319,15 @@ export default function TripDetail() {
         </Pressable>
       ) : null}
 
-      <TripTabBar active={tab} onChange={setTab} />
+      <TripTabBar
+        active={tab}
+        counts={{
+          timeline: newOf('item').length,
+          people: newOf('person').length,
+          money: newOf('expense').length + newOf('settlement').length,
+        }}
+        onChange={setTab}
+      />
 
       <PersonSheet
         visible={!!invitingId}

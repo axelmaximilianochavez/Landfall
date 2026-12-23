@@ -22,7 +22,7 @@ const CHANNELS = {
   // The server sends to this name (supabase/migrations/*_friend_alerts.sql).
   'friend-alerts': {
     name: "Friends' changes",
-    description: 'When someone changes a trip you share.',
+    description: 'When someone joins or changes a trip you share, pays you, or asks you to pay.',
   },
 };
 type Channel = keyof typeof CHANNELS;
@@ -126,14 +126,25 @@ export function syncReminders(plan: Reminder[]) {
 }
 
 
-/** A reminder opens its item. A friend's change opens the trip (no itemId). */
-export type NotificationTap = { tripId: string; itemId?: string };
+/** A reminder opens its item, a payment opens Settle up, a friend's change opens the trip. */
+export type NotificationTap = { tripId: string; itemId?: string; settle?: true };
 
 function tapOf(response: Notifications.NotificationResponse | null): NotificationTap | null {
   if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return null;
-  const { tripId, itemId } = response.notification.request.content.data ?? {};
+  const { tripId, itemId, screen } = response.notification.request.content.data ?? {};
   if (typeof tripId !== 'string') return null;
-  return typeof itemId === 'string' ? { tripId, itemId } : { tripId };
+  if (typeof itemId === 'string') return { tripId, itemId };
+  return screen === 'settle' ? { tripId, settle: true } : { tripId };
+}
+
+/** Removes the messages about this trip from the phone's list. */
+export async function dismissFriendAlerts(tripId: string): Promise<void> {
+  for (const { request } of await Notifications.getPresentedNotificationsAsync()) {
+    const data = request.content.data;
+    if (data?.type === 'trip-change' && data.tripId === tripId) {
+      await Notifications.dismissNotificationAsync(request.identifier);
+    }
+  }
 }
 
 /** Calls `onAlert` when a friend's change arrives while the app is open. */

@@ -204,7 +204,7 @@ function FriendAlertsRow({ on, onChange }: { on: boolean; onChange: (on: boolean
       .finally(() => setBusy(false));
   };
 
-  let caption = 'When someone changes a trip you share';
+  let caption = 'New people, changes and payments on shared trips';
   if (on && blocked) caption = 'Your phone blocks these. Tap to open its settings';
   else if (failed) caption = `Could not turn this ${on ? 'on' : 'off'} yet. Landfall will try again`;
 

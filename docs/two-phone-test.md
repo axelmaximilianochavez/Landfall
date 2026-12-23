@@ -39,6 +39,10 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 19 | 2 | Close the app on phone 1. On phone 2 add 3 photos to a place. | Phone 1 gets **one** notification, "<name> updated <trip>". Phone 2 gets none. A tap opens the trip. |
 | 20 | 1 | Settings → turn **Friends' changes** off. Wait 5 minutes, then change something on phone 2. | No notification on phone 1. The change still syncs. |
 | 21 | 1 | People → **New link**. On phone 2, tap the **old** link. | "This invite link is not valid any more". |
+| 22 | 1 | On phone 2 add 3 photos to one place and add an expense. Open phone 1, but not the trip. | The trip card shows **2**. Inside: Timeline 1, Money 1, and a dot on each. Opening them clears the dots and numbers. Phone 2 shows no numbers. |
+| 23 | 2 | Settle up → **Mark paid** on a payment from phone 2 to phone 1. | Phone 1 gets "<name> paid you". A tap opens Settle up, and Done goes back to the trip. |
+| 24 | 1 | Settle up → **Mark paid** on a payment from phone 2 to phone 1. | Phone 2 gets "<name> got your payment". Phone 1 gets none. |
+| 25 | 1 | Settle up → **Ask** → Send request. Then ask the same person again. | Phone 2 gets "<name> asks you to pay" with your text. The second time the app says you already asked. |
 
 ## If something fails
 
