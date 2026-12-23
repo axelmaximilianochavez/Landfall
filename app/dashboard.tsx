@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
@@ -17,7 +18,9 @@ import { Text } from '@/components/ui/text';
 import { deleteTrip, useTrips, type TripWithPeople } from '@/db/queries/trips';
 import { useUnread } from '@/db/queries/unread';
 import { countdownLabel, formatTripDates } from '@/lib/date';
+import { kindLook } from '@/lib/features';
 import { useT } from '@/lib/i18n';
+import { useColors } from '@/lib/theme';
 import { isMyTrip } from '@/lib/trip-friends';
 
 function TripCard({
@@ -30,6 +33,8 @@ function TripCard({
   onLongPress: () => void;
 }) {
   const t = useT();
+  const colors = useColors();
+  const look = kindLook(trip.kind);
   const countdown = countdownLabel(t, trip.startDate);
   const names = trip.people.map((p) => p.displayName);
   const canDelete = isMyTrip(trip);
@@ -47,16 +52,17 @@ function TripCard({
       }}
       delayLongPress={1000}
       accessibilityRole="button"
-      accessibilityHint={canDelete ? t('Long press to delete this trip') : undefined}
+      accessibilityHint={canDelete ? t('Long press to delete this event') : undefined}
       className="bg-card gap-4 rounded-3xl p-[18px] active:opacity-90"
     >
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-[5px]">
-          {countdown ? (
-            <Text variant="monoSm" className="text-place">
-              {countdown}
+          <View className="flex-row items-center gap-[6px]">
+            <MaterialCommunityIcons name={look.icon} size={13} color={countdown ? colors.place : colors.subtle} />
+            <Text variant="monoSm" className={countdown ? 'text-place' : undefined}>
+              {countdown ?? t(look.label).toUpperCase()}
             </Text>
-          ) : null}
+          </View>
           <Text variant="h2">{trip.title}</Text>
           <Text variant="bodySm" className="text-muted-foreground">
             {formatTripDates(t, trip.startDate, trip.endDate)}
@@ -92,9 +98,9 @@ function TripsList({
       contentContainerClassName="gap-[18px] px-5 pb-7 pt-6"
       ListHeaderComponent={
         <View className="mb-[18px] flex-row items-center justify-between gap-4">
-          <Text variant="display">{t('Your trips')}</Text>
+          <Text variant="display">{t('Your events')}</Text>
           <Button size="sm" className="rounded-[12px]" onPress={() => router.push('/trip/new')}>
-            <Text className="text-[14px]">{t('New trip')}</Text>
+            <Text className="text-[14px]">{t('New event')}</Text>
           </Button>
         </View>
       }
@@ -112,25 +118,25 @@ function TripsList({
             <View className="opacity-35">
               <LandfallLogo size={40} />
             </View>
-            <Text variant="title">{t('Nothing booked yet')}</Text>
+            <Text variant="title">{t('No events yet')}</Text>
             <Text
               variant="bodySm"
               className="text-muted-foreground max-w-[220px] text-center leading-[19px]"
             >
-              {t('Add a flight, a hotel or a place and it lands on the timeline in date order.')}
+              {t('A trip, a day with friends, a dinner: plan it, split the costs and keep the photos together.')}
             </Text>
             <Button
               className="mt-1 rounded-[12px] px-[22px] py-3"
               onPress={() => router.push('/trip/new')}
             >
-              <Text className="text-[14px]">{t('Create your first trip')}</Text>
+              <Text className="text-[14px]">{t('Create your first event')}</Text>
             </Button>
             <Button
               variant="outline"
               className="rounded-[12px] px-[22px] py-3"
               onPress={() => router.push('/join')}
             >
-              <Text className="text-[14px]">{t("Join a friend's trip")}</Text>
+              <Text className="text-[14px]">{t("Join a friend's event")}</Text>
             </Button>
           </View>
         )
@@ -173,9 +179,9 @@ export default function Dashboard() {
       <TripConfirm
         visible={!!pendingDelete}
         people={pendingDelete?.people ?? []}
-        title={t('Delete {name}?', { name: pendingDelete?.title ?? t('this trip') })}
+        title={t('Delete {name}?', { name: pendingDelete?.title ?? t('this event') })}
         message={t('Every flight, stay, place, expense and photo in it goes too. This cannot be undone.')}
-        confirmLabel={t('Delete trip')}
+        confirmLabel={t('Delete event')}
         cancelLabel={t('Keep it')}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {

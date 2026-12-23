@@ -2,7 +2,7 @@ import type { Photo } from '../schema';
 
 export type NewPhotoInput = {
   tripId: string;
-  itemId: string;
+  itemId: string | null;
   assetId: string | null;
   uri: string;
   takenAt: Date;
@@ -17,7 +17,7 @@ const unavailable = () => {
 };
 
 /** No database on web (see db/client.web.ts), so there are never any photos. */
-export function useItemPhotos(_itemId: string): { photos: Photo[]; error?: Error } {
+export function useItemPhotos(_tripId: string, _itemId: string | null): { photos: Photo[]; error?: Error } {
   return { photos: [] };
 }
 

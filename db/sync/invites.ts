@@ -45,7 +45,7 @@ export async function getInvite(tripId: string): Promise<string> {
     await requestSync(false);
     made = await makeInvite(tripId);
     if (made.error?.code === '42501') {
-      throw new Error(getT()('The trip is not on the server yet. Try again in a moment.'));
+      throw new Error(getT()('The event is not on the server yet. Try again in a moment.'));
     }
   }
   if (made.error) throw inviteError(made.error);
@@ -108,6 +108,6 @@ export async function joinWithInvite(
 function inviteError(error: PostgrestError): Error {
   const t = getT();
   if (error.code === 'P0002') return new Error(t('This invite link is not valid any more'));
-  if (error.code === '42501') return new Error(t('Sign in to join a trip'));
+  if (error.code === '42501') return new Error(t('Sign in to join an event'));
   return new Error(t('Could not reach Landfall. Check your connection and try again.'));
 }

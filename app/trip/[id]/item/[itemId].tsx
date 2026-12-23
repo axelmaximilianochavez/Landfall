@@ -14,6 +14,6 @@ export default function ItemDetailScreen() {
   const item = trip?.items.find((candidate) => candidate.id === itemId);
 
   if (!trip) return <FormFallback error={error} />;
-  if (!item) return <FormFallback message={t('This item is no longer on the trip.')} />;
+  if (!item) return <FormFallback message={t('This item is no longer in the event.')} />;
   return <ItemDetail trip={trip} item={item} />;
 }

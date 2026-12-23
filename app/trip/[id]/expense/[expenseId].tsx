@@ -14,6 +14,6 @@ export default function ExpenseDetailScreen() {
   const expense = trip?.expenses.find((candidate) => candidate.id === expenseId);
 
   if (!trip) return <FormFallback error={error} />;
-  if (!expense) return <FormFallback message={t('This expense is no longer on the trip.')} />;
+  if (!expense) return <FormFallback message={t('This expense is no longer in the event.')} />;
   return <ExpenseDetail trip={trip} expense={expense} />;
 }

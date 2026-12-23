@@ -42,7 +42,7 @@ export function useSyncStatus(): SyncStatus {
 
 /** One line for the Account tab. */
 export function describeSync(t: T, status: SyncStatus): string {
-  if (status.state === 'signed-out') return t('Sign in with Google to share your trips.');
+  if (status.state === 'signed-out') return t('Sign in with Google to share your events.');
   if (status.state === 'syncing') return t('Syncing…');
   if (status.state === 'error') return t('Could not sync: {error}', { error: status.error ?? '' });
   if (status.refused) {

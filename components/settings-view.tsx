@@ -1,11 +1,11 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
-import { AppState, KeyboardAvoidingView, Linking, Pressable, ScrollView, Switch, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AppState, KeyboardAvoidingView, Linking, ScrollView, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { CurrencyList } from '@/components/currency-picker';
 import { Postcard } from '@/components/postcard';
 import { Badge } from '@/components/ui/badge';
+import { Row, Rows, Toggle } from '@/components/ui/rows';
 import { iconStroke } from '@/components/ui/tab-bar';
 import { Text } from '@/components/ui/text';
 import { TilePicker, type Tile } from '@/components/ui/tile-picker';
@@ -16,8 +16,7 @@ import { notificationsSupported, setFriendAlerts } from '@/lib/friend-alerts';
 import { setLanguage, useT, type Label, type Language } from '@/lib/i18n';
 import { currencyName } from '@/lib/money';
 import { useProfile } from '@/lib/profile';
-import { setTheme, useColors, useTheme, type Theme } from '@/lib/theme';
-import { cn } from '@/lib/utils';
+import { setTheme, useTheme, type Theme } from '@/lib/theme';
 
 const GREETING: Record<Language, { hello: string; line: string }> = {
   en: { hello: 'Hello', line: 'Where to next?' },
@@ -114,7 +113,7 @@ export function SettingsView() {
               icon="cash"
               tint="settled"
               label={t('Default currency')}
-              caption={profile ? t('{currency}, for new trips', { currency: currencyName(t, profile.currency) }) : t('For new trips')}
+              caption={profile ? t('{currency}, for new events', { currency: currencyName(t, profile.currency) }) : t('For new events')}
               value={profile?.currency}
               onPress={() => setPickingCurrency((open) => !open)}
             />
@@ -136,7 +135,7 @@ export function SettingsView() {
             <Row
               icon="bell-outline"
               tint="transit"
-              label={t('Trip reminders')}
+              label={t('Event reminders')}
               caption={t('Before a flight, train, stay or place')}
               value={t('On')}
             />
@@ -205,7 +204,7 @@ function FriendAlertsRow({ on, onChange }: { on: boolean; onChange: (on: boolean
       .finally(() => setBusy(false));
   };
 
-  let caption = t('New people, changes and payments on shared trips');
+  let caption = t('New people, changes and payments in shared events');
   if (on && blocked) caption = t('Your phone blocks these. Tap to open its settings');
   else if (failed) {
     caption = on
@@ -234,87 +233,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Rows as separate cards: round outside, almost square where they meet. */
-function Rows({ children }: { children: ReactNode }) {
-  return <View className="gap-[3px] overflow-hidden rounded-3xl">{children}</View>;
-}
-
-const TINT = {
-  settled: { box: 'bg-settled-muted', icon: 'settledStrong' },
-  transit: { box: 'bg-transit-muted', icon: 'transitStrong' },
-  stay: { box: 'bg-stay-muted', icon: 'stay' },
-  place: { box: 'bg-place-muted', icon: 'placeStrong' },
-} as const;
-
-function Row({
-  icon,
-  tint,
-  label,
-  caption,
-  value,
-  right,
-  onPress,
-}: {
-  icon: ComponentProps<typeof MaterialCommunityIcons>['name'];
-  tint: keyof typeof TINT;
-  label: string;
-  caption?: string;
-  value?: string;
-  right?: ReactNode;
-  onPress?: () => void;
-}) {
-  const colors = useColors();
-  const Box = onPress ? Pressable : View;
-  return (
-    <Box
-      onPress={onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
-      className={cn(
-        'bg-card min-h-[68px] flex-row items-center gap-[14px] rounded-[6px] px-4 py-3',
-        onPress && 'active:opacity-70'
-      )}
-    >
-      <View className={cn('h-[40px] w-[40px] items-center justify-center rounded-full', TINT[tint].box)}>
-        <MaterialCommunityIcons name={icon} size={20} color={colors[TINT[tint].icon]} />
-      </View>
-      <View className="flex-1 gap-[2px]">
-        <Text variant="body" className="font-body-medium">
-          {label}
-        </Text>
-        {caption ? <Text variant="caption">{caption}</Text> : null}
-      </View>
-      {right ?? (
-        <Text variant="body" className="text-muted-foreground">
-          {value}
-          {onPress ? '  ›' : ''}
-        </Text>
-      )}
-    </Box>
-  );
-}
-
 function Soon() {
   const t = useT();
   return <Badge label={t('Soon')} variant="transit" className="self-center px-[8px] py-[3px]" />;
-}
-
-function Toggle({
-  on,
-  disabled,
-  onChange,
-}: {
-  on: boolean;
-  disabled: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  const colors = useColors();
-  return (
-    <Switch
-      value={on}
-      disabled={disabled}
-      onValueChange={onChange}
-      trackColor={{ true: colors.transit, false: colors.input }}
-      thumbColor="#FFFFFF"
-    />
-  );
 }

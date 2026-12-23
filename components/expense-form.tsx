@@ -422,7 +422,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
             {twin ? (
               <View className="gap-1">
                 <Text variant="caption" className="text-owed-strong">
-                  {t('“{name}” is already on this trip: {payer} {amount}. Edit that one, or use another name.', {
+                  {t('“{name}” is already in this event: {payer} {amount}. Edit that one, or use another name.', {
                     name: twin.description,
                     payer: twinPayer?.isSelf
                       ? t('you paid')

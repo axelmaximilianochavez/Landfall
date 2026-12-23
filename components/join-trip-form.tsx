@@ -53,7 +53,7 @@ export function JoinTripForm({
                   ringClassName="border-background"
                 />
                 <Text variant="caption">
-                  {plural(t, trip.people.length, '1 person already on this trip', '{n} people already on this trip')}
+                  {plural(t, trip.people.length, '1 person already in this event', '{n} people already in this event')}
                 </Text>
               </View>
             ) : null}
@@ -61,7 +61,7 @@ export function JoinTripForm({
 
           {typed.length ? (
             <View className="gap-[7px]">
-              <Text variant="label">{t('Are you already on the trip?')}</Text>
+              <Text variant="label">{t('Are you already in the event?')}</Text>
               <View className="flex-row flex-wrap gap-2">
                 {typed.map((person) => (
                   <Choice
@@ -99,11 +99,11 @@ export function JoinTripForm({
           ) : null}
 
           <Button size="block" onPress={submit} disabled={busy}>
-            <Text>{busy ? t('Joining…') : t('Join trip')}</Text>
+            <Text>{busy ? t('Joining…') : t('Join event')}</Text>
           </Button>
 
           <Text variant="caption" className="text-center">
-            {t('Anyone on a trip can add items and log spend.')}
+            {t('Anyone in an event can add and change things.')}
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>

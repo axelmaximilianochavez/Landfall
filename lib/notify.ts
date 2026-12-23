@@ -17,13 +17,13 @@ import { REMINDER_PREFIX, type Reminder } from '@/lib/reminders';
 /** The two kinds in Android's own settings, where each can be silenced. */
 const CHANNELS = {
   'trip-reminders': {
-    name: 'Trip reminders',
+    name: 'Event reminders',
     description: 'Before a flight, a train, a check-in or a planned place.',
   },
   // The server sends to this name (supabase/migrations/*_friend_alerts.sql).
   'friend-alerts': {
     name: "Friends' changes",
-    description: 'When someone joins or changes a trip you share, pays you, or asks you to pay.',
+    description: 'When someone joins or changes an event you share, pays you, or asks you to pay.',
   },
 } satisfies Record<string, { name: Label; description: Label }>;
 type Channel = keyof typeof CHANNELS;

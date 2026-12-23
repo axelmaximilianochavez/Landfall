@@ -1,3 +1,5 @@
+import type { Feature } from '@/lib/features';
+
 import type { Person, Trip } from '../schema';
 
 export type TripWithPeople = Trip & { people: Person[] };
@@ -40,6 +42,12 @@ export function setTripAlbum(_tripId: string, _albumUrl: string | null): void {
 }
 
 export function setTripLock(_tripId: string, _locked: boolean): void {
+  throw new Error(
+    'Cannot change a trip on web: the database is unavailable there. Run on iOS or Android.'
+  );
+}
+
+export function setFeature(_tripId: string, _feature: Feature, _on: boolean): void {
   throw new Error(
     'Cannot change a trip on web: the database is unavailable there. Run on iOS or Android.'
   );

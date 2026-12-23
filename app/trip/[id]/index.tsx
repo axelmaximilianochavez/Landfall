@@ -17,14 +17,16 @@ import { TripRouteMap } from '@/components/trip-route-map';
 import { TripTabBar, type TripTab } from '@/components/trip-tab-bar';
 import { AvatarStack, PersonAvatar } from '@/components/ui/avatar-stack';
 import { BackButton } from '@/components/ui/back-button';
+import { NewDot } from '@/components/ui/new-mark';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useFillPendingRates } from '@/db/queries/expense';
-import { invitePerson, markInvited, useTrip } from '@/db/queries/trip';
+import { invitePerson, markInvited, useTrip, type FullTrip } from '@/db/queries/trip';
 import { useSeen, useUnread } from '@/db/queries/unread';
 import type { UnreadKind } from '@/db/schema';
 import { formatTripDates } from '@/lib/date';
+import { featureOn } from '@/lib/features';
 import { clearFriendAlerts } from '@/lib/friend-alerts';
 import { useT, type Label } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/money';
@@ -42,12 +44,24 @@ const MONEY_VIEWS: { value: MoneyView; label: Label }[] = [
   { value: 'balances', label: 'Balances' },
 ];
 
+/** The pages of an event: only what it uses. */
+function tabsOf(trip: FullTrip | undefined): TripTab[] {
+  if (!trip) return [];
+  const timeline = featureOn(trip, 'timeline');
+  return [
+    ...(timeline ? (['timeline', 'route'] as const) : []),
+    'people',
+    ...(featureOn(trip, 'expenses') ? (['money'] as const) : []),
+  ];
+}
+
 export default function TripDetail() {
   const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
   const { trip, error } = useTrip(id);
-  const [tab, setTab] = useState<TripTab>('timeline');
+  // Null: the first page this event has.
+  const [picked, setTab] = useState<TripTab | null>(null);
   // The Money tab: what was spent, or who owes whom.
   const [moneyView, setMoneyView] = useState<MoneyView>('expenses');
   // Id of the person whose invite sheet is open, or null when closed.
@@ -60,6 +74,8 @@ export default function TripDetail() {
   const newIds = new Set(unread.map((row) => row.id));
   const newOf = (kind: UnreadKind) => unread.filter((row) => row.kind === kind);
   // These have no page of their own, so looking at the list is opening them.
+  const tabs = tabsOf(trip);
+  const tab = picked && tabs.includes(picked) ? picked : (tabs.find((key) => key !== 'people') ?? 'people');
   const listed = tab === 'people' ? 'person' : tab === 'money' && moneyView === 'balances' ? 'settlement' : null;
   useSeen(listed ? newOf(listed) : []);
 
@@ -74,7 +90,7 @@ export default function TripDetail() {
         <BackButton fallback="/dashboard" />
         <View className="flex-1 items-center justify-center">
           <Text variant="bodySm" className="text-muted-foreground text-center">
-            {error ? error.message : t('This trip no longer exists.')}
+            {error ? error.message : t('This event no longer exists.')}
           </Text>
         </View>
       </SafeAreaView>
@@ -101,10 +117,11 @@ export default function TripDetail() {
                 {trip.title}
               </Text>
               <Text variant="caption">{t('Details')}</Text>
+              {newOf('photo').length ? <NewDot className="self-center" /> : null}
             </View>
             <Text variant="caption">
-              {formatTripDates(t, trip.startDate, trip.endDate)} ·{' '}
-              {t('totals in {currency}', { currency: trip.baseCurrency })}
+              {formatTripDates(t, trip.startDate, trip.endDate)}
+              {tabs.includes('money') ? ` · ${t('totals in {currency}', { currency: trip.baseCurrency })}` : ''}
             </Text>
           </Pressable>
           <AvatarStack
@@ -199,7 +216,7 @@ export default function TripDetail() {
                 <Text variant="bodySm" className="text-muted-foreground">
                   {locked
                     ? t('The plan is locked. Everyone here can still log spend.')
-                    : t('Everyone here can add items and log spend.')}
+                    : t('Everyone here can add and change things.')}
                 </Text>
               </View>
 
@@ -237,6 +254,7 @@ export default function TripDetail() {
                     expenses={trip.expenses}
                     baseCurrency={trip.baseCurrency}
                     selfPersonId={selfId}
+                    kind={trip.kind}
                   />
                   {trip.expenses.length === 0 ? (
                     <View className="bg-card items-center gap-3 rounded-lg px-6 py-[34px]">
@@ -334,7 +352,7 @@ export default function TripDetail() {
             className="flex-1"
             variant={trip.expenses.length ? 'settle' : 'outline'}
             size="sm"
-            disabled={trip.expenses.length === 0}
+            disabled={trip.expenses.length + trip.settlements.length === 0}
             onPress={() => router.push(`/trip/${trip.id}/settle`)}
           >
             <Text className="text-[15px]">{t('Settle up')}</Text>
@@ -347,7 +365,7 @@ export default function TripDetail() {
         <Pressable
           onPress={() => router.push(`/trip/${trip.id}/add`)}
           accessibilityRole="button"
-          accessibilityLabel={t('Add to trip')}
+          accessibilityLabel={t('Add to event')}
           className="bg-primary absolute bottom-[92px] right-5 h-[52px] w-[52px] items-center justify-center rounded-full active:opacity-90"
           style={{ elevation: 4 }}
         >
@@ -356,6 +374,7 @@ export default function TripDetail() {
       ) : null}
 
       <TripTabBar
+        tabs={tabs}
         active={tab}
         counts={{
           timeline: newOf('item').length,

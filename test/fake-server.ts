@@ -20,6 +20,10 @@ function wholeNumberColumns(): Set<string> {
 }
 
 const WHOLE_NUMBERS = wholeNumberColumns();
+/** Columns an older app does not send yet, and what the server puts there. */
+const DEFAULTS: Record<string, Row> = {
+  trips: { kind: 'trip', has_timeline: true, has_expenses: true, has_photos: true },
+};
 /** What a trip's lock stops. */
 const PLAN = new Set(['segments', 'places', 'items', 'item_people']);
 
@@ -100,8 +104,10 @@ export class FakeServer {
       if (!this.isMember(tripId, userId)) throw new RejectedError('violates row-level security policy', '42501');
     }
 
-    for (const row of structuredClone(rows)) {
-      const old = this.table(table).get(row.id as string);
+    for (const sent of structuredClone(rows)) {
+      const old = this.table(table).get(sent.id as string);
+      // An older app leaves new columns out: they keep their value, or get the default.
+      const row: Row = { ...(old ?? DEFAULTS[table]), ...sent };
       if (old && (row.updated_at as number) < (old.updated_at as number)) continue; // last write wins
       if (old) row.created_at = old.created_at;
       if (old && table === 'trips' && old.owner_user_id) row.owner_user_id = old.owner_user_id;

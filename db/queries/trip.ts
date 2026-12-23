@@ -22,6 +22,7 @@ import {
   type Expense,
   type ExpenseShare,
   type Person,
+  type Photo,
   type Place,
   type Segment,
   type Settlement,
@@ -41,6 +42,7 @@ export type FullTrip = Trip & {
   items: TimelineItem[];
   expenses: TripExpense[];
   settlements: Settlement[];
+  photos: Photo[];
 };
 
 // Every table this read touches, so adding an item refreshes the timeline
@@ -55,6 +57,7 @@ const TRIP_TABLES = [
   expenses,
   expenseShares,
   settlements,
+  photos,
 ].map(getTableName);
 
 /** One trip with everything the detail screen renders. */
@@ -82,6 +85,7 @@ export function findTrip(tripId: string) {
         where: isNull(settlements.deletedAt),
         orderBy: [asc(settlements.paidAt)],
       },
+      photos: { where: isNull(photos.deletedAt), orderBy: [asc(photos.takenAt)] },
     },
   });
 }

@@ -9,23 +9,27 @@ import { trashPhotos } from './trash';
 
 const PHOTO_TABLES = [photos].map(getTableName);
 
-/** An item's photos, oldest first, kept live so a new one appears at once. */
-export function useItemPhotos(itemId: string): { photos: Photo[]; error?: Error } {
+/** Photos of a stay or place, or the event's own (no item). Oldest first, and live. */
+export function useItemPhotos(tripId: string, itemId: string | null): { photos: Photo[]; error?: Error } {
   const { data, error } = useLiveTables(
     () =>
       db.query.photos.findMany({
-        where: and(eq(photos.itemId, itemId), isNull(photos.deletedAt)),
+        where: and(
+          eq(photos.tripId, tripId),
+          itemId ? eq(photos.itemId, itemId) : isNull(photos.itemId),
+          isNull(photos.deletedAt)
+        ),
         orderBy: [asc(photos.takenAt)],
       }),
     PHOTO_TABLES,
-    [itemId]
+    [tripId, itemId]
   );
   return { photos: (data ?? []) as Photo[], error };
 }
 
 export type NewPhotoInput = {
   tripId: string;
-  itemId: string;
+  itemId: string | null;
   assetId: string | null;
   uri: string;
   takenAt: Date;

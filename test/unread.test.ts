@@ -82,6 +82,12 @@ test('an exchange rate the app fills in later is not news', async () => {
   assert.deepEqual(news(), []);
 });
 
+test("photos of the event itself are one new thing, on its Details page", async () => {
+  for (const id of [randomUUID(), randomUUID()]) friendSaves('photos', id, { ...photo(), item_id: null });
+  await syncA();
+  assert.deepEqual(findUnread().all(), [{ id: tripId, tripId, kind: 'photo' }]);
+});
+
 test("a friend's new name is not news", async () => {
   friendSaves('people', bea, { display_name: 'Beatriz' });
   await syncA();

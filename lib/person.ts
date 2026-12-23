@@ -22,7 +22,7 @@ export function inviteStatusOf(person: Person): InviteStatus {
 }
 
 /**
- * People arrive from either end: a name (added under "Travelling with") or an
+ * People arrive from either end: a name (added under "Who's coming") or an
  * email (invited directly, before we know what they are called).
  */
 export function displayNameOf(person: Person): string {

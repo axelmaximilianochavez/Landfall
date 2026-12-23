@@ -35,12 +35,12 @@ export const photoTrash = sqliteTable('photo_trash', {
  * thing to open, so 3 photos on one place are one.
  */
 export const unread = sqliteTable('unread', {
-  /** Id of the item, expense, person or settlement. */
+  /** Id of the item, expense, person or settlement. For the event's own photos, the event's id. */
   id: text('id').primaryKey(),
   tripId: text('trip_id').notNull(),
   kind: text('kind').$type<UnreadKind>().notNull(),
 });
 
-export type UnreadKind = 'item' | 'expense' | 'person' | 'settlement';
+export type UnreadKind = 'item' | 'expense' | 'person' | 'settlement' | 'photo';
 export type Unread = typeof unread.$inferSelect;
 export type SyncOutboxEntry = typeof syncOutbox.$inferSelect;

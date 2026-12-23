@@ -13,6 +13,8 @@ import Svg, { Line } from 'react-native-svg';
 
 import { Text } from '@/components/ui/text';
 import type { TripExpense } from '@/db/queries/trip';
+import type { EventKind } from '@/db/schema';
+import { kindLook } from '@/lib/features';
 import { plural, useT } from '@/lib/i18n';
 import {
   CATEGORY_COLOR,
@@ -36,10 +38,12 @@ export function MoneySummary({
   expenses,
   baseCurrency,
   selfPersonId,
+  kind,
 }: {
   expenses: TripExpense[];
   baseCurrency: string;
   selfPersonId?: string | null;
+  kind: EventKind;
 }) {
   const t = useT();
   const colors = useColors();
@@ -124,7 +128,11 @@ export function MoneySummary({
       </View>
 
       <View className="w-[96px] justify-between py-4 pl-2 pr-4">
-        <MaterialCommunityIcons name="airplane-takeoff" size={20} color={colors.place} />
+        <MaterialCommunityIcons
+          name={kind === 'trip' ? 'airplane-takeoff' : kindLook(kind).icon}
+          size={20}
+          color={colors.place}
+        />
         <View className="gap-[3px]">
           <Text variant="monoSm" className="text-ink-subtle">
             {t('YOURS')}

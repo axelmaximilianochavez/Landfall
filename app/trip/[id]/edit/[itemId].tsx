@@ -17,7 +17,7 @@ export default function EditItem() {
   if (trip.lockedAt) return <LockedFallback />;
   // Deleting the item pops this screen, but the live query can re-render once
   // more before that happens — so a missing item is a normal transient state.
-  if (!item) return <FormFallback message={t('This item is no longer on the trip.')} />;
+  if (!item) return <FormFallback message={t('This item is no longer in the event.')} />;
 
   // Keyed so the form re-initialises if the route is reused for another item.
   return <ItemForm key={item.id} trip={trip} item={item} />;

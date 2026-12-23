@@ -24,7 +24,7 @@ export interface PhotoFiles {
 }
 
 const PHOTOS = sql`
-  photos JOIN items ON items.id = photos.item_id JOIN trips ON trips.id = photos.trip_id
+  photos LEFT JOIN items ON items.id = photos.item_id JOIN trips ON trips.id = photos.trip_id
   WHERE photos.deleted_at IS NULL AND items.deleted_at IS NULL AND trips.deleted_at IS NULL`;
 const EXPENSES = sql`
   expenses JOIN trips ON trips.id = expenses.trip_id

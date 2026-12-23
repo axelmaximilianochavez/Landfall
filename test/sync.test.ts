@@ -138,6 +138,24 @@ test('a locked plan undoes what a friend changes, without a dot for anyone', asy
   assert.equal(tripOn(phoneB, tripId).lockedAt, null);
 });
 
+test('what an event is and uses reaches the friend', async () => {
+  const dinner = createTrip({ title: 'Dinner', kind: 'hangout', features: ['expenses', 'photos'] });
+  await syncA();
+  server.join(dinner, USER_B, randomUUID(), 'Bea');
+  await syncB();
+  const { kind, hasTimeline, hasExpenses, hasPhotos } = tripOn(phoneB, dinner);
+  assert.deepEqual([kind, hasTimeline, hasExpenses, hasPhotos], ['hangout', false, true, true]);
+
+  // An older app on the friend's phone sends the event back without the new columns.
+  const { kind: _k, has_timeline: _t, has_expenses: _e, has_photos: _p, ...old } = server.table('trips').get(dinner)!;
+  server.write(USER_B, 'trips', [{ ...old, title: 'Big dinner', updated_at: Date.now() + 5 }]);
+  await syncA();
+  assert.equal(tripOn(phoneA, dinner).title, 'Big dinner');
+  assert.equal(tripOn(phoneA, dinner).hasTimeline, false, 'and nothing is turned on by it');
+  deleteTrip(dinner);
+  await syncA();
+});
+
 test('last write wins, whichever phone syncs first', async () => {
   const edit = (raw: DatabaseSync, title: string, at: number) =>
     raw.prepare('UPDATE items SET title = ?, updated_at = ? WHERE id = ?').run(title, at, itemId);

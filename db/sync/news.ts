@@ -27,7 +27,10 @@ function newsIn(spec: TableSpec, row: Row, old: Row | undefined, userId: string)
       return { id, kind: 'item' };
     case 'photos':
       // You see it on its place. Later changes are the upload finishing.
-      return old ? null : { id: row.item_id as string, kind: 'item' };
+      if (old) return null;
+      return row.item_id
+        ? { id: row.item_id as string, kind: 'item' }
+        : { id: row.trip_id as string, kind: 'photo' };
     case 'expenses':
       return old && onlyFinished(spec, row, old) ? null : { id, kind: 'expense' };
     case 'settlements':

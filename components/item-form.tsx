@@ -468,51 +468,53 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
             </View>
           )}
 
-          {/* Always shown, even with no destinations yet, so the + is there
-              to add the first one. */}
-          <View className="gap-[9px]">
-            <View className="gap-[3px]">
-              <Text variant="label">{t('Destination')}</Text>
-              <Text variant="caption">
-                {!segments.length
-                  ? t('None yet — tap + to add one.')
-                  : segmentTouched || !segmentId
-                    ? t('Tap to change. Leave it off and the date decides.')
-                    : t('Chosen from the date — tap to override.')}
-              </Text>
-            </View>
-            <View className="flex-row flex-wrap gap-2">
-              {segments.map((segment) => {
-                const on = segment.id === segmentId;
-                return (
-                  <Pressable
-                    key={segment.id}
-                    onPress={() => chooseSegment(segment.id)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    className={cn('rounded-full px-[15px] py-[9px]', on ? 'bg-primary' : 'bg-well')}
-                  >
-                    <Text
-                      className={cn(
-                        'font-body-medium text-[13.5px]',
-                        on ? 'text-primary-foreground' : 'text-muted-foreground'
-                      )}
+          {/* On a trip also with no destinations yet, so the + is there to add
+              the first one. A day plan or a hangout has none. */}
+          {trip.kind === 'trip' || segments.length ? (
+            <View className="gap-[9px]">
+              <View className="gap-[3px]">
+                <Text variant="label">{t('Destination')}</Text>
+                <Text variant="caption">
+                  {!segments.length
+                    ? t('None yet — tap + to add one.')
+                    : segmentTouched || !segmentId
+                      ? t('Tap to change. Leave it off and the date decides.')
+                      : t('Chosen from the date — tap to override.')}
+                </Text>
+              </View>
+              <View className="flex-row flex-wrap gap-2">
+                {segments.map((segment) => {
+                  const on = segment.id === segmentId;
+                  return (
+                    <Pressable
+                      key={segment.id}
+                      onPress={() => chooseSegment(segment.id)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      className={cn('rounded-full px-[15px] py-[9px]', on ? 'bg-primary' : 'bg-well')}
                     >
-                      {segment.name}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-              <Pressable
-                onPress={() => setAddingDestination(true)}
-                accessibilityRole="button"
-                accessibilityLabel={t('Add a destination')}
-                className="border-input h-[38px] w-[38px] items-center justify-center rounded-full border border-dashed active:opacity-70"
-              >
-                <AntDesign name="plus" size={15} color={colors.mutedForeground} />
-              </Pressable>
+                      <Text
+                        className={cn(
+                          'font-body-medium text-[13.5px]',
+                          on ? 'text-primary-foreground' : 'text-muted-foreground'
+                        )}
+                      >
+                        {segment.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+                <Pressable
+                  onPress={() => setAddingDestination(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Add a destination')}
+                  className="border-input h-[38px] w-[38px] items-center justify-center rounded-full border border-dashed active:opacity-70"
+                >
+                  <AntDesign name="plus" size={15} color={colors.mutedForeground} />
+                </Pressable>
+              </View>
             </View>
-          </View>
+          ) : null}
 
           {isTransit ? (
             <>
@@ -680,11 +682,11 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
         <View className="border-border bg-background/95 gap-[10px] border-t px-5 pb-4 pt-3">
           {editing ? (
             <Button variant="destructive" size="block" onPress={() => setAsking('delete')}>
-              <Text>{t('Remove from trip')}</Text>
+              <Text>{t('Remove from event')}</Text>
             </Button>
           ) : null}
           <Button size="block" onPress={pressSave} disabled={!canSave}>
-            <Text>{editing ? t('Save changes') : t('Add to trip')}</Text>
+            <Text>{editing ? t('Save changes') : t('Add to event')}</Text>
           </Button>
         </View>
       </KeyboardAvoidingView>
@@ -715,7 +717,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
                 ? t('It leaves the timeline. This cannot be undone.')
                 : t('It leaves the timeline, with its photos. This cannot be undone.')
             }
-            confirmLabel={t('Remove from trip')}
+            confirmLabel={t('Remove from event')}
             people={people}
             onConfirm={remove}
             onCancel={() => setAsking(null)}

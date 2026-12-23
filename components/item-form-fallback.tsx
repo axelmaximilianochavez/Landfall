@@ -32,5 +32,5 @@ export function FormFallback({ error, message }: { error?: Error; message?: stri
 /** In place of a form that changes the plan, while the plan is locked. */
 export function LockedFallback() {
   const t = useT();
-  return <FormFallback message={t('The plan is locked. Only the person who created the trip can unlock it.')} />;
+  return <FormFallback message={t('The plan is locked. Only the person who created the event can unlock it.')} />;
 }

@@ -50,13 +50,15 @@ const TABS: TabSpec<TripTab>[] = [
 
 /** Bottom tabs for a single trip (design canvas 1c). */
 export function TripTabBar({
+  tabs,
   active,
   counts,
   onChange,
 }: {
+  tabs: TripTab[];
   active: TripTab;
   counts: Partial<Record<TripTab, number>>;
   onChange: (tab: TripTab) => void;
 }) {
-  return <TabBar tabs={TABS} active={active} counts={counts} onChange={onChange} />;
+  return <TabBar tabs={TABS.filter((tab) => tabs.includes(tab.key))} active={active} counts={counts} onChange={onChange} />;
 }

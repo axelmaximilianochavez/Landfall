@@ -91,9 +91,9 @@ set local role authenticated;
 update public.trips set title = '50% off %s', deleted_at = 5, updated_at = updated_at + 1
   where id = '11111111-1111-4111-8111-111111111111';
 reset role;
-select is(pg_temp.got('cy'), 'Ana eliminó 50% off %s / El viaje se eliminó para todos.', 'a % in a title is just text');
+select is(pg_temp.got('cy'), 'Ana eliminó 50% off %s / El evento se eliminó para todos.', 'a % in a title is just text');
 select is(
-  pg_temp.got('ben'), 'Anaさんが「50% off %s」を削除しました / この旅行は全員から削除されました。', 'deleted, in Japanese'
+  pg_temp.got('ben'), 'Anaさんが「50% off %s」を削除しました / このイベントは全員から削除されました。', 'deleted, in Japanese'
 );
 
 select * from finish();

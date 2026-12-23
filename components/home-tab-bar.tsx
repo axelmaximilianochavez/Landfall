@@ -8,11 +8,11 @@ export type HomeTab = 'trips' | 'account' | 'settings';
 const TABS: TabSpec<HomeTab | 'join'>[] = [
   {
     key: 'trips',
-    label: 'Trips',
+    label: 'Events',
     icon: (color) => (
-      // A suitcase: body, handle, and the strap across.
+      // A calendar: the page, its top line, and two rings.
       <Svg width={22} height={22} viewBox="0 0 24 24">
-        <Path d="M4 8h16v11H4zM9 8V5.5h6V8M4 13h16" {...iconStroke(color)} />
+        <Path d="M4 6h16v13.5H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4" strokeLinejoin="round" {...iconStroke(color)} />
       </Svg>
     ),
   },

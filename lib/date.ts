@@ -33,6 +33,7 @@ export function formatTripDates(t: T, startDate: string | null, endDate: string 
   if (!startDate && !endDate) return t('No dates set');
   if (startDate && !endDate) return t('From {date}', { date: formatDay(t, startDate, true) });
   if (!startDate && endDate) return t('Until {date}', { date: formatDay(t, endDate, true) });
+  if (startDate === endDate) return formatDay(t, startDate!, true);
 
   const sameYear = startDate!.slice(0, 4) === endDate!.slice(0, 4);
   // One year is enough: Japanese says it first, the others last.

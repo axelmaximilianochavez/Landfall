@@ -104,7 +104,7 @@ export function PersonSheet({
                 {t('Invite {name}', { name })}
               </Text>
               <Text variant="bodySm" className="text-muted-foreground">
-                {t('They get a link to join this trip.')}
+                {t('They get a link to join this event.')}
               </Text>
             </View>
 

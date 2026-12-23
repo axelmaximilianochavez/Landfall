@@ -49,7 +49,7 @@ export function AlbumCard({ trip }: { trip: TripWithPeople }) {
           <Text variant="h3">{link ? t('Our album') : t('One album for everyone')}</Text>
           <Text variant="bodySm" className="text-muted-foreground">
             {link
-              ? t('Everyone on the trip can open it here.')
+              ? t('Everyone in the event can open it here.')
               : t('Make a shared album in Google Photos and paste its link here. Turn on Collaborate there, so friends can add pictures too.')}
           </Text>
         </View>

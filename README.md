@@ -8,8 +8,8 @@
 <h1 align="center">Landfall</h1>
 
 <p align="center">
-  A trip planner for groups.<br>
-  One timeline for flights, stays and places, with a route map, weather, shared costs and reminders.
+  Plan things with friends: a trip, a day together, a dinner.<br>
+  One timeline for flights, stays and places, with a route map, weather, shared costs, photos and reminders.
 </p>
 
 <p align="center">
@@ -35,41 +35,46 @@
 
 Planning a trip with friends usually means a group chat, a spreadsheet and a lot of screenshots. Landfall puts it all in one place: what you are doing each day, where it is on the map, what the weather will be, and who paid for what.
 
-It is **local first**. Every trip is saved in SQLite on the phone, so the app works offline. You sign in with Google, but your trips stay on the phone. Online services are only used for sign-in, flight details, address search, maps, weather and exchange rates.
+It is **local first**. Every event is saved in SQLite on the phone, so the app works offline. You sign in with Google, but your events stay on the phone. Online services are only used for sign-in, flight details, address search, maps, weather and exchange rates.
 
 ## Features
 
-### Plan the trip
+### Make an event
 
-- **Destinations in order.** A destination can be a country, a city or one neighbourhood, so a weekend in two parts of Tokyo works the same as a trip across two countries. Change them later from the trip details: add, edit, remove, or drag to a new order. The dates can follow the new order, and each one keeps its nights.
+- **Pick what it is.** Trip, day plan, hangout or only expenses. Each one is a quick start that turns on what you need. A day plan or a hangout has one date, and no destinations.
+- **Check what you need.** Timeline, expenses and photos can be on or off, now or later in Details. A part with something in it stays on until you remove everything in it, so nothing is ever hidden ([`lib/features.ts`](lib/features.ts)).
+
+### Plan it
+
+- **Destinations in order.** A destination can be a country, a city or one neighbourhood, so a weekend in two parts of Tokyo works the same as a trip across two countries. Change them later from the event details: add, edit, remove, or drag to a new order. The dates can follow the new order, and each one keeps its nights.
 - **One timeline.** Flights, stays, transport and activities, grouped by destination and by day.
 - **Flight lookup.** Type a flight number and a date, and the airports and times fill in.
 - **Address search.** Find a hotel or a place by name and pin it on the map.
 
 ### See it
 
-- **Route map.** The whole trip on a map, with numbered stops in timeline order.
+- **Route map.** The whole event on a map, with numbered stops in timeline order.
 - **Flight map.** The route between two airports, drawn along the great circle the plane really flies.
 - **Weather.** The forecast for each stay or place on the day you are there.
 - **Place details.** A small map of the place and a link to open it in Google Maps.
-- **Photos.** Take photos of a stay or place in the app, or pick them from the gallery. New ones are saved to a "Landfall" album on the phone, with the location where each one was taken. A small copy goes to a private Supabase Storage bucket, so the friends on the trip see them too, and can save them to their own phone.
-- **Trip details.** Tap the trip's name to see it as a boarding pass, with the stops, the people and the group's shared Google Photos album. Landfall keeps only the link of the album ([`lib/album.ts`](lib/album.ts)).
-- **Locking the plan.** Everyone on a trip can change it. The person who created it can lock the plan: flights, stays, places, destinations and the album then stay as they are, for everyone. Expenses, payments and photos still work. The server checks it too ([`*_trip_lock.sql`](supabase/migrations/20261223223000_trip_lock.sql)).
+- **Photos.** Take photos of a stay or place in the app (or of the event itself, when it has no timeline), or pick them from the gallery. New ones are saved to a "Landfall" album on the phone, with the location where each one was taken. A small copy goes to a private Supabase Storage bucket, so the friends in the event see them too, and can save them to their own phone.
+- **Event details.** Tap the event's name to see it as a boarding pass, with the stops, the people and the group's shared Google Photos album. Landfall keeps only the link of the album ([`lib/album.ts`](lib/album.ts)).
+- **Locking the plan.** Everyone in an event can change it. The person who created it can lock the plan: flights, stays, places, destinations and the album then stay as they are, for everyone. Expenses, payments and photos still work. The server checks it too ([`*_trip_lock.sql`](supabase/migrations/20261223223000_trip_lock.sql)).
 
 ### Share the costs
 
-- **People.** Add who is on the trip, and share an invite link. Your friend signs in with Google and joins. If you already typed their name, they pick it, and what was logged for it becomes theirs. The link goes to a small page on axelchavez.com/landfall/join (in the portfolio repo) that opens the app.
-- **Expenses.** Log what each person paid and split it equally. Two expenses on one trip cannot have the same name.
-- **Currency.** Choose the currency for a trip's totals when you make it. Settings has the one new trips start with. Expenses can be in any currency.
+- **People.** Add who is in the event, and share an invite link. Your friend signs in with Google and joins. If you already typed their name, they pick it, and what was logged for it becomes theirs. The link goes to a small page on axelchavez.com/landfall/join (in the portfolio repo) that opens the app.
+- **Expenses.** Log what each person paid and split it equally. Two expenses in one event cannot have the same name.
+- **Currency.** Choose the currency for an event's totals when you make it. Settings has the one new events start with. Expenses can be in any currency.
 - **Exact splits.** ¥1,000 between 3 people is ¥334 / ¥333 / ¥333. The split is worked out once and saved, so the balances always add up.
-- **Balances.** See who owes what on each trip. The Account tab shows what you paid and your share across all trips.
-- **Shared edits.** Before an edit or a delete, the app says which friends it affects. Only the person who created a trip can delete it.
+- **Balances.** See who owes what in each event. The Account tab shows what you paid and your share across all events.
+- **Shared edits.** Before an edit or a delete, the app says which friends it affects. Only the person who created an event can delete it.
 
 ### Get reminded
 
-- **Friends' changes.** When someone changes a shared trip, the others get one small notification, like "Ana updated Lisbon". At most one per person and trip in 5 minutes, and never to the person who made the change. A new photo album always gets its own, "Ana added a photo album to Lisbon". Settings has a switch.
+- **Friends' changes.** When someone changes a shared event, the others get one small notification, like "Ana updated Lisbon". At most one per person and event in 5 minutes, and never to the person who made the change. A new photo album always gets its own, "Ana added a photo album to Lisbon". Settings has a switch.
 - **Payments.** "Ana paid you" when a payment is marked as paid, and "Ana asks you to pay" from Settle up (once a day per person). A tap opens Settle up.
-- **What is new.** A number on the trip and its tabs counts friends' changes you have not opened yet, and a dot marks each one. Opening it clears it. Kept on the phone only.
+- **What is new.** A number on the event and its tabs counts friends' changes you have not opened yet, and a dot marks each one. Opening it clears it. Kept on the phone only.
 - **Automatic reminders.** Local notifications made from the itinerary: 3 hours before a flight or transport, 1 hour before a stay or activity. Change the plan and the reminders update.
 
 ### In your language
@@ -207,12 +212,12 @@ Landfall/
 │   ├── _layout.tsx           # Root layout: fonts and database migrations
 │   ├── index.tsx             # Sign-in screen (no accounts yet)
 │   ├── onboarding.tsx        # Three intro cards, shown once
-│   ├── dashboard.tsx         # Home: Trips, Account and Settings tabs
-│   ├── j/[code].tsx          # Where an invite link opens: sign in, see the trip, join
+│   ├── dashboard.tsx         # Home: Events, Account and Settings tabs
+│   ├── j/[code].tsx          # Where an invite link opens: sign in, see the event, join
 │   └── trip/
-│       ├── new.tsx           # New trip, with destinations in order
-│       └── [id]/             # One trip: Timeline, Route, People, Money tabs
-│           ├── details.tsx   # About the trip itself, from its name at the top: pass, album, stops, people
+│       ├── new.tsx           # New event: what it is, what it uses, dates, people
+│       └── [id]/             # One event: Timeline, Route, People, Money tabs (only what it uses)
+│           ├── details.tsx   # About the event itself, from its name at the top: pass, album, photos, stops, people, switches
 │           ├── destinations.tsx # Add, edit, remove and drag the destinations
 │           ├── add.tsx       # Add a flight, stay, transport or activity
 │           ├── item/         # Item details: map, weather, photos
@@ -282,7 +287,7 @@ erDiagram
 
 | Table | What it holds |
 |---|---|
-| `trips` | A trip |
+| `trips` | An event: a trip, a day plan, a hangout. The app says "event", the code says "trip" |
 | `segments` | Destinations, in visiting order |
 | `items` | Timeline entries: `flight`, `lodging`, `transport`, `activity` (extra fields per kind are stored as JSON) |
 | `places` | Pinned addresses with coordinates |
@@ -305,7 +310,7 @@ erDiagram
 
 ## Roadmap
 
-- [x] Trips, destinations and timeline
+- [x] Events, destinations and timeline
 - [x] Flight lookup and address search
 - [x] Route map, weather and photos
 - [x] Shared expenses and balances

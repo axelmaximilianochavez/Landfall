@@ -14,6 +14,8 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { LandfallLogo } from '@/components/landfall-logo';
 import { Text } from '@/components/ui/text';
 import type { FullTrip } from '@/db/queries/trip';
+import type { EventKind } from '@/db/schema';
+import { featureOn, kindLook } from '@/lib/features';
 import { countdownLabel, formatDayMonth, tripProgress } from '@/lib/date';
 import { useT, type T } from '@/lib/i18n';
 import { useColors } from '@/lib/theme';
@@ -24,10 +26,10 @@ export function TripPass({ trip }: { trip: FullTrip }) {
   const t = useT();
   const progress = tripProgress(trip.startDate, trip.endDate);
   const stats = [
-    progress ? { label: t('DAYS'), value: progress.days } : null,
+    progress && progress.days > 1 ? { label: t('DAYS'), value: progress.days } : null,
     trip.segments.length ? { label: t('STOPS'), value: trip.segments.length } : null,
     { label: t('PEOPLE'), value: trip.people.length },
-    { label: t('CURRENCY'), value: trip.baseCurrency },
+    featureOn(trip, 'expenses') ? { label: t('CURRENCY'), value: trip.baseCurrency } : null,
   ].filter((stat) => stat !== null);
 
   return (
@@ -42,10 +44,10 @@ export function TripPass({ trip }: { trip: FullTrip }) {
         <Text variant="display" className="text-ink-foreground mt-2 leading-[36px]">
           {trip.title}
         </Text>
-        <FlightArc flown={progress ? Math.min(1, Math.max(0, (progress.day - 0.5) / progress.days)) : 0} />
+        <FlightArc kind={trip.kind} flown={progress ? Math.min(1, Math.max(0, (progress.day - 0.5) / progress.days)) : 0} />
         <View className="mt-1 flex-row justify-between">
           <PassDate iso={trip.startDate} />
-          <PassDate iso={trip.endDate} className="items-end" />
+          {trip.endDate !== trip.startDate ? <PassDate iso={trip.endDate} className="items-end" /> : null}
         </View>
       </View>
 
@@ -71,7 +73,8 @@ function statusOf(t: T, trip: FullTrip, progress: ReturnType<typeof tripProgress
   const countdown = countdownLabel(t, trip.startDate);
   if (countdown) return countdown;
   if (!progress) return trip.startDate || trip.endDate ? '' : t('NO DATE YET');
-  if (progress.day > progress.days) return t('LANDED');
+  if (progress.day > progress.days) return trip.kind === 'trip' ? t('LANDED') : t('FINISHED');
+  if (progress.days === 1) return t('TODAY');
   return t('DAY {n} OF {days}', { n: progress.day, days: progress.days });
 }
 
@@ -107,10 +110,11 @@ const PLANE = 24;
 const FIRST = 0.09;
 const LAST = 0.9;
 
-/** The flight path of the logo. The plane flies to where the trip is today. */
-function FlightArc({ flown }: { flown: number }) {
+/** The flight path of the logo. A plane, or a fork and knife, is where the event is today. */
+function FlightArc({ kind, flown }: { kind: EventKind; flown: number }) {
   const colors = useColors();
   const reduceMotion = useReducedMotion();
+  const flies = kind === 'trip';
   const target = FIRST + (LAST - FIRST) * flown;
   const position = useSharedValue(reduceMotion ? target : FIRST);
 
@@ -125,8 +129,8 @@ function FlightArc({ flown }: { flown: number }) {
     return {
       left: `${(pointAt(X, p) / WIDTH) * 100}%`,
       top: `${(pointAt(Y, p) / HEIGHT) * 100}%`,
-      // The icon itself points up and to the right.
-      transform: [{ rotate: `${slope + Math.PI / 4}rad` }],
+      // The plane follows the curve: its icon points up and to the right.
+      transform: [{ rotate: flies ? `${slope + Math.PI / 4}rad` : '0rad' }],
     };
   });
 
@@ -157,7 +161,7 @@ function FlightArc({ flown }: { flown: number }) {
       <Animated.View
         style={[{ position: 'absolute', width: PLANE, height: PLANE, marginLeft: -PLANE / 2, marginTop: -PLANE / 2 }, plane]}
       >
-        <MaterialCommunityIcons name="airplane" size={PLANE} color={colors.inkForeground} />
+        <MaterialCommunityIcons name={kindLook(kind).icon} size={PLANE} color={colors.inkForeground} />
       </Animated.View>
     </View>
   );

@@ -5,7 +5,9 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlbumCard } from '@/components/album-card';
+import { FeatureRows } from '@/components/feature-rows';
 import { FormFallback } from '@/components/item-form-fallback';
+import { ItemPhotos } from '@/components/item-photos';
 import { LockCard } from '@/components/lock-card';
 import { StopNumber, StopText } from '@/components/stop-row';
 import { TripPass } from '@/components/trip-pass';
@@ -15,19 +17,28 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useTrip, type FullTrip } from '@/db/queries/trip';
 import type { Segment } from '@/db/schema';
+import { useSeen, useUnread } from '@/db/queries/unread';
+import { featureOn } from '@/lib/features';
 import { useT } from '@/lib/i18n';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { isCreator } from '@/lib/trip-friends';
 import { cn } from '@/lib/utils';
 
-/** About the trip itself. Opens from its name at the top of the trip. */
+/** About the event itself. Opens from its name at the top of the event. */
 export default function TripDetails() {
   const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { trip, error } = useTrip(id);
+  // The event's own photos are on this page.
+  useSeen(useUnread(id).filter((row) => row.kind === 'photo'));
 
   if (!trip) return <FormFallback error={error} />;
   const locked = !!trip.lockedAt;
+  const timeline = featureOn(trip, 'timeline');
+  const photos = featureOn(trip, 'photos');
+  // With a timeline, photos go on its stays and places.
+  const ownPhotos = photos && (!timeline || trip.photos.some((photo) => !photo.itemId));
+  const destinations = trip.segments.length > 0 || (trip.kind === 'trip' && timeline && !locked);
   const editDestinations = () => router.push(`/trip/${trip.id}/destinations`);
   return (
     <SafeAreaView edges={['top']} className="bg-background flex-1">
@@ -37,9 +48,14 @@ export default function TripDetails() {
       </View>
       <ScrollView contentContainerClassName="gap-7 px-5 pb-10 pt-1">
         <TripPass trip={trip} />
-        <LockCard trip={trip} />
-        {trip.albumUrl || !locked ? <AlbumCard trip={trip} /> : null}
-        {trip.segments.length || !locked ? (
+        {timeline || locked ? <LockCard trip={trip} /> : null}
+        {photos && (trip.albumUrl || !locked) ? <AlbumCard trip={trip} /> : null}
+        {ownPhotos ? (
+          <Section title={t('Photos')}>
+            <ItemPhotos tripId={trip.id} itemId={null} kind={null} people={trip.people} />
+          </Section>
+        ) : null}
+        {destinations ? (
           <Section
             title={t('Destinations')}
             action={
@@ -66,6 +82,11 @@ export default function TripDetails() {
         <Section title={t('People')}>
           <Travellers trip={trip} />
         </Section>
+        {locked ? null : (
+          <Section title={t('What this event uses')}>
+            <FeatureRows trip={trip} />
+          </Section>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

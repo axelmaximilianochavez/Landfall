@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 /**
  * Buttons from the Landfall design canvas (artboard 1b, "Buttons").
  *
- * default  — ink CTA, 14px radius        ("Add to trip")
+ * default  — ink CTA, 14px radius        ("Add to event")
   * outline  — card on a hairline ("Open in Maps")
  * pill     — well-filled chip, fully round ("Filter")
  * settle   — the one orange CTA, money only ("Settle up")

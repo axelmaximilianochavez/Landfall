@@ -34,14 +34,14 @@ export function PersonRow({
 
   const subtitle = person.isSelf
     ? isCreator
-      ? t('You · created the trip')
+      ? t('You · created the event')
       : t('You')
     : pending
       ? person.invitedAt
         ? t('Invited {ago}', { ago: formatRelativeTime(t, person.invitedAt) })
         : t('Invite sent')
       : status === 'accepted'
-        ? t('On this trip')
+        ? t('In this event')
         : t('Not invited yet');
 
   return (

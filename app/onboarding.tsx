@@ -30,19 +30,19 @@ const SLIDES: Slide[] = [
     ],
   },
   {
-    title: 'Everyone on the trip, on the same page.',
+    title: 'The whole group, on the same page.',
     body: 'Invite the people coming with you. Anyone can add an item or log what they spent, and it shows up for the rest straight away.',
     rows: [
-      { color: 'bg-ink-foreground', label: 'You · created the trip' },
+      { color: 'bg-ink-foreground', label: 'You · created the event' },
       { color: 'bg-transit', label: 'Yuki · added 2 stays' },
       { color: 'bg-stay', label: 'Sam · logged ¥4,200' },
     ],
   },
   {
     title: 'Split as you go, settle once.',
-    body: 'Log spend in whatever currency you paid in. Landfall tracks who owes whom and clears the whole trip in as few transfers as possible.',
+    body: 'Log spend in whatever currency you paid in. Landfall tracks who owes whom and clears it all in as few transfers as possible.',
     rows: [
-      { color: 'bg-settled', label: 'Trip total · $990.40' },
+      { color: 'bg-settled', label: 'Event total · $990.40' },
       { color: 'bg-transit', label: 'Your share · $339.80' },
       { color: 'bg-place', label: 'Settle up · 2 transfers' },
     ],

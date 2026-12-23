@@ -10,11 +10,20 @@ import { places } from './places';
 import { segments } from './segments';
 import { settlements } from './settlements';
 
+export type EventKind = 'trip' | 'day' | 'hangout' | 'costs';
+
+/** An event: a trip, a day plan, a hangout. The app calls it "event", the code "trip". */
 export const trips = sqliteTable(
   'trips',
   {
     ...base(),
     title: text('title').notNull(),
+
+    // What it is, and what it uses: see lib/features.ts.
+    kind: text('kind').$type<EventKind>().notNull().default('trip'),
+    hasTimeline: integer('has_timeline', { mode: 'boolean' }).notNull().default(true),
+    hasExpenses: integer('has_expenses', { mode: 'boolean' }).notNull().default(true),
+    hasPhotos: integer('has_photos', { mode: 'boolean' }).notNull().default(true),
 
     // Local dates, no time component -> ISO 'YYYY-MM-DD' strings.
     // Do NOT store these as instants; "the trip starts on the 3rd"

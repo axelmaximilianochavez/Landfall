@@ -22,9 +22,8 @@ import { formatDayLabel } from '@/lib/timeline';
 import { friendsOn } from '@/lib/trip-friends';
 
 
-
 /**
- * Photos of a stay or a place: the shots in a grid, and buttons to add one
+ * Photos of a stay or a place, or of the event itself (no item): the shots in a grid, and buttons to add one
  * while there is room (lib/photo-limit.ts).
  * A photo taken here lives in the phone's Landfall album, with a copy in the
  * cloud for the friends on the trip; see db/schema/photos.ts.
@@ -36,12 +35,12 @@ export function ItemPhotos({
   people,
 }: {
   tripId: string;
-  itemId: string;
-  kind: ItemKind;
+  itemId: string | null;
+  kind: ItemKind | null;
   people: Person[];
 }) {
   const t = useT();
-  const { photos } = useItemPhotos(itemId);
+  const { photos } = useItemPhotos(tripId, itemId);
   // The photo open in the sheet. A fresh one opens straight away, for a title.
   const [openId, setOpenId] = useState<string | null>(null);
   const open = photos.find((photo) => photo.id === openId);
@@ -55,9 +54,13 @@ export function ItemPhotos({
 
   return (
     <View className="gap-3">
-      <Text variant="monoSm">{t('PHOTOS')}
-        {photos.length ? ` · ${photos.length}` : ''}
-      </Text>
+      {/* The event's own photos have a title above them already. */}
+      {itemId ? (
+        <Text variant="monoSm">
+          {t('PHOTOS')}
+          {photos.length ? ` · ${photos.length}` : ''}
+        </Text>
+      ) : null}
 
       {photos.length ? (
         <View className="flex-row flex-wrap justify-between gap-y-4">
@@ -67,7 +70,7 @@ export function ItemPhotos({
         </View>
       ) : (
         <Text variant="bodySm" className="text-muted-foreground">
-          {t('Nothing yet. Everyone on the trip sees the photos you add here.')}
+          {t('Nothing yet. Everyone in the event sees the photos you add here.')}
         </Text>
       )}
 

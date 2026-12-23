@@ -25,6 +25,7 @@ import { mapsUrlFor, staticMapUrl } from '@/lib/places';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { useColors, useIsDark } from '@/lib/theme';
 import { formatDayLabel, formatItemTime } from '@/lib/timeline';
+import { featureOn } from '@/lib/features';
 import { cn } from '@/lib/utils';
 
 const KIND_LABEL: Record<TimelineItem['kind'], Label> = {
@@ -87,6 +88,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
 
   // Cost comes from whatever expense was linked to this item on the Money tab.
   const expense = trip.expenses.find((candidate) => candidate.itemId === item.id);
+  const hasExpenses = featureOn(trip, 'expenses');
   const payer = expense && trip.people.find((p) => p.id === expense.paidByPersonId);
   const onThis = item.people
     .map((link) => trip.people.find((p) => p.id === link.personId))
@@ -427,7 +429,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                 </Pressable>
               ) : null}
 
-              {!expense ? (
+              {!expense && hasExpenses ? (
                 <Pressable
                   onPress={() => router.push(`/trip/${trip.id}/expense/new`)}
                   accessibilityRole="button"
@@ -509,7 +511,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                         ? ` · ${payer.isSelf ? t('you paid') : t('{name} paid', { name: displayNameOf(payer) })}`
                         : ''
                     }`
-                  : item.kind === 'activity'
+                  : item.kind === 'activity' && hasExpenses
                     ? t('Nothing yet')
                     : null
               }
@@ -556,7 +558,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
 
           {/* Stays and places are somewhere you stand and take pictures; a
               flight or a train leg is not. */}
-          {!transit ? <ItemPhotos tripId={trip.id} itemId={item.id} kind={item.kind} people={trip.people} /> : null}
+          {!transit && featureOn(trip, 'photos') ? <ItemPhotos tripId={trip.id} itemId={item.id} kind={item.kind} people={trip.people} /> : null}
         </View>
       </ScrollView>
     </View>

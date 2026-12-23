@@ -89,8 +89,8 @@ export default function JoinTrip() {
   if (!user) {
     return (
       <Notice
-        title={t("You're invited to a trip")}
-        message={t('Sign in with Google to see the trip and join it.')}
+        title={t("You're invited to an event")}
+        message={t('Sign in with Google to see the event and join it.')}
         back={false}>
         <View className="mt-4 w-full gap-3">
           <Button size="block" disabled={busy} onPress={signIn} className="flex-row gap-[10px]">
@@ -114,10 +114,10 @@ export default function JoinTrip() {
   if (trip.joined) {
     return (
       <Notice
-        title={t("You're already on this trip")}
+        title={t("You're already in this event")}
         message={`${trip.title} · ${formatTripDates(t, trip.startDate, trip.endDate)}`}>
         <Button size="block" className="mt-4" onPress={() => router.replace(`/trip/${trip.tripId}`)}>
-          <Text>{t('Open trip')}</Text>
+          <Text>{t('Open event')}</Text>
         </Button>
       </Notice>
     );

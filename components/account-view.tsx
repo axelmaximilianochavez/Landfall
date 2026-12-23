@@ -38,7 +38,7 @@ export function AccountView() {
         {profile ? <ProfileCard profile={profile} onSave={saveProfile} /> : null}
 
         <View className="flex-row gap-3">
-          <StatTile label={t('TRIPS')} value={summary?.tripCount ?? 0} />
+          <StatTile label={t('EVENTS')} value={summary?.tripCount ?? 0} />
           <StatTile label={t('UPCOMING')} value={summary?.upcomingCount ?? 0} />
         </View>
 
@@ -146,7 +146,7 @@ function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Pro
       <View className="gap-[7px]">
         <Text variant="label">{t('Name')}</Text>
         <Input value={name} onChangeText={setName} placeholder="Axel" autoComplete="name" />
-        <Text variant="caption">{t('Shown to everyone on your trips.')}</Text>
+        <Text variant="caption">{t('Shown to everyone in your events.')}</Text>
       </View>
 
       <View className="gap-[7px]">
@@ -160,7 +160,7 @@ function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Pro
         <Text variant="caption">
           {phoneUnfinished
             ? t('Not a full {country} number yet.', { country: countryName(t, country) })
-            : t('Saved on this phone only. Later, people on your trips can reach you on WhatsApp.')}
+            : t('Saved on this phone only. Later, people in your events can reach you on WhatsApp.')}
         </Text>
       </View>
 
@@ -194,7 +194,7 @@ function MoneyCard({ totals }: { totals: CurrencyTotals }) {
   return (
     <View className="bg-paper gap-3 rounded-xl p-4">
       <Text variant="monoSm" className="text-paper-foreground">
-        {t('TRIPS IN {currency}', { currency })}
+        {t('EVENTS IN {currency}', { currency })}
       </Text>
       <Text
         variant="metricSm"

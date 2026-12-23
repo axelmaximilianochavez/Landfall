@@ -46,14 +46,14 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Landfall uses the camera to take photos of the places on your trip, and to scan invites.",
+          "cameraPermission": "Landfall uses the camera to take photos for your events, and to scan invites.",
           "microphonePermission": false
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Landfall uses the camera to take photos of the places on your trip, and to scan invites.",
+          "cameraPermission": "Landfall uses the camera to take photos for your events, and to scan invites.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -61,8 +61,8 @@
       [
         "expo-media-library",
         {
-          "photosPermission": "Landfall saves your trip photos to a Landfall album and shows them on the place.",
-          "savePhotosPermission": "Landfall saves your trip photos to a Landfall album.",
+          "photosPermission": "Landfall saves your event photos to a Landfall album and shows them in the event.",
+          "savePhotosPermission": "Landfall saves your event photos to a Landfall album.",
           "granularPermissions": [
             "photo"
           ]

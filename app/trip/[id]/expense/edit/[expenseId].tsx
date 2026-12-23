@@ -15,7 +15,7 @@ export default function EditExpense() {
 
   if (!trip) return <FormFallback error={error} />;
   // Deleting pops this screen, but the live query can render once more first.
-  if (!expense) return <FormFallback message={t('This expense is no longer on the trip.')} />;
+  if (!expense) return <FormFallback message={t('This expense is no longer in the event.')} />;
 
   // Keyed so the form starts fresh if the route is reused for another expense.
   return <ExpenseForm key={expense.id} trip={trip} expense={expense} />;

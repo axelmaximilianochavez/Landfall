@@ -1,11 +1,12 @@
 import { desc, eq, getTableName, isNull } from 'drizzle-orm';
 
 import { getT } from '@/lib/i18n';
+import { FEATURES, FLAG, type Feature } from '@/lib/features';
 import { newId } from '@/lib/id';
 
 import { db } from '../client';
 import { useLiveTables } from '../live';
-import { expenses, people, photos, segments, trips, type Person, type Trip } from '../schema';
+import { expenses, people, photos, segments, trips, type EventKind, type Person, type Trip } from '../schema';
 import { trashPhotos } from './trash';
 
 export type TripWithPeople = Trip & { people: Person[] };
@@ -38,6 +39,9 @@ export type NewDestination = { name: string; startDate?: string | null; endDate?
 
 export type NewTripInput = {
   title: string;
+  kind?: EventKind;
+  /** What it uses. All of them when left out. */
+  features?: readonly Feature[];
   startDate?: string | null;
   endDate?: string | null;
   baseCurrency?: string;
@@ -63,6 +67,8 @@ export type NewTripInput = {
  */
 export function createTrip({
   title,
+  kind = 'trip',
+  features = FEATURES,
   startDate = null,
   endDate = null,
   baseCurrency,
@@ -75,7 +81,17 @@ export function createTrip({
 
   db.transaction((tx) => {
     tx.insert(trips)
-      .values({ id: tripId, title, startDate, endDate, ...(baseCurrency ? { baseCurrency } : {}) })
+      .values({
+        id: tripId,
+        title,
+        kind,
+        hasTimeline: features.includes('timeline'),
+        hasExpenses: features.includes('expenses'),
+        hasPhotos: features.includes('photos'),
+        startDate,
+        endDate,
+        ...(baseCurrency ? { baseCurrency } : {}),
+      })
       .run();
 
     tx.insert(people)
@@ -137,4 +153,9 @@ export function setTripAlbum(tripId: string, albumUrl: string | null): void {
 /** Locks the plan for everyone, or opens it again. Only for the trip's creator. */
 export function setTripLock(tripId: string, locked: boolean): void {
   db.update(trips).set({ lockedAt: locked ? new Date() : null }).where(eq(trips.id, tripId)).run();
+}
+
+/** Turns a feature on or off, for everyone. Off only hides what is empty: see lib/features.ts. */
+export function setFeature(tripId: string, feature: Feature, on: boolean): void {
+  db.update(trips).set({ [FLAG[feature]]: on }).where(eq(trips.id, tripId)).run();
 }

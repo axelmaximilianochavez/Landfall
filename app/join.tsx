@@ -83,11 +83,11 @@ export default function ScanInvite() {
         <BackButton fallback="/dashboard" />
         <View className="h-[250px] w-[250px] self-center rounded-3xl border-[3px] border-white/90" />
         <View className="bg-background gap-[4px] rounded-3xl p-5">
-          <Text variant="h3">{t('Join a trip')}</Text>
+          <Text variant="h3">{t('Join an event')}</Text>
           <Text variant="bodySm" className={wrongCode ? 'text-owed-strong' : 'text-muted-foreground'}>
             {wrongCode
-              ? t('This is not a Landfall invite. Try the QR from the trip.')
-              : t('On your friend’s phone: open the trip, then People, then Show QR. Point the camera at it.')}
+              ? t('This is not a Landfall invite. Try the QR from the event.')
+              : t('On your friend’s phone: open the event, then People, then Show QR. Point the camera at it.')}
           </Text>
         </View>
       </SafeAreaView>

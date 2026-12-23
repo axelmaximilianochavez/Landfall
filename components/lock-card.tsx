@@ -65,7 +65,7 @@ export function LockCard({ trip }: { trip: TripWithPeople }) {
         title={locked ? t('Unlock the plan?') : t('Lock the plan?')}
         message={
           locked
-            ? t('Everyone on the trip can change it again.')
+            ? t('Everyone in the event can change it again.')
             : t('Nobody can change the flights, stays, places, destinations or album until you unlock it. Expenses, payments and photos still work.')
         }
         confirmLabel={locked ? t('Unlock') : t('Lock')}

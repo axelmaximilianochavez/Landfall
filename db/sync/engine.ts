@@ -52,7 +52,7 @@ export class RejectedError extends Error {
 /** This phone's trips were synced with another account. */
 export class OtherAccountError extends Error {
   constructor() {
-    super(getT()('The trips on this phone belong to another Landfall account. Sign in with that account to sync.'));
+    super(getT()('The events on this phone belong to another Landfall account. Sign in with that account to sync.'));
   }
 }
 

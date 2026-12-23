@@ -14,7 +14,7 @@ export function everyoneNote(t: T, people: Person[]): string | null {
   const shown = names.length > 3 ? [...names.slice(0, 2), t('{n} more', { n: names.length - 2 })] : names;
   const before = shown.slice(0, -1).join(t.language === 'ja' ? '、' : ', ');
   const who = shown.length === 1 ? shown[0] : t('{names} and {last}', { names: before, last: shown.at(-1)! });
-  return t('This affects everyone on the trip. {who} will see it too.', { who });
+  return t('This affects everyone in the event. {who} will see it too.', { who });
 }
 
 /** Did this person create the trip? Before the first sync a trip has no owner yet: it is yours. */

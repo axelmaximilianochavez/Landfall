@@ -6,7 +6,7 @@ import { items } from './items';
 import { trips } from './trips';
 
 /**
- * A photo taken at a stay or a place.
+ * A photo taken at a stay or a place, or of an event without a timeline.
  *
  * The image itself is NOT in the database: it is saved to the phone's own
  * library, in a "Landfall" album, like any camera photo. This row only points
@@ -25,8 +25,8 @@ export const photos = sqliteTable(
     tripId: text('trip_id')
       .notNull()
       .references(() => trips.id, { onDelete: 'cascade' }),
+    // The stay or place. Null: it belongs to the event itself.
     itemId: text('item_id')
-      .notNull()
       .references(() => items.id, { onDelete: 'cascade' }),
 
     // The media library's id for the asset, and a uri the app can render.
