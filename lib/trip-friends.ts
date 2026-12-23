@@ -21,6 +21,6 @@ export function everyoneNote(t: T, people: Person[]): string | null {
 export const isCreator = (trip: Trip, person: Person): boolean =>
   trip.ownerUserId ? person.userId === trip.ownerUserId : person.isSelf;
 
-/** Only the person who created a trip may delete it. The server checks this too. */
-export const canDeleteTrip = (trip: Trip & { people: Person[] }): boolean =>
+/** You created this trip, so you may delete it and lock its plan. The server checks this too. */
+export const isMyTrip = (trip: Trip & { people: Person[] }): boolean =>
   trip.people.some((person) => person.isSelf && isCreator(trip, person));

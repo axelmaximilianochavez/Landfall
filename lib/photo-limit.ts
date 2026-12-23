@@ -15,4 +15,4 @@ export function photoLimitNote(t: T, kind: ItemKind, count: number): string | nu
 
 /** Where the rest of the pictures can go, for free. */
 export const MORE_PHOTOS_TIP =
-  'More to share? Anyone on the trip can make a shared Google Photos album and send the link to the group.';
+  'More to share? Make a shared Google Photos album and paste its link in the trip details.';

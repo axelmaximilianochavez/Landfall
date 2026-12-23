@@ -32,3 +32,15 @@ export function deleteTrip(_tripId: string): void {
     'Cannot delete a trip on web: the database is unavailable there. Run on iOS or Android.'
   );
 }
+
+export function setTripAlbum(_tripId: string, _albumUrl: string | null): void {
+  throw new Error(
+    'Cannot change a trip on web: the database is unavailable there. Run on iOS or Android.'
+  );
+}
+
+export function setTripLock(_tripId: string, _locked: boolean): void {
+  throw new Error(
+    'Cannot change a trip on web: the database is unavailable there. Run on iOS or Android.'
+  );
+}

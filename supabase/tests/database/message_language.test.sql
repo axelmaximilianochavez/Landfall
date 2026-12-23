@@ -6,7 +6,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(14);
 
 create view pg_temp.sent as
   select id, convert_from(body, 'utf8')::jsonb as message from net.http_request_queue;
@@ -60,6 +60,14 @@ reset role;
 select is(pg_temp.got('ben'), 'Anaさんが「Lisbon」を更新しました / タップして確認', 'updated, in Japanese');
 select is(pg_temp.got('cy'), 'Ana actualizó Lisbon / Toca para verlo.', 'the same change in Spanish');
 select is(pg_temp.got('cy-old'), 'Ana updated Lisbon / Tap to see it.', 'no language: English');
+delete from net.http_request_queue;
+
+set local role authenticated;
+update public.trips set album_url = 'https://photos.app.goo.gl/x', updated_at = updated_at + 1
+  where id = '11111111-1111-4111-8111-111111111111';
+reset role;
+select is(pg_temp.got('ben'), 'Anaさんが「Lisbon」に写真アルバムを追加しました / タップして確認', 'an album, in Japanese');
+select is(pg_temp.got('cy'), 'Ana agregó un álbum de fotos a Lisbon / Toca para verlo.', 'an album, in Spanish');
 delete from net.http_request_queue;
 
 -- Ana pays Cy, asks Ben with her own words, then deletes the trip.

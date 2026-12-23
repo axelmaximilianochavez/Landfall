@@ -41,7 +41,7 @@ It is **local first**. Every trip is saved in SQLite on the phone, so the app wo
 
 ### Plan the trip
 
-- **Destinations in order.** A destination can be a country, a city or one neighbourhood, so a weekend in two parts of Tokyo works the same as a trip across two countries.
+- **Destinations in order.** A destination can be a country, a city or one neighbourhood, so a weekend in two parts of Tokyo works the same as a trip across two countries. Change them later from the trip details: add, edit, remove, or drag to a new order. The dates can follow the new order, and each one keeps its nights.
 - **One timeline.** Flights, stays, transport and activities, grouped by destination and by day.
 - **Flight lookup.** Type a flight number and a date, and the airports and times fill in.
 - **Address search.** Find a hotel or a place by name and pin it on the map.
@@ -53,6 +53,8 @@ It is **local first**. Every trip is saved in SQLite on the phone, so the app wo
 - **Weather.** The forecast for each stay or place on the day you are there.
 - **Place details.** A small map of the place and a link to open it in Google Maps.
 - **Photos.** Take photos of a stay or place in the app, or pick them from the gallery. New ones are saved to a "Landfall" album on the phone, with the location where each one was taken. A small copy goes to a private Supabase Storage bucket, so the friends on the trip see them too, and can save them to their own phone.
+- **Trip details.** Tap the trip's name to see it as a boarding pass, with the stops, the people and the group's shared Google Photos album. Landfall keeps only the link of the album ([`lib/album.ts`](lib/album.ts)).
+- **Locking the plan.** Everyone on a trip can change it. The person who created it can lock the plan: flights, stays, places, destinations and the album then stay as they are, for everyone. Expenses, payments and photos still work. The server checks it too ([`*_trip_lock.sql`](supabase/migrations/20261223223000_trip_lock.sql)).
 
 ### Share the costs
 
@@ -65,7 +67,7 @@ It is **local first**. Every trip is saved in SQLite on the phone, so the app wo
 
 ### Get reminded
 
-- **Friends' changes.** When someone changes a shared trip, the others get one small notification, like "Ana updated Lisbon". At most one per person and trip in 5 minutes, and never to the person who made the change. Settings has a switch.
+- **Friends' changes.** When someone changes a shared trip, the others get one small notification, like "Ana updated Lisbon". At most one per person and trip in 5 minutes, and never to the person who made the change. A new photo album always gets its own, "Ana added a photo album to Lisbon". Settings has a switch.
 - **Payments.** "Ana paid you" when a payment is marked as paid, and "Ana asks you to pay" from Settle up (once a day per person). A tap opens Settle up.
 - **What is new.** A number on the trip and its tabs counts friends' changes you have not opened yet, and a dot marks each one. Opening it clears it. Kept on the phone only.
 - **Automatic reminders.** Local notifications made from the itinerary: 3 hours before a flight or transport, 1 hour before a stay or activity. Change the plan and the reminders update.
@@ -210,6 +212,8 @@ Landfall/
 │   └── trip/
 │       ├── new.tsx           # New trip, with destinations in order
 │       └── [id]/             # One trip: Timeline, Route, People, Money tabs
+│           ├── details.tsx   # About the trip itself, from its name at the top: pass, album, stops, people
+│           ├── destinations.tsx # Add, edit, remove and drag the destinations
 │           ├── add.tsx       # Add a flight, stay, transport or activity
 │           ├── item/         # Item details: map, weather, photos
 │           ├── edit/         # Edit an item

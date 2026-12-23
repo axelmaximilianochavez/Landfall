@@ -58,8 +58,40 @@ export function daysUntil(iso: string | null): number | null {
   if (!iso) return null;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const diff = Math.round((fromISODate(iso).getTime() - today.getTime()) / 86_400_000);
+  const diff = daysBetween(today, fromISODate(iso));
   return diff > 0 ? diff : null;
+}
+
+/** The day `days` after `iso`. */
+export function addDays(iso: string, days: number): string {
+  const date = fromISODate(iso);
+  date.setDate(date.getDate() + days);
+  return toISODate(date);
+}
+
+/** Nights from one day to another: 4 for 3 to 7 March. */
+export const nightsBetween = (from: string, to: string): number => daysBetween(fromISODate(from), fromISODate(to));
+
+/** Rounded, because a day with a clock change is not 24 hours long. */
+const daysBetween = (from: Date, to: Date): number => Math.round((to.getTime() - from.getTime()) / 86_400_000);
+
+/** 'STARTS IN 3 DAYS', or null once the trip has started. */
+export function countdownLabel(t: T, startDate: string | null): string | null {
+  const days = daysUntil(startDate);
+  return days === null ? null : plural(t, days, 'STARTS TOMORROW', 'STARTS IN {n} DAYS');
+}
+
+/**
+ * How many days the trip is long, first and last included, and which one is
+ * today: 0 or less before it starts, more than `days` once it is over.
+ */
+export function tripProgress(
+  startDate: string | null,
+  endDate: string | null,
+  today: Date = new Date()
+): { days: number; day: number } | null {
+  if (!startDate || !endDate) return null;
+  return { days: nightsBetween(startDate, endDate) + 1, day: nightsBetween(startDate, toISODate(today)) + 1 };
 }
 
 /**

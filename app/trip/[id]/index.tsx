@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -28,6 +29,7 @@ import { clearFriendAlerts } from '@/lib/friend-alerts';
 import { useT, type Label } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
+import { useColors } from '@/lib/theme';
 import { groupTimeline } from '@/lib/timeline';
 import { isCreator } from '@/lib/trip-friends';
 
@@ -43,6 +45,7 @@ const MONEY_VIEWS: { value: MoneyView; label: Label }[] = [
 export default function TripDetail() {
   const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const colors = useColors();
   const { trip, error } = useTrip(id);
   const [tab, setTab] = useState<TripTab>('timeline');
   // The Money tab: what was spent, or who owes whom.
@@ -78,6 +81,8 @@ export default function TripDetail() {
     );
   }
 
+  const locked = !!trip.lockedAt;
+  const openDetails = () => router.push(`/trip/${trip.id}/details`);
   const groups = groupTimeline(t, trip.items, trip.segments);
   const selfId = trip.people.find((p) => p.isSelf)?.id;
 
@@ -86,13 +91,22 @@ export default function TripDetail() {
       <SafeAreaView edges={['top']} className="flex-1">
         <View className="border-border flex-row items-center gap-3 border-b px-5 pb-3 pt-2">
           <BackButton fallback="/dashboard" />
-          <View className="flex-1 gap-[2px]">
-            <Text variant="h3">{trip.title}</Text>
+          <Pressable
+            onPress={openDetails}
+            accessibilityRole="button"
+            className="flex-1 gap-[2px] active:opacity-70"
+          >
+            <View className="flex-row items-baseline gap-2">
+              <Text variant="h3" numberOfLines={1} className="shrink">
+                {trip.title}
+              </Text>
+              <Text variant="caption">{t('Details')}</Text>
+            </View>
             <Text variant="caption">
               {formatTripDates(t, trip.startDate, trip.endDate)} ·{' '}
               {t('totals in {currency}', { currency: trip.baseCurrency })}
             </Text>
-          </View>
+          </Pressable>
           <AvatarStack
             people={trip.people.map((p) => ({ name: p.displayName, photo: p.avatarUri }))}
             size={28}
@@ -108,6 +122,18 @@ export default function TripDetail() {
           className={tab === 'route' ? 'hidden' : undefined}
           contentContainerClassName="px-5 pb-6 pt-[18px] gap-[22px]"
         >
+          {tab === 'timeline' && locked ? (
+            <Pressable
+              onPress={openDetails}
+              accessibilityRole="button"
+              className="bg-stay-muted flex-row items-center gap-[7px] self-center rounded-full px-[14px] py-[7px] active:opacity-70"
+            >
+              <MaterialCommunityIcons name="lock" size={13} color={colors.stay} />
+              <Text variant="caption" className="text-foreground">
+                {t('The plan is locked')}
+              </Text>
+            </Pressable>
+          ) : null}
           {tab === 'timeline' ? (
             groups.length ? (
               groups.map((group) => (
@@ -136,7 +162,7 @@ export default function TripDetail() {
                           item={item}
                           isNew={newIds.has(item.id)}
                           onPress={() => router.push(`/trip/${trip.id}/item/${item.id}`)}
-                          onLongPress={() => router.push(`/trip/${trip.id}/edit/${item.id}`)}
+                          onLongPress={locked ? undefined : () => router.push(`/trip/${trip.id}/edit/${item.id}`)}
                         />
                       ))}
                     </View>
@@ -146,18 +172,22 @@ export default function TripDetail() {
             ) : (
               <View className="bg-card items-center gap-3 rounded-lg px-6 py-[34px]">
                 <Text variant="title">{t('Nothing booked yet')}</Text>
-                <Text
-                  variant="bodySm"
-                  className="text-muted-foreground max-w-[230px] text-center leading-[19px]"
-                >
-                  {t('Add a flight, a stay or a place and it lands on the timeline in date order.')}
-                </Text>
-                <Button
-                  className="mt-1 rounded-[12px] px-[22px] py-3"
-                  onPress={() => router.push(`/trip/${trip.id}/add`)}
-                >
-                  <Text className="text-[14px]">{t('Add first item')}</Text>
-                </Button>
+                {locked ? null : (
+                  <>
+                    <Text
+                      variant="bodySm"
+                      className="text-muted-foreground max-w-[230px] text-center leading-[19px]"
+                    >
+                      {t('Add a flight, a stay or a place and it lands on the timeline in date order.')}
+                    </Text>
+                    <Button
+                      className="mt-1 rounded-[12px] px-[22px] py-3"
+                      onPress={() => router.push(`/trip/${trip.id}/add`)}
+                    >
+                      <Text className="text-[14px]">{t('Add first item')}</Text>
+                    </Button>
+                  </>
+                )}
               </View>
             )
           ) : null}
@@ -167,7 +197,9 @@ export default function TripDetail() {
               <View className="gap-[3px]">
                 <Text variant="h2">{t('People')}</Text>
                 <Text variant="bodySm" className="text-muted-foreground">
-                  {t('Everyone here can add items and log spend.')}
+                  {locked
+                    ? t('The plan is locked. Everyone here can still log spend.')
+                    : t('Everyone here can add items and log spend.')}
                 </Text>
               </View>
 
@@ -310,8 +342,8 @@ export default function TripDetail() {
         </View>
       ) : null}
 
-      {/* Floating add button, on every tab (design canvas 1b). */}
-      {tab === 'timeline' ? (
+      {/* Floating add button (design canvas 1b). */}
+      {tab === 'timeline' && !locked ? (
         <Pressable
           onPress={() => router.push(`/trip/${trip.id}/add`)}
           accessibilityRole="button"

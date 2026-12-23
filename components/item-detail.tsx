@@ -227,14 +227,15 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
 
               <Pressable
                 onPress={() => router.push(`/trip/${trip.id}/edit/${item.id}`)}
+                disabled={!!trip.lockedAt}
                 accessibilityRole="button"
-                accessibilityLabel={t('Edit')}
+                accessibilityLabel={trip.lockedAt ? t('The plan is locked') : t('Edit')}
                 className={cn(
                   'h-[34px] w-[34px] items-center justify-center rounded-full active:opacity-70',
                   circleBg
                 )}
               >
-                <AntDesign name="ellipsis" size={18} color={chevron} />
+                <AntDesign name={trip.lockedAt ? 'lock' : 'ellipsis'} size={18} color={chevron} />
               </Pressable>
             </View>
 

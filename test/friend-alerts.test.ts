@@ -50,17 +50,19 @@ test('when Android blocks notifications, the server is not asked', async () => {
   assert.deepEqual(asked, []);
 });
 
-test("a tap on a friend's change opens the trip, a reminder its item, a payment Settle up", () => {
+test("a tap on a friend's change opens the trip, a reminder its item, a payment Settle up, an album the details", () => {
   const opened: unknown[] = [];
   listenForTaps((target) => opened.push(target));
   tap({ type: 'trip-change', tripId: 'trip-1' });
   tap({ tripId: 'trip-1', itemId: 'item-1', fingerprint: 'x' });
   tap({ type: 'trip-change', tripId: 'trip-1', screen: 'settle' });
+  tap({ type: 'trip-change', tripId: 'trip-1', screen: 'details' });
   tap({ type: 'trip-change' }); // A deleted trip: only opens the app.
   assert.deepEqual(opened, [
     { tripId: 'trip-1' },
     { tripId: 'trip-1', itemId: 'item-1' },
-    { tripId: 'trip-1', settle: true },
+    { tripId: 'trip-1', screen: 'settle' },
+    { tripId: 'trip-1', screen: 'details' },
   ]);
 });
 

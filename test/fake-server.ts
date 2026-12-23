@@ -20,10 +20,12 @@ function wholeNumberColumns(): Set<string> {
 }
 
 const WHOLE_NUMBERS = wholeNumberColumns();
+/** What a trip's lock stops. */
+const PLAN = new Set(['segments', 'places', 'items', 'item_people']);
 
 /**
  * A small stand-in for Supabase with the rules of supabase/migrations:
- * members only, you add and delete only trips you own, no decimals in whole-number
+ * members only, you add and delete only trips you own, a locked plan stays, no decimals in whole-number
  * columns, last write wins by updated_at, and server_updated_at from the
  * server's clock, in microseconds like Postgres.
  */
@@ -107,6 +109,12 @@ export class FakeServer {
       if (old && table === 'trips' && old.owner_user_id !== userId && row.deleted_at !== old.deleted_at) {
         row.deleted_at = old.deleted_at;
         row.updated_at = (row.updated_at as number) + 1;
+      }
+      // Locked plan: a later change is undone, and a new row is saved as deleted.
+      if (PLAN.has(table)) {
+        const at = row.updated_at as number;
+        const locked = this.table('trips').get(this.tripOf(table, row)!)?.locked_at as number | null | undefined;
+        if (locked && at > locked) Object.assign(row, old ?? { deleted_at: at }, { updated_at: at + 1 });
       }
       this.clock += 1234;
       row.server_updated_at = stamp(this.clock);

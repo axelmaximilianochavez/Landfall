@@ -1,0 +1,1 @@
+ALTER TABLE `trips` ADD `locked_at` integer;

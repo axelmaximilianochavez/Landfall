@@ -16,9 +16,9 @@ import { NewCount } from '@/components/ui/new-mark';
 import { Text } from '@/components/ui/text';
 import { deleteTrip, useTrips, type TripWithPeople } from '@/db/queries/trips';
 import { useUnread } from '@/db/queries/unread';
-import { daysUntil, formatTripDates } from '@/lib/date';
-import { plural, useT } from '@/lib/i18n';
-import { canDeleteTrip } from '@/lib/trip-friends';
+import { countdownLabel, formatTripDates } from '@/lib/date';
+import { useT } from '@/lib/i18n';
+import { isMyTrip } from '@/lib/trip-friends';
 
 function TripCard({
   trip,
@@ -30,9 +30,9 @@ function TripCard({
   onLongPress: () => void;
 }) {
   const t = useT();
-  const countdown = daysUntil(trip.startDate);
+  const countdown = countdownLabel(t, trip.startDate);
   const names = trip.people.map((p) => p.displayName);
-  const canDelete = canDeleteTrip(trip);
+  const canDelete = isMyTrip(trip);
 
   return (
     <Pressable
@@ -52,9 +52,9 @@ function TripCard({
     >
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-[5px]">
-          {countdown !== null ? (
+          {countdown ? (
             <Text variant="monoSm" className="text-place">
-              {plural(t, countdown, 'STARTS TOMORROW', 'STARTS IN {n} DAYS')}
+              {countdown}
             </Text>
           ) : null}
           <Text variant="h2">{trip.title}</Text>

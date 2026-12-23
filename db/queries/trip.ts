@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, getTableName, isNull } from 'drizzle-orm';
 
 import { newId, pairId } from '@/lib/id';
+import { changedStops, type Stop } from '@/lib/stops';
 
 import { db, type Tx } from '../client';
 import { useLiveTables } from '../live';
@@ -61,7 +62,7 @@ export function findTrip(tripId: string) {
   return db.query.trips.findFirst({
     where: and(eq(trips.id, tripId), isNull(trips.deletedAt)),
     with: {
-      segments: { orderBy: [asc(segments.sortOrder)] },
+      segments: { where: isNull(segments.deletedAt), orderBy: [asc(segments.sortOrder), asc(segments.createdAt)] },
       people: true,
       items: {
         where: isNull(items.deletedAt),
@@ -280,6 +281,23 @@ export function addSegment({ tripId, name, startDate = null, endDate = null }: N
       .run();
   });
   return id;
+}
+
+/**
+ * Saves the edited list of destinations, in its order. Only the ones you
+ * changed are written, so what a friend did to the others meanwhile stays.
+ */
+export function saveStops(tripId: string, before: Segment[], after: Stop[]): void {
+  const { changed, removed } = changedStops(before, after);
+  db.transaction((tx) => {
+    for (const { id } of removed) {
+      tx.update(segments).set({ deletedAt: new Date() }).where(eq(segments.id, id)).run();
+    }
+    for (const { id, isNew, ...values } of changed) {
+      if (isNew) tx.insert(segments).values({ id, tripId, ...values }).run();
+      else tx.update(segments).set(values).where(eq(segments.id, id)).run();
+    }
+  });
 }
 
 /** Adds a traveller to an existing trip. */

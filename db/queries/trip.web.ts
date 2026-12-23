@@ -1,3 +1,5 @@
+import type { Stop } from '@/lib/stops';
+
 import type {
   Expense,
   ExpenseShare,
@@ -80,6 +82,10 @@ export type NewSegmentInput = {
 
 export function addSegment(_input: NewSegmentInput): string {
   return unavailable();
+}
+
+export function saveStops(_tripId: string, _before: Segment[], _after: Stop[]): void {
+  unavailable();
 }
 
 export function addPerson(_tripId: string, _displayName: string, _email?: string | null): string {

@@ -6,7 +6,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(25);
 
 -- What would be sent, oldest first.
 create view pg_temp.sent as
@@ -121,6 +121,48 @@ set local role authenticated;
 update public.people set display_name = 'Ana D', updated_at = updated_at + 1 where id = '22222222-2222-4222-8222-222222222222';
 reset role;
 select is((select count(*) from pg_temp.sent), 0::bigint, 'a new name is not news');
+
+
+-- A new album is always told ----------------------------------------------------------
+
+set local role authenticated;
+update public.trips set notes = 'x', updated_at = updated_at + 1 where id = '11111111-1111-4111-8111-111111111111';
+update public.trips set album_url = 'https://photos.app.goo.gl/one', updated_at = updated_at + 1
+  where id = '11111111-1111-4111-8111-111111111111';
+reset role;
+select is(
+  (select array_agg(message ->> 'title' order by id) from pg_temp.sent),
+  array['Ana D updated Lisbon 2027', 'Ana D added a photo album to Lisbon 2027'],
+  'an album right after another change gets its own message'
+);
+select is(
+  (select message -> 'data' ->> 'screen' from pg_temp.sent where message ->> 'title' like '%album%'), 'details',
+  'its tap opens the page with the album'
+);
+
+update private.trip_notices set sent_at = now() - interval '6 minutes';
+delete from net.http_request_queue;
+set local role authenticated;
+update public.trips set album_url = 'https://photos.app.goo.gl/two', updated_at = updated_at + 1
+  where id = '11111111-1111-4111-8111-111111111111';
+reset role;
+select is((select count(*) from pg_temp.sent), 1::bigint, 'one message, not an "updated" too');
+
+delete from net.http_request_queue;
+set local role authenticated;
+update public.trips set notes = 'y', updated_at = updated_at + 1 where id = '11111111-1111-4111-8111-111111111111';
+reset role;
+select is((select count(*) from pg_temp.sent), 0::bigint, 'the same album again is not news');
+
+update private.trip_notices set sent_at = now() - interval '6 minutes';
+set local role authenticated;
+update public.trips set album_url = null, updated_at = updated_at + 1 where id = '11111111-1111-4111-8111-111111111111';
+reset role;
+select is(
+  (select array_agg(message ->> 'title') from pg_temp.sent), array['Ana D updated Lisbon 2027'],
+  'taking it away is a normal change'
+);
+delete from net.http_request_queue;
 
 
 -- Turned off, broken, deleted -------------------------------------------------------

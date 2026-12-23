@@ -20,6 +20,7 @@ export type ConfirmAction = 'delete' | 'change';
 export function ConfirmDialog({
   visible,
   action = 'delete',
+  icon = action === 'delete' ? 'delete' : 'edit',
   title,
   message,
   note,
@@ -30,6 +31,7 @@ export function ConfirmDialog({
 }: {
   visible: boolean;
   action?: ConfirmAction;
+  icon?: React.ComponentProps<typeof AntDesign>['name'];
   title: string;
   message?: string;
   /** Who else this affects, in its own box. See TripConfirm. */
@@ -85,7 +87,7 @@ export function ConfirmDialog({
               )}
             >
               <AntDesign
-                name={deleting ? 'delete' : 'edit'}
+                name={icon}
                 size={26}
                 color={deleting ? colors.owedStrong : colors.transitStrong}
               />

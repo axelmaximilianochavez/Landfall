@@ -131,15 +131,15 @@ export function syncReminders(plan: Reminder[]) {
 }
 
 
-/** A reminder opens its item, a payment opens Settle up, a friend's change opens the trip. */
-export type NotificationTap = { tripId: string; itemId?: string; settle?: true };
+/** A reminder opens its item, a payment Settle up, an album the details, any other change the trip. */
+export type NotificationTap = { tripId: string; itemId?: string; screen?: 'settle' | 'details' };
 
 function tapOf(response: Notifications.NotificationResponse | null): NotificationTap | null {
   if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return null;
   const { tripId, itemId, screen } = response.notification.request.content.data ?? {};
   if (typeof tripId !== 'string') return null;
   if (typeof itemId === 'string') return { tripId, itemId };
-  return screen === 'settle' ? { tripId, settle: true } : { tripId };
+  return screen === 'settle' || screen === 'details' ? { tripId, screen } : { tripId };
 }
 
 /** Removes the messages about this trip from the phone's list. */

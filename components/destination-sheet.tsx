@@ -9,8 +9,8 @@ import type { NewDestination } from '@/db/queries/trips';
 import { useT } from '@/lib/i18n';
 
 /**
- * Adds a destination to a trip that already exists — the same fields as a row
- * on the New trip screen, for when the plan grows after it was made.
+ * Adds a destination to a trip that already exists, or edits the `initial` one
+ * — the same fields as a row on the New trip screen, for when the plan changes.
  *
  * `suggestedStart` is the date of whatever is being added, so a place on the
  * 18th opens a destination starting on the 18th rather than a blank one.
@@ -20,14 +20,19 @@ export function DestinationSheet({
   tripStart,
   tripEnd,
   suggestedStart,
+  initial,
   onSubmit,
+  onRemove,
   onCancel,
 }: {
   visible: boolean;
+  initial?: NewDestination | null;
   tripStart: string | null;
   tripEnd: string | null;
   suggestedStart?: string | null;
   onSubmit: (destination: NewDestination) => void;
+  /** Shows a remove button for `initial`. */
+  onRemove?: () => void;
   onCancel: () => void;
 }) {
   const t = useT();
@@ -48,9 +53,9 @@ export function DestinationSheet({
       onRequestClose={onCancel}
       // Reset on open rather than in an effect, as PersonSheet does.
       onShow={() => {
-        setName('');
-        setStartDate(suggestedStart ?? null);
-        setEndDate(null);
+        setName(initial?.name ?? '');
+        setStartDate(initial ? (initial.startDate ?? null) : (suggestedStart ?? null));
+        setEndDate(initial?.endDate ?? null);
       }}
       statusBarTranslucent
     >
@@ -62,10 +67,12 @@ export function DestinationSheet({
 
             <View className="gap-[4px]">
               <Text variant="h2" className="text-[22px]">
-                {t('New destination')}
+                {initial ? t('Edit destination') : t('New destination')}
               </Text>
               <Text variant="bodySm" className="text-muted-foreground">
-                {t('A country, a city, or a single neighbourhood. It goes after the others.')}
+                {initial
+                  ? t('A country, a city, or a single neighbourhood.')
+                  : t('A country, a city, or a single neighbourhood. It goes after the others.')}
               </Text>
             </View>
 
@@ -75,7 +82,7 @@ export function DestinationSheet({
                 value={name}
                 onChangeText={setName}
                 placeholder={t('Kyoto')}
-                autoFocus
+                autoFocus={!initial}
                 returnKeyType="done"
                 onSubmitEditing={submit}
               />
@@ -99,8 +106,18 @@ export function DestinationSheet({
             </View>
 
             <Button size="block" disabled={!trimmedName} onPress={submit}>
-              <Text>{t('Add destination')}</Text>
+              <Text>{initial ? t('Done') : t('Add destination')}</Text>
             </Button>
+            {initial && onRemove ? (
+              <Pressable
+                onPress={onRemove}
+                hitSlop={8}
+                accessibilityRole="button"
+                className="self-center active:opacity-60"
+              >
+                <Text className="font-body-semibold text-owed-strong text-[15px]">{t('Remove destination')}</Text>
+              </Pressable>
+            ) : null}
           </Pressable>
         </KeyboardAvoidingView>
       </Pressable>

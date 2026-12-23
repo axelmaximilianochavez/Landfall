@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { index, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 import { base } from './_base';
 import { expenses } from './expenses';
@@ -27,6 +27,12 @@ export const trips = sqliteTable(
 
     coverImageUri: text('cover_image_uri'),
     notes: text('notes'),
+
+    // The group's shared Google Photos album. Only the link: see lib/album.ts.
+    albumUrl: text('album_url'),
+
+    // Set while the plan is locked. Only the creator can (*_trip_lock.sql).
+    lockedAt: integer('locked_at', { mode: 'timestamp_ms' }),
 
     // Phase 2: server id of the owning account. Null while local-only.
     ownerUserId: text('owner_user_id'),

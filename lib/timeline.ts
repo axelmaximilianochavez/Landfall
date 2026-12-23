@@ -13,9 +13,12 @@ const DAYS: Record<Language, string[]> = {
 export type DayGroup = { key: string; label: string; items: TimelineItem[] };
 export type TimelineGroup = { key: string; name: string | null; meta: string; days: DayGroup[] };
 
+/** 'SAT' or '土'. */
+export const weekdayOf = (t: T, iso: string): string => DAYS[t.language][fromISODate(iso).getDay()];
+
 /** 'SAT 12 OCT' or '10月12日(土)', the day heading in the design's timeline. */
 export function formatDayLabel(t: T, iso: string): string {
-  const weekday = DAYS[t.language][fromISODate(iso).getDay()];
+  const weekday = weekdayOf(t, iso);
   const day = formatDayMonth(t, iso).toUpperCase();
   return t.language === 'ja' ? `${day}(${weekday})` : `${weekday} ${day}`;
 }
@@ -68,12 +71,14 @@ function toDays(t: T, items: TimelineItem[]): DayGroup[] {
  */
 export function groupTimeline(t: T, items: TimelineItem[], segments: Segment[]): TimelineGroup[] {
   const remaining = new Set(items);
+  const known = new Set(segments.map((segment) => segment.id));
   const groups: TimelineGroup[] = [];
 
   for (const segment of segments) {
     const mine: TimelineItem[] = [];
     for (const item of remaining) {
-      if (item.segmentId) {
+      // The date decides again when its destination was removed.
+      if (item.segmentId && known.has(item.segmentId)) {
         if (item.segmentId === segment.id) mine.push(item);
         continue;
       }

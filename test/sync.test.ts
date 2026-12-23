@@ -5,12 +5,12 @@ import { test } from 'node:test';
 
 import { renameSelf } from '../db/queries/account';
 import { createExpense } from '../db/queries/expense';
-import { createItem, isOnTrip, updateItem } from '../db/queries/trip';
-import { createTrip, deleteTrip } from '../db/queries/trips';
+import { createItem, findTrip, isOnTrip, saveStops, updateItem } from '../db/queries/trip';
+import { createTrip, deleteTrip, setTripAlbum, setTripLock } from '../db/queries/trips';
 import { OtherAccountError, pull, sync } from '../db/sync/engine';
 import { pairId } from '../lib/id';
 import { rateToMicros } from '../lib/money';
-import { canDeleteTrip, isCreator } from '../lib/trip-friends';
+import { isCreator, isMyTrip } from '../lib/trip-friends';
 import { setupDatabase, setupPhone } from './db';
 import { FakeServer } from './fake-server';
 
@@ -94,8 +94,8 @@ test('only the person who created the trip can delete it', async () => {
   const creators = (trip: ReturnType<typeof tripOn>) =>
     trip.people.filter((person) => isCreator(trip, person)).map((person) => person.id);
 
-  assert.equal(canDeleteTrip(tripOn(phoneA, tripId)), true);
-  assert.equal(canDeleteTrip(tripOn(phoneB, tripId)), false);
+  assert.equal(isMyTrip(tripOn(phoneA, tripId)), true);
+  assert.equal(isMyTrip(tripOn(phoneB, tripId)), false);
   assert.deepEqual(creators(tripOn(phoneA, tripId)), [me]);
   assert.deepEqual(creators(tripOn(phoneB, tripId)), [me], 'the friend sees the same owner');
 
@@ -107,6 +107,35 @@ test('only the person who created the trip can delete it', async () => {
   assert.equal(server.table('trips').get(tripId)?.deleted_at, null, 'the server keeps the trip');
   assert.equal(tripOn(phoneB, tripId).deletedAt, null, 'and the friend gets it back');
   assert.equal(outboxSize(phoneB.raw), 0);
+});
+
+test('a locked plan undoes what a friend changes, without a dot for anyone', async () => {
+  await syncA();
+  await new Promise((done) => setTimeout(done, 5)); // later than the test before
+  setTripLock(tripId, true);
+  await syncA();
+  // The friend's phone does not know about the lock yet.
+  const late = randomUUID();
+  const now = Date.now() + 1000;
+  phoneB.raw.prepare('UPDATE items SET title = ?, updated_at = ? WHERE id = ?').run('Moved', now, itemId);
+  phoneB.raw
+    .prepare("INSERT INTO items (id, trip_id, kind, title, created_at, updated_at) VALUES (?, ?, 'activity', 'Late', ?, ?)")
+    .run(late, tripId, now, now);
+  const result = await syncB();
+  assert.equal(result.failed, 0);
+  assert.ok(tripOn(phoneB, tripId).lockedAt, 'now it knows');
+  assert.equal(one(phoneB.raw, 'SELECT title FROM items WHERE id = ?', itemId)?.title, 'TP 1234');
+  assert.ok(one(phoneB.raw, 'SELECT deleted_at FROM items WHERE id = ?', late)?.deleted_at, 'the new item is gone');
+  assert.equal(outboxSize(phoneB.raw), 0);
+
+  phoneA.raw.exec('DELETE FROM unread');
+  await syncA();
+  assert.equal(one(phoneA.raw, 'SELECT count(*) AS n FROM unread')?.n, 0, 'nothing new to see');
+
+  setTripLock(tripId, false);
+  await syncA();
+  await syncB();
+  assert.equal(tripOn(phoneB, tripId).lockedAt, null);
 });
 
 test('last write wins, whichever phone syncs first', async () => {
@@ -302,7 +331,7 @@ test('a friend who picks a typed name becomes that person, on every phone', asyn
 test('a trip deleted before it was ever sent, and everything in it, stays on this phone', async () => {
   const gone = createTrip({ title: 'Never sent', companions: ['Rui'] });
   createItem({ tripId: gone, kind: 'activity', title: 'Fado', personIds: [person('Rui')] });
-  assert.equal(canDeleteTrip(tripOn(phoneA, gone)), true, 'no owner yet, so it is yours');
+  assert.equal(isMyTrip(tripOn(phoneA, gone)), true, 'no owner yet, so it is yours');
   deleteTrip(gone);
 
   const result = await syncA();
@@ -371,4 +400,38 @@ test('a trip in another currency reaches the friend, with the exact exchange rat
   assert.equal(one(phoneB.raw, 'SELECT base_currency FROM trips WHERE id = ?', id)?.base_currency, 'EUR');
   const hotel = one(phoneB.raw, 'SELECT rate_to_base_micros AS rate FROM expenses WHERE trip_id = ?', id);
   assert.equal(hotel?.rate, 35.839559);
+});
+
+test('the album link reaches the friend, and a friend can remove it for everyone', async () => {
+  const link = 'https://photos.app.goo.gl/AbC123';
+  const id = createTrip({ title: 'Oslo' });
+  setTripAlbum(id, link);
+  await syncA();
+  server.join(id, USER_B, randomUUID(), 'Bea');
+  await syncB();
+  assert.equal(tripOn(phoneB, id).albumUrl, link);
+
+  phoneB.raw.prepare('UPDATE trips SET album_url = NULL, updated_at = ? WHERE id = ?').run(Date.now() + 1000, id);
+  await syncB();
+  await syncA();
+  assert.equal(tripOn(phoneA, id).albumUrl, null);
+});
+
+test('edited destinations reach the friend: new order, new name, one added, one removed', async () => {
+  const id = createTrip({ title: 'Italy', destinations: [{ name: 'Rome' }, { name: 'Florence' }, { name: 'Pisa' }] });
+  const stops = () => findTrip(id).sync()!.segments;
+  const [rome, florence, pisa] = stops();
+  await syncA();
+  server.join(id, USER_B, randomUUID(), 'Bea');
+
+  const bologna = { id: randomUUID(), name: 'Bologna', startDate: '2027-03-03', endDate: null };
+  saveStops(id, [rome, florence, pisa], [{ ...florence, name: 'Firenze' }, bologna, rome]);
+  assert.deepEqual(stops().map((stop) => stop.name), ['Firenze', 'Bologna', 'Rome']);
+
+  assert.equal((await syncA()).failed, 0);
+  await syncB();
+  const onB = phoneB.raw
+    .prepare('SELECT name FROM segments WHERE trip_id = ? AND deleted_at IS NULL ORDER BY sort_order')
+    .all(id);
+  assert.deepEqual(onB.map((row) => row.name), ['Firenze', 'Bologna', 'Rome']);
 });

@@ -128,3 +128,13 @@ export function deleteTrip(tripId: string): void {
     trashPhotos(tx, tx.select().from(expenses).where(eq(expenses.tripId, tripId)).all());
   });
 }
+
+/** Saves the link of the group's photo album, for everyone on the trip. null removes it. */
+export function setTripAlbum(tripId: string, albumUrl: string | null): void {
+  db.update(trips).set({ albumUrl }).where(eq(trips.id, tripId)).run();
+}
+
+/** Locks the plan for everyone, or opens it again. Only for the trip's creator. */
+export function setTripLock(tripId: string, locked: boolean): void {
+  db.update(trips).set({ lockedAt: locked ? new Date() : null }).where(eq(trips.id, tripId)).run();
+}

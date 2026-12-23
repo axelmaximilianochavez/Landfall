@@ -14,6 +14,7 @@ type News = { id: string; kind: UnreadKind };
  */
 export function noteNews(tx: Tx, spec: TableSpec, row: Row, old: Row | undefined, userId: string) {
   if (row.deleted_at !== null) return; // Nothing left to open.
+  if (old && !changedColumns(spec, row, old).length) return; // A locked plan undid it.
   const news = newsIn(spec, row, old, userId);
   if (news) tx.insert(unread).values({ ...news, tripId: row.trip_id as string }).onConflictDoNothing().run();
 }
@@ -43,13 +44,12 @@ function newsIn(spec: TableSpec, row: Row, old: Row | undefined, userId: string)
 
 /** The app itself got the exchange rate, or finished the photo's upload. */
 function onlyFinished(spec: TableSpec, row: Row, old: Row): boolean {
-  const now = toPhone(spec, row);
-  const changed = Object.keys(now).filter((column) => column !== 'updated_at' && now[column] !== old[column]);
-  return (
-    changed.length > 0 &&
-    changed.every(
-      (column) =>
-        column === 'storage_path' || (column === 'rate_to_base_micros' && old[column] === RATE_PENDING)
-    )
+  return changedColumns(spec, row, old).every(
+    (column) => column === 'storage_path' || (column === 'rate_to_base_micros' && old[column] === RATE_PENDING)
   );
+}
+
+function changedColumns(spec: TableSpec, row: Row, old: Row): string[] {
+  const now = toPhone(spec, row);
+  return Object.keys(now).filter((column) => column !== 'updated_at' && now[column] !== old[column]);
 }
