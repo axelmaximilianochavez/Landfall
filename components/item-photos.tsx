@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { addPhoto, removePhoto, updatePhotoTitle, useItemPhotos } from '@/db/queries/photos';
-import type { Photo } from '@/db/schema';
+import type { ItemKind, Photo } from '@/db/schema';
 import { toISODate } from '@/lib/date';
 import {
   ALBUM_NAME,
@@ -23,6 +23,7 @@ import {
   takePhoto,
   type CaptureResult,
 } from '@/lib/photo-capture';
+import { MORE_PHOTOS_TIP, photoLimitNote } from '@/lib/photo-limit';
 import { mapsUrlFor } from '@/lib/places';
 import { formatDayLabel } from '@/lib/timeline';
 
@@ -30,9 +31,10 @@ const MUTED = '#8A8D95';
 
 /**
  * Photos of a stay or a place: a camera button, and the shots in a grid.
+ * There is a limit for each (lib/photo-limit.ts).
  * The images live in the phone's Landfall album; see db/schema/photos.ts.
  */
-export function ItemPhotos({ tripId, itemId }: { tripId: string; itemId: string }) {
+export function ItemPhotos({ tripId, itemId, kind }: { tripId: string; itemId: string; kind: ItemKind }) {
   const { photos } = useItemPhotos(itemId);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<CaptureResult | null>(null);
@@ -53,6 +55,7 @@ export function ItemPhotos({ tripId, itemId }: { tripId: string; itemId: string 
     setOpenId(id);
   };
 
+  const fullNote = photoLimitNote(kind, photos.length);
   const message = problem && !problem.ok ? PHOTO_PROBLEM[problem.reason] : null;
   const toSettings = problem && !problem.ok && problem.reason.endsWith('-denied');
 
@@ -60,7 +63,12 @@ export function ItemPhotos({ tripId, itemId }: { tripId: string; itemId: string 
     <View className="gap-3">
       <View className="flex-row items-center justify-between">
         <Text variant="monoSm">PHOTOS{photos.length ? ` · ${photos.length}` : ''}</Text>
-        <Button variant="outline" size="chip" onPress={capture} disabled={busy || !photosSupported}>
+        <Button
+          variant="outline"
+          size="chip"
+          onPress={capture}
+          disabled={busy || !photosSupported || !!fullNote}
+        >
           <View className="flex-row items-center gap-[6px]">
             <MaterialCommunityIcons name="camera-outline" size={16} color="#14161A" />
             <Text className="text-[13px]">{busy ? 'Saving…' : 'Take photo'}</Text>
@@ -98,6 +106,13 @@ export function ItemPhotos({ tripId, itemId }: { tripId: string; itemId: string 
           {`Nothing yet. Photos you take here are saved to the ${ALBUM_NAME} album in your gallery.`}
         </Text>
       )}
+
+      {fullNote ? (
+        <View className="gap-1">
+          <Text variant="caption">{fullNote}</Text>
+          <Text variant="caption">{MORE_PHOTOS_TIP}</Text>
+        </View>
+      ) : null}
 
       <Modal
         visible={!!open}
