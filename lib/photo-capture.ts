@@ -5,6 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 
 import { exifDate } from '@/lib/date';
+import type { Label } from '@/lib/i18n';
 import { newId } from '@/lib/id';
 
 type MediaLibrary = typeof import('expo-media-library');
@@ -37,11 +38,11 @@ export type PhotoProblem = 'unsupported' | 'canceled' | 'camera-denied' | 'libra
 export type CaptureResult = { ok: true; photo: CapturedPhoto } | { ok: false; reason: PhotoProblem };
 
 /** What to tell the user when a photo did not work. null: say nothing. */
-export const PHOTO_PROBLEM: Record<PhotoProblem, string | null> = {
+export const PHOTO_PROBLEM: Record<PhotoProblem, Label | null> = {
   unsupported: 'Photos need the installed Landfall app — Expo Go cannot save to an album.',
   canceled: null,
   'camera-denied': 'Landfall needs the camera to take a photo. Allow it in Settings.',
-  'library-denied': `Landfall needs your photo library to save into the ${ALBUM_NAME} album. Allow it in Settings.`,
+  'library-denied': 'Landfall needs your photo library to save into its album. Allow it in Settings.',
   failed: 'The photo could not be saved. Try again.',
 };
 

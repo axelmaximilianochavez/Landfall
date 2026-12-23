@@ -15,6 +15,7 @@ import { removeExpensePhoto } from '@/db/queries/expense';
 import { setPhotoFile } from '@/db/queries/photos';
 import type { FullTrip, TripExpense } from '@/db/queries/trip';
 import { toISODate } from '@/lib/date';
+import { plural, useT } from '@/lib/i18n';
 import {
   CATEGORY_COLOR,
   CATEGORY_LABEL,
@@ -33,6 +34,7 @@ import { cn } from '@/lib/utils';
 
 /** One expense in full: amount, photo, memo, who paid and how it is split. */
 export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: TripExpense }) {
+  const t = useT();
   const [viewingPhoto, setViewingPhoto] = useState(false);
   const photo = usePhotoSource({ uri: expense.photoUri, storagePath: expense.storagePath });
   const hasPhoto = !!(expense.photoUri || expense.storagePath);
@@ -43,7 +45,7 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
   const payer = trip.people.find((p) => p.id === expense.paidByPersonId);
   const item = trip.items.find((candidate) => candidate.id === expense.itemId);
   const nameOf = (person: (typeof trip.people)[number]) =>
-    person.isSelf ? 'You' : displayNameOf(person);
+    person.isSelf ? t('You') : displayNameOf(person);
 
   // Shares in the trip currency. With no rate yet, in the money it was paid in.
   const shares = (
@@ -69,12 +71,12 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
                 className="bg-[#FFFFFF1F]"
               />
               <Text variant="mono" className="text-[13px] text-[#CFCBBE]">
-                EXPENSE
+                {t('EXPENSE')}
               </Text>
               <Pressable
                 onPress={edit}
                 accessibilityRole="button"
-                accessibilityLabel="Edit"
+                accessibilityLabel={t('Edit')}
                 className="h-[34px] w-[34px] items-center justify-center rounded-full bg-[#FFFFFF1F] active:opacity-70"
               >
                 <AntDesign name="edit" size={16} color="#F7F5EE" />
@@ -87,7 +89,7 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
             {foreign ? (
               <Text variant="mono" className="mt-1 text-[13px] text-[#CFCBBE]">
                 {pending
-                  ? `${base} amount added when online`
+                  ? t('{currency} amount added when online', { currency: base })
                   : `≈ ${formatMoney(toBaseMinor(expense.amountMinor, expense, base), base)}`}
               </Text>
             ) : null}
@@ -95,9 +97,9 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
               {expense.description}
             </Text>
             <Text variant="monoSm" className="mt-1 text-[#8A8D95]">
-              {formatDayLabel(toISODate(expense.spentAt)).toUpperCase()} ·{' '}
+              {formatDayLabel(t, toISODate(expense.spentAt))} ·{' '}
               <Text variant="monoSm" style={{ color: CATEGORY_COLOR[category] }}>
-                {CATEGORY_LABEL[category].toUpperCase()}
+                {t(CATEGORY_LABEL[category]).toUpperCase()}
               </Text>
             </Text>
           </SafeAreaView>
@@ -107,13 +109,13 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
           <View className="bg-card overflow-hidden rounded-lg">
             {/* Date and category are in the header, so they are not repeated here. */}
             <DetailRow
-              label="Paid by"
-              value={payer ? nameOf(payer) : 'Someone'}
+              label={t('Paid by')}
+              value={payer ? nameOf(payer) : t('Someone')}
               last={!rate && !item}
             />
-            <DetailRow label="Rate" value={rate} last={!item} />
+            <DetailRow label={t('Rate')} value={rate} last={!item} />
             <DetailRow
-              label="Booking"
+              label={t('Booking')}
               value={item?.title}
               onPress={item ? () => router.push(`/trip/${trip.id}/item/${item.id}`) : undefined}
               last
@@ -122,8 +124,8 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
 
           <View className="gap-2">
             <Text variant="monoSm">
-              {shares.length === 1 ? 'FOR ONE PERSON' : `SPLIT ${shares.length} WAYS`}
-              {expense.splitMode === 'exact' ? ' · BY AMOUNT' : ''}
+              {plural(t, shares.length, 'FOR ONE PERSON', 'SPLIT {n} WAYS')}
+              {expense.splitMode === 'exact' ? ` · ${t('BY AMOUNT')}` : ''}
             </Text>
             <View className="bg-card overflow-hidden rounded-lg">
               {shares.map((share, i) => {
@@ -145,7 +147,7 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
                       fontSize={13}
                     />
                     <Text variant="body" className="flex-1">
-                      {person ? nameOf(person) : 'Someone'}
+                      {person ? nameOf(person) : t('Someone')}
                     </Text>
                     <Text variant="metricSm" className="text-[16px]">
                       {formatMoney(share.minor, shareCurrency)}
@@ -160,7 +162,7 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
             <Pressable
               onPress={() => setViewingPhoto(true)}
               accessibilityRole="imagebutton"
-              accessibilityLabel="Open the photo"
+              accessibilityLabel={t('Open the photo')}
               className="active:opacity-90"
             >
               <Image
@@ -179,7 +181,7 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
           {expense.notes ? <Text variant="hand">{expense.notes}</Text> : null}
 
           <Button variant="outline" size="block" onPress={edit}>
-            <Text>Edit expense</Text>
+            <Text>{t('Edit expense')}</Text>
           </Button>
         </View>
       </ScrollView>

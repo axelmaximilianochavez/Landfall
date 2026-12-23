@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
 
+import { getT } from './i18n';
 import { supabase } from './supabase';
 
 /**
@@ -44,7 +45,10 @@ export async function setFriendAlerts(on: boolean): Promise<'on' | 'off' | 'bloc
   const { pushToken } = await import('./notify');
   const token = await pushToken();
   if (!token) return 'blocked';
-  const { error } = await supabase().rpc('save_push_phone', { phone_token: token });
+  const { error } = await supabase().rpc('save_push_phone', {
+    phone_token: token,
+    phone_language: getT().language,
+  });
   if (error) throw new Error(error.message);
   await AsyncStorage.setItem(KEY, token);
   return 'on';
@@ -58,6 +62,6 @@ export type AskResult = 'sent' | 'no_phone' | 'too_soon';
  */
 export async function askToPay(tripId: string, payerId: string, message: string): Promise<AskResult> {
   const { data, error } = await supabase().rpc('ask_to_pay', { on_trip: tripId, payer_id: payerId, message });
-  if (error) throw new Error("Couldn't send it. Check your connection and try again.");
+  if (error) throw new Error(getT()("Couldn't send it. Check your connection and try again."));
   return data as AskResult;
 }

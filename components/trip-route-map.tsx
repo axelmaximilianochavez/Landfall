@@ -7,6 +7,7 @@ import MapView, { Marker, Polyline } from 'react-native-maps';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import type { TimelineItem } from '@/db/queries/trip';
+import { plural, useT } from '@/lib/i18n';
 import { buildRoute, type Stop, type StopKind } from '@/lib/route';
 
 /** Same accents as the timeline: transit blue, stay amber, place orange. */
@@ -23,7 +24,8 @@ const INK = '#14161A';
  * joined by arrowed legs from the first to the last.
  */
 export function TripRouteMap({ tripId, items }: { tripId: string; items: TimelineItem[] }) {
-  const route = useMemo(() => buildRoute(items), [items]);
+  const t = useT();
+  const route = useMemo(() => buildRoute(t, items), [t, items]);
   const all = [...route.stops, ...route.offRoute];
   const [selected, setSelected] = useState<Stop | null>(null);
   // Height of the floating card, so the map keeps its Google logo and its
@@ -44,10 +46,9 @@ export function TripRouteMap({ tripId, items }: { tripId: string; items: Timelin
     return (
       <View className="flex-1 items-center justify-center gap-2 px-8">
         <MaterialCommunityIcons name="earth" size={40} color={OFF_ROUTE} />
-        <Text variant="title">No stops on the map yet</Text>
+        <Text variant="title">{t('No stops on the map yet')}</Text>
         <Text variant="bodySm" className="text-muted-foreground text-center">
-          Look up a flight, or pin a stay or a place with the address search, and it shows up here in
-          the order you will get there.
+          {t('Look up a flight, or pin a stay or a place with the address search, and it shows up here in the order you will get there.')}
         </Text>
       </View>
     );
@@ -137,7 +138,7 @@ export function TripRouteMap({ tripId, items }: { tripId: string; items: Timelin
                   {selected.label}
                 </Text>
                 <Text variant="caption" numberOfLines={1}>
-                  {selected.number ? selected.detail : 'No date yet — not on the route'}
+                  {selected.number ? selected.detail : t('No date yet — not on the route')}
                 </Text>
               </View>
             </View>
@@ -147,21 +148,22 @@ export function TripRouteMap({ tripId, items }: { tripId: string; items: Timelin
                 router.push({ pathname: '/trip/[id]/item/[itemId]', params: { id: tripId, itemId: selected.itemId } })
               }
             >
-              <Text className="text-[14px]">Open</Text>
+              <Text className="text-[14px]">{t('Open')}</Text>
             </Button>
           </View>
         ) : (
           <Pressable
             onPress={frame}
             accessibilityRole="button"
-            accessibilityHint="Fits the whole route on screen"
+            accessibilityHint={t('Fits the whole route on screen')}
             className="bg-background flex-row items-center justify-between rounded-2xl px-4 py-3 active:opacity-90"
             style={{ elevation: 6 }}
           >
             <Text variant="bodySm" className="font-body-medium">
-              {route.stops.length} stops{flights ? ` · ${flights} ${flights === 1 ? 'flight' : 'flights'}` : ''}
+              {plural(t, route.stops.length, '1 stop', '{n} stops')}
+              {flights ? ` · ${plural(t, flights, '1 flight', '{n} flights')}` : ''}
             </Text>
-            <Text variant="caption">Tap a stop · tap here to see it all</Text>
+            <Text variant="caption">{t('Tap a stop · tap here to see it all')}</Text>
           </Pressable>
         )}
       </View>

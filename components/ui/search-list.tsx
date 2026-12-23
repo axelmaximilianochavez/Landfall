@@ -22,15 +22,15 @@ export function SearchList({
   selected,
   onPick,
   placeholder,
-  noun,
+  noMatch,
   leadClassName,
 }: {
   items: SearchItem[];
   selected: string;
   onPick: (key: string) => void;
   placeholder: string;
-  /** For the empty message: 'No currency matches …'. */
-  noun: string;
+  /** The message when nothing is found: 'No currency matches …'. */
+  noMatch: (query: string) => string;
   leadClassName?: string;
 }) {
   const [query, setQuery] = useState('');
@@ -80,7 +80,7 @@ export function SearchList({
         })}
         {shown.length === 0 ? (
           <Text variant="caption" className="py-3 text-center">
-            No {noun} matches “{query.trim()}”.
+            {noMatch(query.trim())}
           </Text>
         ) : null}
       </ScrollView>

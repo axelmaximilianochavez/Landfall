@@ -3,6 +3,7 @@ import { Pressable } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 
 /** Round back button. With nothing to go back to, it opens `fallback`. */
 export function BackButton({
@@ -14,11 +15,12 @@ export function BackButton({
   color?: string;
   className?: string;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}
       accessibilityRole="button"
-      accessibilityLabel="Back"
+      accessibilityLabel={t('Back')}
       className={cn(
         'bg-well h-[34px] w-[34px] items-center justify-center rounded-full active:opacity-70',
         className

@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { SearchList } from '@/components/ui/search-list';
 import { Text } from '@/components/ui/text';
 import { COUNTRIES } from '@/lib/countries';
+import { useT } from '@/lib/i18n';
 import {
   countryName,
   dialCode,
@@ -32,14 +33,16 @@ export function PhoneField({
   text: string;
   onText: (text: string) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
 
   const here = guessCountry();
   const top = [...new Set([country, here])];
-  const ordered = [
-    ...top.map((code) => ({ code, name: countryName(code) })),
-    ...COUNTRIES.filter((c) => !top.includes(c.code)),
-  ];
+  const english = new Map(COUNTRIES.map((c) => [c.code, c.name]));
+  const rest = COUNTRIES.filter((c) => !top.includes(c.code))
+    .map(({ code }) => ({ code, name: countryName(t, code) }))
+    .sort((a, b) => a.name.localeCompare(b.name, t.language));
+  const ordered = [...top.map((code) => ({ code, name: countryName(t, code) })), ...rest];
 
   const pick = (code: string) => {
     const next = code as CountryCode;
@@ -54,7 +57,7 @@ export function PhoneField({
         <Pressable
           onPress={() => setOpen((isOpen) => !isOpen)}
           accessibilityRole="button"
-          accessibilityLabel={`Country, ${countryName(country)} ${dialCode(country)}`}
+          accessibilityLabel={`${t('Country')}, ${countryName(t, country)} ${dialCode(country)}`}
           className={cn(
             'border-input bg-card flex-row items-center gap-[6px] rounded-md border px-3 active:opacity-80',
             open && 'border-foreground'
@@ -73,7 +76,7 @@ export function PhoneField({
           onChangeText={(next) =>
             onText(digitCount(next) > digitCount(text) ? formatTyping(next, country) : next)
           }
-          placeholder={phonePlaceholder(country)}
+          placeholder={phonePlaceholder(t, country)}
           keyboardType="phone-pad"
           autoComplete="tel"
           textContentType="telephoneNumber"
@@ -87,12 +90,13 @@ export function PhoneField({
             lead: flagOf(c.code),
             label: c.name,
             trail: dialCode(c.code),
-            terms: `${c.code} ${dialCode(c.code)}`,
+            // The English name too, whatever the language.
+            terms: `${c.code} ${dialCode(c.code)} ${english.get(c.code) ?? ''}`,
           }))}
           selected={country}
           onPick={pick}
-          placeholder="Search: Japan, Mexico, +82…"
-          noun="country"
+          placeholder={t('Search: Japan, Mexico, +82…')}
+          noMatch={(query) => t('No country matches “{query}”.', { query })}
           leadClassName="w-[28px] text-[20px] leading-[24px]"
         />
       ) : null}

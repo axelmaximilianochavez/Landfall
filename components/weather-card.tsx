@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import { formatDayLabel } from '@/lib/timeline';
 import { describeWeather, getWeather, type WeatherResult } from '@/lib/weather';
 
@@ -14,6 +15,7 @@ const MUTED = '#8A8D95';
  * right now.
  */
 export function WeatherCard({ lat, lng, date }: { lat: number; lng: number; date: string | null }) {
+  const t = useT();
   // Kept with the request it answers, so a stale answer for another item can
   // never show, and nothing needs resetting when the props change.
   const requestKey = `${lat},${lng},${date ?? 'now'}`;
@@ -35,26 +37,29 @@ export function WeatherCard({ lat, lng, date }: { lat: number; lng: number; date
     <View className="bg-card gap-4 rounded-lg p-4">
       {!result ? (
         <Text variant="bodySm" className="text-muted-foreground">
-          Checking the weather…
+          {t('Checking the weather…')}
         </Text>
       ) : !result.ok ? (
         <Text variant="bodySm" className="text-muted-foreground">
           {result.availableFrom
-            ? `Too far ahead for a forecast — it opens on ${formatDayLabel(result.availableFrom)}.`
+            ? t('Too far ahead for a forecast — it opens on {date}.', {
+                date: formatDayLabel(t, result.availableFrom),
+              })
             : result.reason === 'out-of-range'
-              ? 'No weather for that date.'
-              : 'Weather is unavailable right now.'}
+              ? t('No weather for that date.')
+              : t('Weather is unavailable right now.')}
         </Text>
       ) : (
         <WeatherBody result={result} />
       )}
       {/* Required by Open-Meteo's CC-BY 4.0 licence. */}
-      <Text variant="caption">Weather data by Open-Meteo.com</Text>
+      <Text variant="caption">{t('Weather data by Open-Meteo.com')}</Text>
     </View>
   );
 }
 
 function WeatherBody({ result: { weather } }: { result: Extract<WeatherResult, { ok: true }> }) {
+  const t = useT();
   const condition = describeWeather(weather.code);
   const icon = weather.isNow && !weather.isDay ? (condition.nightIcon ?? condition.icon) : condition.icon;
   const headline = weather.currentC ?? weather.maxC;
@@ -65,13 +70,13 @@ function WeatherBody({ result: { weather } }: { result: Extract<WeatherResult, {
         <MaterialCommunityIcons name={icon} size={44} color={INK} />
         <View className="flex-1 gap-[3px]">
           <Text variant="monoSm">
-            {weather.isNow ? 'NOW' : 'FORECAST'} · {formatDayLabel(weather.date).toUpperCase()}
+            {weather.isNow ? t('NOW') : t('FORECAST')} · {formatDayLabel(t, weather.date)}
           </Text>
           <Text variant="metricSm" className="text-[26px] leading-[28px]">
             {Math.round(headline)}°C
           </Text>
           <Text variant="bodySm" className="text-muted-foreground">
-            {condition.label}
+            {t(condition.label)}
           </Text>
         </View>
         <View className="items-end gap-[6px]">
@@ -90,14 +95,14 @@ function WeatherBody({ result: { weather } }: { result: Extract<WeatherResult, {
           <Text variant="mono" className="text-[13px]">
             {weather.sunrise}
           </Text>
-          <Text variant="caption">Sunrise</Text>
+          <Text variant="caption">{t('Sunrise')}</Text>
         </View>
         <View className="flex-row items-center gap-2">
           <MaterialCommunityIcons name="weather-sunset-down" size={20} color={MUTED} />
           <Text variant="mono" className="text-[13px]">
             {weather.sunset}
           </Text>
-          <Text variant="caption">Sunset</Text>
+          <Text variant="caption">{t('Sunset')}</Text>
         </View>
       </View>
     </>

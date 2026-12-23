@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { formatRelativeTime } from '@/lib/date';
+import { plural, type T } from '@/lib/i18n';
 
 export type SyncStatus = {
   state: 'idle' | 'syncing' | 'signed-out' | 'error';
@@ -40,15 +41,23 @@ export function useSyncStatus(): SyncStatus {
 }
 
 /** One line for the Account tab. */
-export function describeSync(status: SyncStatus): string {
-  if (status.state === 'signed-out') return 'Sign in with Google to share your trips.';
-  if (status.state === 'syncing') return 'Syncing…';
-  if (status.state === 'error') return `Could not sync: ${status.error}`;
+export function describeSync(t: T, status: SyncStatus): string {
+  if (status.state === 'signed-out') return t('Sign in with Google to share your trips.');
+  if (status.state === 'syncing') return t('Syncing…');
+  if (status.state === 'error') return t('Could not sync: {error}', { error: status.error ?? '' });
   if (status.refused) {
-    return `${status.refused} change${status.refused === 1 ? '' : 's'} could not be sent. Landfall will try again. (${status.reason})`;
+    const changes = plural(
+      t,
+      status.refused,
+      '1 change could not be sent. Landfall will try again.',
+      '{n} changes could not be sent. Landfall will try again.'
+    );
+    return `${changes} (${status.reason})`;
   }
-  if (status.photoError) return `Photos could not be uploaded: ${status.photoError}`;
-  if (status.photosLeft) return `Uploading photos… ${status.photosLeft} left.`;
-  if (status.lastSyncedAt) return `Up to date. Synced ${formatRelativeTime(new Date(status.lastSyncedAt))}.`;
-  return 'Not synced yet.';
+  if (status.photoError) return t('Photos could not be uploaded: {error}', { error: status.photoError });
+  if (status.photosLeft) return t('Uploading photos… {n} left.', { n: status.photosLeft });
+  if (status.lastSyncedAt) {
+    return t('Up to date. Synced {ago}.', { ago: formatRelativeTime(t, new Date(status.lastSyncedAt)) });
+  }
+  return t('Not synced yet.');
 }

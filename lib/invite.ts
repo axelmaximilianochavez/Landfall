@@ -1,3 +1,5 @@
+import type { T } from './i18n';
+
 /**
  * Invite links.
  *
@@ -15,9 +17,14 @@ export function inviteUrl(token: string): string {
   return `${INVITE_PAGE}?t=${token}`;
 }
 
+/** The subject of an invite email, and the start of every invite message. */
+export function inviteTitle(t: T, tripTitle: string): string {
+  return t('Join "{trip}" on Landfall', { trip: tripTitle });
+}
+
 /** The text sent with a link: by Share, WhatsApp or email. */
-export function inviteMessage(tripTitle: string, token: string): string {
-  return `Join "${tripTitle}" on Landfall: ${inviteUrl(token)}`;
+export function inviteMessage(t: T, tripTitle: string, token: string): string {
+  return `${inviteTitle(t, tripTitle)}: ${inviteUrl(token)}`;
 }
 
 /** What the invite card shows: the link without https://. */

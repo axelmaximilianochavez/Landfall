@@ -70,6 +70,10 @@ It is **local first**. Every trip is saved in SQLite on the phone, so the app wo
 - **What is new.** A number on the trip and its tabs counts friends' changes you have not opened yet, and a dot marks each one. Opening it clears it. Kept on the phone only.
 - **Automatic reminders.** Local notifications made from the itinerary: 3 hours before a flight or transport, 1 hour before a stay or activity. Change the plan and the reminders update.
 
+### In your language
+
+- **English, Japanese and Spanish.** Pick one in Settings and the whole app changes at once: texts, dates, reminders, and the messages friends' phones send you. Until you pick, the app follows the phone. What people typed (names, notes) stays as it is.
+
 ## Tech stack
 
 | Area | Tools |
@@ -231,7 +235,8 @@ Landfall/
 │   ├── reminders.ts          # Which reminders should exist
 │   ├── friend-alerts.ts      # Turns "Ana updated Lisbon" on or off for this phone
 │   ├── route.ts, geo.ts      # Stops and legs for the route map
-│   └── timeline.ts           # Group items by destination and day
+│   ├── timeline.ts           # Group items by destination and day
+│   └── i18n/                 # Languages: English is the key, es.ts and ja.ts have the rest
 ├── assets/                   # App icons, splash, world map outline
 ├── docs/                     # Images for this README
 ├── app.json, app.config.js   # Expo config (app.config.js adds the Maps key)
@@ -283,7 +288,8 @@ erDiagram
 | Reminders come from a pure function of the itinerary | The rules can be tested without a phone; the app only syncs the result with the scheduled notifications |
 | Custom live queries ([`db/live.ts`](db/live.ts)) | Drizzle's `useLiveQuery` only watches one table; screens with related data need to update when any of their tables changes |
 | The flight map is drawn as SVG, not map tiles | No provider or key needed, and it looks the same on iOS, Android and web |
-| Profile and onboarding flag are kept outside SQLite | They belong to the install, not to a trip |
+| The English text is the key of a translation (`t('Settle up')`) | The code stays easy to read, and the type check fails when a language misses a text |
+| Profile, language and onboarding flag are kept outside SQLite | They belong to the install, not to a trip |
 
 ## Roadmap
 

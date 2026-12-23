@@ -4,6 +4,7 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import {
   PHOTO_PROBLEM,
   pickPhoto,
@@ -36,17 +37,18 @@ export function PhotoButton({
 
 /** Why a photo did not work, with a way to Settings when a permission is missing. */
 export function PhotoProblemNote({ problem }: { problem: PhotoProblem | null }) {
+  const t = useT();
   const message = problem && PHOTO_PROBLEM[problem];
   if (!message) return null;
   return (
     <View className="gap-1">
       <Text variant="caption" className="text-owed-strong">
-        {message}
+        {t(message)}
       </Text>
       {problem.endsWith('-denied') ? (
         <Pressable onPress={() => Linking.openSettings()} accessibilityRole="link">
           <Text variant="caption" className="text-foreground underline">
-            Open Settings
+            {t('Open Settings')}
           </Text>
         </Pressable>
       ) : null}
@@ -67,6 +69,7 @@ export function AddPhoto({
   /** Save where it was taken. Not needed for a receipt. */
   locate?: boolean;
 }) {
+  const t = useT();
   const [busy, setBusy] = useState<'camera' | 'gallery' | null>(null);
   const [problem, setProblem] = useState<PhotoProblem | null>(null);
 
@@ -89,13 +92,13 @@ export function AddPhoto({
       <View className="flex-row flex-wrap gap-2">
         <PhotoButton
           icon="camera-outline"
-          label={busy === 'camera' ? 'Opening…' : 'Take photo'}
+          label={busy === 'camera' ? t('Opening…') : t('Take photo')}
           onPress={() => add('camera')}
           disabled={!!busy}
         />
         <PhotoButton
           icon="image-outline"
-          label={busy === 'gallery' ? 'Opening…' : 'From gallery'}
+          label={busy === 'gallery' ? t('Opening…') : t('From gallery')}
           onPress={() => add('gallery')}
           disabled={!!busy}
         />

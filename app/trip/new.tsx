@@ -11,10 +11,12 @@ import { Text } from '@/components/ui/text';
 import { initialOf, personColor } from '@/components/ui/avatar-stack';
 import { isDatabaseAvailable } from '@/db';
 import { createTrip, type NewDestination } from '@/db/queries/trips';
+import { useT } from '@/lib/i18n';
 import { DEFAULT_CURRENCY } from '@/lib/money';
 import { useProfile } from '@/lib/profile';
 
 export default function NewTrip() {
+  const t = useT();
   const [title, setTitle] = useState('');
   const [startDate, setStartDate] = useState<string | null>(null);
   const [endDate, setEndDate] = useState<string | null>(null);
@@ -64,39 +66,39 @@ export default function NewTrip() {
         <ScrollView contentContainerClassName="gap-[22px] px-5 pb-5 pt-6" keyboardShouldPersistTaps="handled">
           <View className="gap-[5px]">
             <Text variant="h1" className="text-[30px] leading-[30px]">
-              New trip
+              {t('New trip')}
             </Text>
             <Text variant="bodySm" className="text-muted-foreground text-[13.5px]">
-              Destinations first — the timeline builds around them.
+              {t('Destinations first — the timeline builds around them.')}
             </Text>
           </View>
 
           <View className="gap-[7px]">
-            <Text variant="label">Trip name</Text>
-            <Input value={title} onChangeText={setTitle} placeholder="Tokyo → Seoul" autoFocus />
+            <Text variant="label">{t('Trip name')}</Text>
+            <Input value={title} onChangeText={setTitle} placeholder={t('Tokyo → Seoul')} autoFocus />
           </View>
 
           <View className="flex-row gap-3">
-            <DateField label="Start" value={startDate} onChange={setStartDate} max={endDate} />
-            <DateField label="End" value={endDate} onChange={setEndDate} min={startDate} />
+            <DateField label={t('Start')} value={startDate} onChange={setStartDate} max={endDate} />
+            <DateField label={t('End')} value={endDate} onChange={setEndDate} min={startDate} />
           </View>
 
           <View className="gap-[7px]">
             <CurrencyPicker
-              label="Show totals in"
+              label={t('Show totals in')}
               value={baseCurrency}
               onChange={setPickedCurrency}
               recent={[defaultCurrency]}
             />
             <Text variant="caption">
-              For everyone on this trip. You can still add expenses in any currency, but this cannot be changed later.
+              {t('For everyone on this trip. You can still add expenses in any currency, but this cannot be changed later.')}
             </Text>
           </View>
 
           <View className="gap-[9px]">
             <View className="gap-[3px]">
-              <Text variant="label">Destinations · in order</Text>
-              <Text variant="caption">A country, a city, or a single neighbourhood.</Text>
+              <Text variant="label">{t('Destinations · in order')}</Text>
+              <Text variant="caption">{t('A country, a city, or a single neighbourhood.')}</Text>
             </View>
             {destinations.map((destination, index) => (
               <View key={index} className="bg-card gap-3 rounded-md p-4">
@@ -107,27 +109,27 @@ export default function NewTrip() {
                   <Input
                     value={destination.name}
                     onChangeText={(name) => patchDestination(index, { name })}
-                    placeholder="Tokyo"
+                    placeholder={t('Tokyo')}
                     className="flex-1 border-0 bg-transparent px-0 py-0"
                   />
                   <Pressable
                     onPress={() => setDestinations((prev) => prev.filter((_, i) => i !== index))}
                     accessibilityRole="button"
-                    accessibilityLabel={`Remove ${destination.name || 'destination'}`}
+                    accessibilityLabel={destination.name ? t('Remove {name}', { name: destination.name }) : t('Remove destination')}
                   >
                     <Text className="text-subtle text-[18px]">×</Text>
                   </Pressable>
                 </View>
                 <View className="flex-row gap-3">
                   <DateField
-                    label="From"
+                    label={t('From (date)')}
                     value={destination.startDate ?? null}
                     onChange={(startDate) => patchDestination(index, { startDate })}
                     min={startDate}
                     max={endDate}
                   />
                   <DateField
-                    label="To"
+                    label={t('To (date)')}
                     value={destination.endDate ?? null}
                     onChange={(endDate) => patchDestination(index, { endDate })}
                     min={destination.startDate ?? startDate}
@@ -141,12 +143,12 @@ export default function NewTrip() {
               accessibilityRole="button"
               className="border-input items-center rounded-md border border-dashed px-4 py-[14px] active:opacity-70"
             >
-              <Text className="font-body-medium text-subtle text-[14px]">+ Add destination</Text>
+              <Text className="font-body-medium text-subtle text-[14px]">{t('+ Add destination')}</Text>
             </Pressable>
           </View>
 
           <View className="gap-[9px]">
-            <Text variant="label">Travelling with</Text>
+            <Text variant="label">{t('Travelling with')}</Text>
             {companions.length ? (
               <View className="flex-row flex-wrap gap-2">
                 {companions.map((name, index) => (
@@ -154,7 +156,7 @@ export default function NewTrip() {
                     key={`${name}-${index}`}
                     onPress={() => setCompanions((prev) => prev.filter((_, i) => i !== index))}
                     accessibilityRole="button"
-                    accessibilityLabel={`Remove ${name}`}
+                    accessibilityLabel={t('Remove {name}', { name })}
                     className="bg-well flex-row items-center gap-2 rounded-full py-[7px] pl-[7px] pr-[15px]"
                   >
                     <View
@@ -173,27 +175,27 @@ export default function NewTrip() {
               <Input
                 value={companionDraft}
                 onChangeText={setCompanionDraft}
-                placeholder="Add someone"
+                placeholder={t('Add someone')}
                 className="flex-1"
                 returnKeyType="done"
                 onSubmitEditing={addCompanion}
               />
               <Button variant="outline" onPress={addCompanion} disabled={!companionDraft.trim()}>
-                <Text>Add</Text>
+                <Text>{t('Add')}</Text>
               </Button>
             </View>
           </View>
 
           {!isDatabaseAvailable ? (
             <Text variant="bodySm" className="text-muted-foreground">
-              The database is unavailable on web — run on iOS or Android to create a trip.
+              {t('The database is unavailable on web — run on iOS or Android to create a trip.')}
             </Text>
           ) : null}
         </ScrollView>
 
         <View className="border-border bg-background/95 border-t px-5 pb-4 pt-3">
           <Button size="block" onPress={save} disabled={!canSave}>
-            <Text>Create trip</Text>
+            <Text>{t('Create trip')}</Text>
           </Button>
         </View>
       </KeyboardAvoidingView>

@@ -1,5 +1,6 @@
 import { desc, eq, getTableName, isNull } from 'drizzle-orm';
 
+import { getT } from '@/lib/i18n';
 import { newId } from '@/lib/id';
 
 import { db } from '../client';
@@ -81,7 +82,7 @@ export function createTrip({
       .values({
         id: newId(),
         tripId,
-        displayName: selfName?.trim() || 'Me',
+        displayName: selfName?.trim() || getT()('Me'),
         avatarUri: selfPhoto,
         isSelf: true,
       })

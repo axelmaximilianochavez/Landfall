@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import { inviteTokenFrom } from '@/lib/invite';
 
 /**
@@ -16,6 +17,7 @@ import { inviteTokenFrom } from '@/lib/invite';
  * app, without the browser. A good code opens the invite, app/j/[code].tsx.
  */
 export default function ScanInvite() {
+  const t = useT();
   const [permission, askPermission] = useCameraPermissions();
   const [wrongCode, setWrongCode] = useState(false);
   // The camera reports the same code many times a second. Open it once.
@@ -51,17 +53,17 @@ export default function ScanInvite() {
         <BackButton fallback="/dashboard" />
         <View className="flex-1 items-center justify-center gap-3 px-3">
           <Text variant="h3" className="text-center">
-            Landfall needs the camera
+            {t('Landfall needs the camera')}
           </Text>
           <Text variant="bodySm" className="text-muted-foreground text-center">
-            It is only used to read the QR code of the invite.
+            {t('It is only used to read the QR code of the invite.')}
           </Text>
           <Button
             size="sm"
             className="mt-2"
             onPress={() => (permission.canAskAgain ? askPermission() : Linking.openSettings())}
           >
-            <Text>{permission.canAskAgain ? 'Allow camera' : 'Open Settings'}</Text>
+            <Text>{permission.canAskAgain ? t('Allow camera') : t('Open Settings')}</Text>
           </Button>
         </View>
       </SafeAreaView>
@@ -81,11 +83,11 @@ export default function ScanInvite() {
         <BackButton fallback="/dashboard" />
         <View className="h-[250px] w-[250px] self-center rounded-3xl border-[3px] border-white/90" />
         <View className="bg-background gap-[4px] rounded-3xl p-5">
-          <Text variant="h3">Join a trip</Text>
+          <Text variant="h3">{t('Join a trip')}</Text>
           <Text variant="bodySm" className={wrongCode ? 'text-owed-strong' : 'text-muted-foreground'}>
             {wrongCode
-              ? 'This is not a Landfall invite. Try the QR from the trip.'
-              : 'On your friend’s phone: open the trip, then People, then Show QR. Point the camera at it.'}
+              ? t('This is not a Landfall invite. Try the QR from the trip.')
+              : t('On your friend’s phone: open the trip, then People, then Show QR. Point the camera at it.')}
           </Text>
         </View>
       </SafeAreaView>

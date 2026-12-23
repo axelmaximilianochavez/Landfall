@@ -12,6 +12,7 @@ import { Text } from '@/components/ui/text';
 import { addPhoto, removePhoto, setPhotoFile, updatePhotoTitle, useItemPhotos } from '@/db/queries/photos';
 import type { ItemKind, Person, Photo } from '@/db/schema';
 import { toISODate } from '@/lib/date';
+import { useT } from '@/lib/i18n';
 import { dropPhoto, keepPhoto, type CapturedPhoto } from '@/lib/photo-capture';
 import { MORE_PHOTOS_TIP, photoLimitNote } from '@/lib/photo-limit';
 import { usePhotoSource } from '@/lib/photo-source';
@@ -38,6 +39,7 @@ export function ItemPhotos({
   kind: ItemKind;
   people: Person[];
 }) {
+  const t = useT();
   const { photos } = useItemPhotos(itemId);
   // The photo open in the sheet. A fresh one opens straight away, for a title.
   const [openId, setOpenId] = useState<string | null>(null);
@@ -48,11 +50,13 @@ export function ItemPhotos({
     setOpenId(addPhoto({ tripId, itemId, ...photo, uri }));
   };
 
-  const fullNote = photoLimitNote(kind, photos.length);
+  const fullNote = photoLimitNote(t, kind, photos.length);
 
   return (
     <View className="gap-3">
-      <Text variant="monoSm">PHOTOS{photos.length ? ` · ${photos.length}` : ''}</Text>
+      <Text variant="monoSm">{t('PHOTOS')}
+        {photos.length ? ` · ${photos.length}` : ''}
+      </Text>
 
       {photos.length ? (
         <View className="flex-row flex-wrap justify-between gap-y-4">
@@ -62,14 +66,14 @@ export function ItemPhotos({
         </View>
       ) : (
         <Text variant="bodySm" className="text-muted-foreground">
-          Nothing yet. Everyone on the trip sees the photos you add here.
+          {t('Nothing yet. Everyone on the trip sees the photos you add here.')}
         </Text>
       )}
 
       {fullNote ? (
         <View className="gap-1">
           <Text variant="caption">{fullNote}</Text>
-          <Text variant="caption">{MORE_PHOTOS_TIP}</Text>
+          <Text variant="caption">{t(MORE_PHOTOS_TIP)}</Text>
         </View>
       ) : (
         <AddPhoto onAdd={add} />
@@ -84,6 +88,7 @@ export function ItemPhotos({
 }
 
 function PhotoTile({ photo, onPress }: { photo: Photo; onPress: () => void }) {
+  const t = useT();
   const source = usePhotoSource(photo);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" className="w-[48%] gap-[6px] active:opacity-80">
@@ -94,7 +99,7 @@ function PhotoTile({ photo, onPress }: { photo: Photo; onPress: () => void }) {
         recyclingKey={photo.id}
       />
       <Text variant="body" className="font-body-medium" numberOfLines={1}>
-        {photo.title || 'Untitled'}
+        {photo.title || t('Untitled')}
       </Text>
       {photo.locationLabel ? (
         <View className="flex-row items-center gap-1">
@@ -114,6 +119,7 @@ function clockOf(date: Date) {
 
 /** A stay or place photo, opened: with its title, where and when. */
 function ItemPhotoSheet({ photo, people, onClose }: { photo: Photo; people: Person[]; onClose: () => void }) {
+  const t = useT();
   const [title, setTitle] = useState(photo.title ?? '');
   const [asking, setAsking] = useState(false);
   const located = photo.lat != null && photo.lng != null;
@@ -131,7 +137,7 @@ function ItemPhotoSheet({ photo, people, onClose }: { photo: Photo; people: Pers
 
   const openMap = () => {
     if (photo.lat == null || photo.lng == null) return;
-    Linking.openURL(mapsUrlFor({ name: photo.title ?? 'Photo', lat: photo.lat, lng: photo.lng })).catch(
+    Linking.openURL(mapsUrlFor({ name: photo.title ?? t('Photo'), lat: photo.lat, lng: photo.lng })).catch(
       () => {}
     );
   };
@@ -150,11 +156,11 @@ function ItemPhotoSheet({ photo, people, onClose }: { photo: Photo; people: Pers
       onDone={done}
     >
       <View className="gap-[7px]">
-        <Text variant="label">Title · optional</Text>
+        <Text variant="label">{t('Title · optional')}</Text>
         <Input
           value={title}
           onChangeText={setTitle}
-          placeholder="Sunset from the rooftop"
+          placeholder={t('Sunset from the rooftop')}
           returnKeyType="done"
           onSubmitEditing={done}
         />
@@ -163,22 +169,22 @@ function ItemPhotoSheet({ photo, people, onClose }: { photo: Photo; people: Pers
       <View className="flex-row items-center justify-between gap-3">
         <View className="flex-1 gap-[3px]">
           <Text variant="monoSm">
-            {formatDayLabel(toISODate(photo.takenAt)).toUpperCase()} · {clockOf(photo.takenAt)}
+            {formatDayLabel(t, toISODate(photo.takenAt))} · {clockOf(photo.takenAt)}
           </Text>
           <Text variant="bodySm" className="text-muted-foreground" numberOfLines={1}>
-            {photo.locationLabel ?? (located ? 'Location saved' : 'No location')}
+            {photo.locationLabel ?? (located ? t('Location saved') : t('No location'))}
           </Text>
         </View>
         {located ? (
           <Button variant="outline" size="chip" onPress={openMap}>
-            <Text className="text-[13px]">Open in Maps</Text>
+            <Text className="text-[13px]">{t('Open in Maps')}</Text>
           </Button>
         ) : null}
       </View>
 
       <SaveChangesDialog
         visible={asking}
-        name={photo.title ?? 'this photo'}
+        name={photo.title ?? t('this photo')}
         people={people}
         onCancel={() => setAsking(false)}
         onConfirm={save}

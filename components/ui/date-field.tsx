@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
-import { fromISODate, initialPickerDate, toISODate } from '@/lib/date';
+import { formatDayMonth, fromISODate, initialPickerDate, toISODate } from '@/lib/date';
+import { useT } from '@/lib/i18n';
 
 /**
  * Label + tappable field that opens the native date picker.
@@ -17,7 +18,7 @@ export function DateField({
   label,
   value,
   onChange,
-  placeholder = 'Pick a date',
+  placeholder,
   mode = 'date',
   min = null,
   max = null,
@@ -34,6 +35,7 @@ export function DateField({
   max?: string | null;
   hint?: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const bounded = mode === 'date';
 
@@ -48,7 +50,7 @@ export function DateField({
           variant="mono"
           className={value ? 'text-foreground text-[15px]' : 'text-subtle text-[15px]'}
         >
-          {value ? (mode === 'time' ? value : formatShort(value)) : placeholder}
+          {value ? (mode === 'time' ? value : formatDayMonth(t, value)) : (placeholder ?? t('Pick a date'))}
         </Text>
       </Pressable>
       {hint ? <Text variant="caption">{hint}</Text> : null}
@@ -88,11 +90,4 @@ function pickerValue(
 
 function formatClock(date: Date): string {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-}
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-function formatShort(iso: string) {
-  const [, m, d] = iso.split('-').map(Number);
-  return `${d} ${MONTHS[(m ?? 1) - 1]}`;
 }

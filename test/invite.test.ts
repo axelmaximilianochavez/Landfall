@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { translatorFor } from '../lib/i18n';
 import { inviteLabel, inviteMessage, inviteTokenFrom, inviteUrl, isInviteToken } from '../lib/invite';
 
 const TOKEN = '99999999-9999-4999-8999-999999999999';
@@ -11,7 +12,7 @@ test('the link goes to the join page with the token', () => {
 });
 
 test('the message for Share, WhatsApp and email has the trip and the link', () => {
-  assert.equal(inviteMessage('Lisbon', TOKEN), `Join "Lisbon" on Landfall: ${inviteUrl(TOKEN)}`);
+  assert.equal(inviteMessage(translatorFor('en'), 'Lisbon', TOKEN), `Join "Lisbon" on Landfall: ${inviteUrl(TOKEN)}`);
 });
 
 test('only a whole token counts as a token', () => {

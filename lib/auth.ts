@@ -12,6 +12,7 @@ import {
 } from 'react-native-nitro-google-signin';
 
 import { setFriendAlerts } from './friend-alerts';
+import { getT } from './i18n';
 import { supabase } from './supabase';
 
 const KEY = 'landfall.auth.v1';
@@ -145,19 +146,20 @@ function largerPhoto(photo: string | null): string | null {
 }
 
 function signInErrorMessage(error: unknown): string {
+  const t = getT();
   // Supabase said no. Show its reason: it names the setup problem
   // (client IDs, nonce, paused project) while we are still testing.
   if (isAuthError(error)) {
-    return `Landfall could not sign you in: ${error.message}`;
+    return t('Landfall could not sign you in: {reason}', { reason: error.message });
   }
   if (isErrorWithCode(error)) {
     if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-      return 'Google Play services is missing or out of date on this phone.';
+      return t('Google Play services is missing or out of date on this phone.');
     }
     if (error.code === statusCodes.DEVELOPER_ERROR) {
       // Wrong SHA-1, package name or client ID in Google Cloud.
-      return 'Google sign-in is not set up for this build of the app.';
+      return t('Google sign-in is not set up for this build of the app.');
     }
   }
-  return 'Could not sign in with Google. Check your connection and try again.';
+  return t('Could not sign in with Google. Check your connection and try again.');
 }

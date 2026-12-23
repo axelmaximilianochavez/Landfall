@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
 
+import { getT } from '@/lib/i18n';
 import { pairId } from '@/lib/id';
 
 import type * as schema from '../schema';
@@ -51,7 +52,7 @@ export class RejectedError extends Error {
 /** This phone's trips were synced with another account. */
 export class OtherAccountError extends Error {
   constructor() {
-    super('The trips on this phone belong to another Landfall account. Sign in with that account to sync.');
+    super(getT()('The trips on this phone belong to another Landfall account. Sign in with that account to sync.'));
   }
 }
 

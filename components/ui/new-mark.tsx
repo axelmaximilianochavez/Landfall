@@ -1,10 +1,12 @@
 import { View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /** How many new things are behind a card or a tab. Nothing at zero. */
 export function NewCount({ count, small, className }: { count: number; small?: boolean; className?: string }) {
+  const t = useT();
   if (!count) return null;
   return (
     <View
@@ -13,7 +15,7 @@ export function NewCount({ count, small, className }: { count: number; small?: b
         small ? 'h-[15px] min-w-[15px] px-[4px]' : 'h-[20px] min-w-[20px] px-[5px]',
         className
       )}
-      accessibilityLabel={`${count} new`}
+      accessibilityLabel={t('{n} new', { n: count })}
     >
       <Text
         className={cn(
@@ -29,7 +31,8 @@ export function NewCount({ count, small, className }: { count: number; small?: b
 
 /** Marks the one thing that is new, until it is opened. */
 export function NewDot({ className }: { className?: string }) {
+  const t = useT();
   return (
-    <View className={cn('bg-place-strong h-[10px] w-[10px] rounded-full', className)} accessibilityLabel="New" />
+    <View className={cn('bg-place-strong h-[10px] w-[10px] rounded-full', className)} accessibilityLabel={t('New')} />
   );
 }

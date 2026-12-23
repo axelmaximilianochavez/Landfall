@@ -1,6 +1,7 @@
 import type { TimelineItem } from '@/db/queries/trip';
 
 import { distanceKm, greatCirclePath, type LatLng } from './geo';
+import type { T } from './i18n';
 
 /**
  * The trip as a line on a map: every point it passes through, in timeline
@@ -41,7 +42,7 @@ export type Route = { stops: Stop[]; legs: Leg[]; offRoute: Stop[] };
 /** Two points closer than this are the same stop: landing at NRT, then NRT again. */
 const SAME_PLACE_KM = 0.3;
 
-function pointsOf(item: TimelineItem): Omit<Stop, 'key' | 'number'>[] {
+function pointsOf(t: T, item: TimelineItem): Omit<Stop, 'key' | 'number'>[] {
   const d = item.details;
   if (d?.kind === 'flight' && d.fromLat != null && d.fromLon != null && d.toLat != null && d.toLon != null) {
     return [
@@ -49,7 +50,7 @@ function pointsOf(item: TimelineItem): Omit<Stop, 'key' | 'number'>[] {
         latitude: d.fromLat,
         longitude: d.fromLon,
         kind: 'airport',
-        label: d.from ?? 'Departure',
+        label: d.from ?? t('Departure'),
         detail: d.airportFromName ?? null,
         itemId: item.id,
       },
@@ -57,7 +58,7 @@ function pointsOf(item: TimelineItem): Omit<Stop, 'key' | 'number'>[] {
         latitude: d.toLat,
         longitude: d.toLon,
         kind: 'airport',
-        label: d.to ?? 'Arrival',
+        label: d.to ?? t('Arrival'),
         detail: d.airportToName ?? null,
         itemId: item.id,
       },
@@ -101,13 +102,13 @@ function arrowFor(from: LatLng, to: LatLng, mode: Leg['mode']): Pick<Leg, 'mid' 
 }
 
 /** `items` in timeline order, as useTrip returns them. */
-export function buildRoute(items: TimelineItem[]): Route {
+export function buildRoute(t: T, items: TimelineItem[]): Route {
   const stops: Stop[] = [];
   const legs: Leg[] = [];
   const offRoute: Stop[] = [];
 
   for (const item of items) {
-    const points = pointsOf(item);
+    const points = pointsOf(t, item);
     // An undated item has no place in the sequence; show it, but off the line.
     if (!item.startAt) {
       points.forEach((point, i) => offRoute.push({ ...point, key: `${item.id}:${i}`, number: null }));

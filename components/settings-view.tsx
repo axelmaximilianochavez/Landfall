@@ -13,11 +13,11 @@ import { useSyncStatus } from '@/db/sync';
 import { appVersion } from '@/lib/app-version';
 import { formatRelativeTime } from '@/lib/date';
 import { notificationsSupported, setFriendAlerts } from '@/lib/friend-alerts';
+import { setLanguage, useT, type Label, type Language } from '@/lib/i18n';
 import { currencyName } from '@/lib/money';
 import { useProfile } from '@/lib/profile';
 import { cn } from '@/lib/utils';
 
-type Language = 'en' | 'ja' | 'es';
 type Theme = 'light' | 'dark' | 'auto';
 
 const GREETING: Record<Language, { hello: string; line: string }> = {
@@ -44,7 +44,7 @@ const LANGUAGES: Tile<Language>[] = [
   { value: 'es', label: 'Español', art: letter('Ñ') },
 ];
 
-const THEMES: Tile<Theme>[] = [
+const THEMES: (Tile<Theme> & { label: Label })[] = [
   {
     value: 'light',
     label: 'Light',
@@ -82,11 +82,12 @@ const THEMES: Tile<Theme>[] = [
 
 /**
  * The Settings tab on the home screen. Everything marked "Soon" is layout
- * only: language and theme move the postcard, and change nothing else yet.
+ * only: the theme moves the postcard, and changes nothing else yet.
  */
 export function SettingsView() {
+  const t = useT();
   const { lastSyncedAt } = useSyncStatus();
-  const [language, setLanguage] = useState<Language>('en');
+  
   const [theme, setTheme] = useState<Theme>('light');
   const { profile, saveProfile } = useProfile();
   const [pickingCurrency, setPickingCurrency] = useState(false);
@@ -95,26 +96,30 @@ export function SettingsView() {
     // The padding keeps the currency list above the keyboard, as on Account.
     <KeyboardAvoidingView className="flex-1" behavior="padding">
       <ScrollView contentContainerClassName="gap-[22px] px-5 pb-7 pt-6" keyboardShouldPersistTaps="handled">
-        <Text variant="display">Settings</Text>
+        <Text variant="display">{t('Settings')}</Text>
 
-        <Postcard night={NIGHT[theme]} greeting={GREETING[language].hello} line={GREETING[language].line} />
+        <Postcard night={NIGHT[theme]} greeting={GREETING[t.language].hello} line={GREETING[t.language].line} />
 
-        <Section title="Language" soon>
-          <TilePicker tiles={LANGUAGES} value={language} onChange={setLanguage} />
+        <Section title={t('Language')}>
+          <TilePicker tiles={LANGUAGES} value={t.language} onChange={setLanguage} />
         </Section>
 
-        <Section title="Theme" soon>
-          <TilePicker tiles={THEMES} value={theme} onChange={setTheme} />
-          <Text variant="caption">Try them on the postcard. The rest of the app follows later.</Text>
+        <Section title={t('Theme')} soon>
+          <TilePicker
+            tiles={THEMES.map((tile) => ({ ...tile, label: t(tile.label) }))}
+            value={theme}
+            onChange={setTheme}
+          />
+          <Text variant="caption">{t('Try it on the postcard. The rest of the app follows later.')}</Text>
         </Section>
 
-        <Section title="Money">
+        <Section title={t('Money')}>
           <Rows>
             <Row
               icon="cash"
               tint="settled"
-              label="Default currency"
-              caption={profile ? `${currencyName(profile.currency)}, for new trips` : 'For new trips'}
+              label={t('Default currency')}
+              caption={profile ? t('{currency}, for new trips', { currency: currencyName(t, profile.currency) }) : t('For new trips')}
               value={profile?.currency}
               onPress={() => setPickingCurrency((open) => !open)}
             />
@@ -131,14 +136,14 @@ export function SettingsView() {
           </Rows>
         </Section>
 
-        <Section title="Notifications">
+        <Section title={t('Notifications')}>
           <Rows>
             <Row
               icon="bell-outline"
               tint="transit"
-              label="Trip reminders"
-              caption="Before a flight, train, stay or place"
-              value="On"
+              label={t('Trip reminders')}
+              caption={t('Before a flight, train, stay or place')}
+              value={t('On')}
             />
             {profile ? (
               <FriendAlertsRow
@@ -149,23 +154,23 @@ export function SettingsView() {
           </Rows>
         </Section>
 
-        <Section title="Sync and storage">
+        <Section title={t('Sync and storage')}>
           <Rows>
             <Row
               icon="cloud-check-outline"
               tint="stay"
-              label="Last sync"
-              value={lastSyncedAt ? formatRelativeTime(new Date(lastSyncedAt)) : 'Not yet'}
+              label={t('Last sync')}
+              value={lastSyncedAt ? formatRelativeTime(t, new Date(lastSyncedAt)) : t('Not yet')}
             />
-            <Row icon="image-outline" tint="stay" label="Photo space used" right={<Soon />} />
+            <Row icon="image-outline" tint="stay" label={t('Photo space used')} right={<Soon />} />
           </Rows>
         </Section>
 
-        <Section title="About">
+        <Section title={t('About')}>
           <Rows>
-            <Row icon="message-outline" tint="place" label="Send feedback" right={<Soon />} />
-            <Row icon="shield-check-outline" tint="place" label="Privacy policy" right={<Soon />} />
-            <Row icon="information-outline" tint="place" label="Version" value={appVersion()} />
+            <Row icon="message-outline" tint="place" label={t('Send feedback')} right={<Soon />} />
+            <Row icon="shield-check-outline" tint="place" label={t('Privacy policy')} right={<Soon />} />
+            <Row icon="information-outline" tint="place" label={t('Version')} value={appVersion()} />
           </Rows>
         </Section>
       </ScrollView>
@@ -175,6 +180,7 @@ export function SettingsView() {
 
 /** The switch for "Ana updated Lisbon". Tap the row when Android blocks it. */
 function FriendAlertsRow({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const t = useT();
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -204,15 +210,19 @@ function FriendAlertsRow({ on, onChange }: { on: boolean; onChange: (on: boolean
       .finally(() => setBusy(false));
   };
 
-  let caption = 'New people, changes and payments on shared trips';
-  if (on && blocked) caption = 'Your phone blocks these. Tap to open its settings';
-  else if (failed) caption = `Could not turn this ${on ? 'on' : 'off'} yet. Landfall will try again`;
+  let caption = t('New people, changes and payments on shared trips');
+  if (on && blocked) caption = t('Your phone blocks these. Tap to open its settings');
+  else if (failed) {
+    caption = on
+      ? t('Could not turn this on yet. Landfall will try again')
+      : t('Could not turn this off yet. Landfall will try again');
+  }
 
   return (
     <Row
       icon="account-multiple-outline"
       tint="transit"
-      label="Friends' changes"
+      label={t("Friends' changes")}
       caption={caption}
       onPress={on && blocked ? () => Linking.openSettings() : undefined}
       right={<Toggle on={on && !blocked} disabled={busy} onChange={change} />}
@@ -291,7 +301,8 @@ function Row({
 }
 
 function Soon() {
-  return <Badge label="Soon" variant="transit" className="self-center px-[8px] py-[3px]" />;
+  const t = useT();
+  return <Badge label={t('Soon')} variant="transit" className="self-center px-[8px] py-[3px]" />;
 }
 
 function Toggle({

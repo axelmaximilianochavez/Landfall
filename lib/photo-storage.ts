@@ -3,6 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import type { PhotoFiles } from '@/db/sync/photo-files';
 
+import { getT } from './i18n';
 import { supabase } from './supabase';
 
 /** The private bucket. Its rules: supabase/migrations/…_photo_storage.sql. */
@@ -67,6 +68,6 @@ export const photoStorage: PhotoFiles = {
 function checkUpload(error: { message: string; statusCode?: string | number }): void {
   const code = Number(error.statusCode);
   if (code === 409) return;
-  if (code === 403) throw new Error('There is no room for more photos on this trip.');
+  if (code === 403) throw new Error(getT()('There is no room for more photos on this trip.'));
   throw new Error(error.message);
 }

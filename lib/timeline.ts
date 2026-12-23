@@ -1,19 +1,23 @@
 import type { TimelineItem } from '@/db/queries/trip';
 import type { Segment } from '@/db/schema';
 
-import { toISODate } from './date';
+import { formatDayMonth, fromISODate, toISODate } from './date';
+import { plural, type Language, type T } from './i18n';
 
-const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const DAYS: Record<Language, string[]> = {
+  en: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'],
+  ja: ['日', '月', '火', '水', '木', '金', '土'],
+  es: ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'],
+};
 
 export type DayGroup = { key: string; label: string; items: TimelineItem[] };
 export type TimelineGroup = { key: string; name: string | null; meta: string; days: DayGroup[] };
 
-/** 'SAT 12 OCT' — the day heading in the design's timeline. */
-export function formatDayLabel(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const date = new Date(y, (m ?? 1) - 1, d ?? 1);
-  return `${DAYS[date.getDay()]} ${d} ${MONTHS[(m ?? 1) - 1]}`;
+/** 'SAT 12 OCT' or '10月12日(土)', the day heading in the design's timeline. */
+export function formatDayLabel(t: T, iso: string): string {
+  const weekday = DAYS[t.language][fromISODate(iso).getDay()];
+  const day = formatDayMonth(t, iso).toUpperCase();
+  return t.language === 'ja' ? `${day}(${weekday})` : `${weekday} ${day}`;
 }
 
 /** '10:45', or '—' for an item with no clock time. */
@@ -38,7 +42,7 @@ export function segmentForDate(day: string | null, segments: Segment[]): Segment
   return segments.find((segment) => isWithinSegment(day, segment)) ?? null;
 }
 
-function toDays(items: TimelineItem[]): DayGroup[] {
+function toDays(t: T, items: TimelineItem[]): DayGroup[] {
   const byDay = new Map<string, TimelineItem[]>();
   for (const item of items) {
     const key = item.startAt ? toISODate(item.startAt) : 'unscheduled';
@@ -50,7 +54,7 @@ function toDays(items: TimelineItem[]): DayGroup[] {
     .sort(([a], [b]) => (a === 'unscheduled' ? 1 : b === 'unscheduled' ? -1 : a.localeCompare(b)))
     .map(([key, dayItems]) => ({
       key,
-      label: key === 'unscheduled' ? 'NO DATE YET' : formatDayLabel(key),
+      label: key === 'unscheduled' ? t('NO DATE YET') : formatDayLabel(t, key),
       items: dayItems,
     }));
 }
@@ -62,7 +66,7 @@ function toDays(items: TimelineItem[]): DayGroup[] {
  * rather than by a stored FK — the date already answers the question, and a FK
  * would let the two disagree after an edit.
  */
-export function groupTimeline(items: TimelineItem[], segments: Segment[]): TimelineGroup[] {
+export function groupTimeline(t: T, items: TimelineItem[], segments: Segment[]): TimelineGroup[] {
   const remaining = new Set(items);
   const groups: TimelineGroup[] = [];
 
@@ -80,16 +84,17 @@ export function groupTimeline(items: TimelineItem[], segments: Segment[]): Timel
 
     const range =
       segment.startDate && segment.endDate
-        ? `${formatDayLabel(segment.startDate).slice(4)}–${formatDayLabel(segment.endDate).slice(4)}`
+        ? `${formatDayMonth(t, segment.startDate)}–${formatDayMonth(t, segment.endDate)}`.toUpperCase()
         : '';
-    const count = mine.length === 1 ? '1 item' : `${mine.length} items`;
+    const count = plural(t, mine.length, '1 item', '{n} items');
+
 
 
     groups.push({
       key: segment.id,
       name: segment.name,
       meta: [range, count].filter(Boolean).join(' · '),
-      days: toDays(mine),
+      days: toDays(t, mine),
     });
   }
 
@@ -98,9 +103,9 @@ export function groupTimeline(items: TimelineItem[], segments: Segment[]): Timel
     groups.push({
       key: '__ungrouped',
       // No header when there are no segments at all — the days stand alone.
-      name: segments.length ? 'Not in a destination' : null,
+      name: segments.length ? t('Not in a destination') : null,
       meta: '',
-      days: toDays(leftovers),
+      days: toDays(t, leftovers),
     });
   }
 

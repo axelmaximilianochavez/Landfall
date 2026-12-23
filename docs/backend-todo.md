@@ -45,6 +45,8 @@ other.
   (`supabase/migrations/*_friend_alerts.sql`).
 - Left: iOS needs an Apple push key (APNs), when we ship on iPhone.
 - Payments use the same way. Tapping one opens Settle up.
+- Each phone gets them in its own language (`*_message_language.sql`). A new
+  language needs its words there too.
 
 ## 5. WhatsApp
 

@@ -1,5 +1,6 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 
+import { getT } from '@/lib/i18n';
 import { newId } from '@/lib/id';
 import { supabase } from '@/lib/supabase';
 
@@ -24,7 +25,7 @@ export type InvitePreview = {
 export async function getInvite(tripId: string): Promise<string> {
   const client = supabase();
   const { data } = await client.auth.getSession();
-  if (!data.session) throw new Error('Sign in to invite people.');
+  if (!data.session) throw new Error(getT()('Sign in to invite people.'));
 
   const goodUntil = new Date(Date.now() + KEEP_IF_LEFT_MS).toISOString();
   const found = await client
@@ -44,7 +45,7 @@ export async function getInvite(tripId: string): Promise<string> {
     await requestSync(false);
     made = await makeInvite(tripId);
     if (made.error?.code === '42501') {
-      throw new Error('The trip is not on the server yet. Try again in a moment.');
+      throw new Error(getT()('The trip is not on the server yet. Try again in a moment.'));
     }
   }
   if (made.error) throw inviteError(made.error);
@@ -103,8 +104,10 @@ export async function joinWithInvite(
   return { tripId: data as string, downloaded: status.state === 'idle' };
 }
 
-// Our functions raise P0002 (bad link) and 42501 (signed out) with a clear message.
+// Our functions raise P0002 for a bad link and 42501 when signed out.
 function inviteError(error: PostgrestError): Error {
-  if (error.code === 'P0002' || error.code === '42501') return new Error(error.message);
-  return new Error('Could not reach Landfall. Check your connection and try again.');
+  const t = getT();
+  if (error.code === 'P0002') return new Error(t('This invite link is not valid any more'));
+  if (error.code === '42501') return new Error(t('Sign in to join a trip'));
+  return new Error(t('Could not reach Landfall. Check your connection and try again.'));
 }

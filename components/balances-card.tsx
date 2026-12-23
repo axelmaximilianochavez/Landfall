@@ -4,6 +4,7 @@ import { PersonAvatar } from '@/components/ui/avatar-stack';
 import { Text } from '@/components/ui/text';
 import type { TripExpense } from '@/db/queries/trip';
 import type { Person, Settlement } from '@/db/schema';
+import { useT, type T } from '@/lib/i18n';
 import { formatMoney, personBalances, type PersonBalance } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { cn } from '@/lib/utils';
@@ -25,6 +26,7 @@ export function BalancesCard({
   settlements: Settlement[];
   baseCurrency: string;
 }) {
+  const t = useT();
   const balances = personBalances(
     expenses,
     people.map((p) => p.id),
@@ -36,7 +38,7 @@ export function BalancesCard({
   return (
     <View className="bg-paper gap-1 rounded-xl p-4">
       <Text variant="monoSm" className="text-paper-foreground">
-        SPLITTING WITH
+        {t('SPLITTING WITH')}
       </Text>
 
       {people.map((person, index) => {
@@ -60,9 +62,9 @@ export function BalancesCard({
 
             <View className="flex-1 gap-[2px]">
               <Text variant="body" className="font-body-medium text-[15px]">
-                {person.isSelf ? 'You' : displayNameOf(person)}
+                {person.isSelf ? t('You') : displayNameOf(person)}
               </Text>
-              {balance ? <Text variant="caption">{caption(balance, baseCurrency)}</Text> : null}
+              {balance ? <Text variant="caption">{caption(t, balance, baseCurrency)}</Text> : null}
             </View>
 
             <Text
@@ -83,13 +85,13 @@ export function BalancesCard({
 }
 
 /** 'paid ¥30,000 · share ¥20,000', plus what was paid back with Settle up. */
-function caption(balance: PersonBalance, baseCurrency: string): string {
+function caption(t: T, balance: PersonBalance, baseCurrency: string): string {
   const parts = [
-    `paid ${formatMoney(balance.paidMinor, baseCurrency)}`,
-    `share ${formatMoney(balance.shareMinor, baseCurrency)}`,
+    t('paid {amount}', { amount: formatMoney(balance.paidMinor, baseCurrency) }),
+    t('share {amount}', { amount: formatMoney(balance.shareMinor, baseCurrency) }),
   ];
   const settled = balance.settledMinor;
-  if (settled > 0) parts.push(`paid back ${formatMoney(settled, baseCurrency)}`);
-  if (settled < 0) parts.push(`got ${formatMoney(-settled, baseCurrency)} back`);
+  if (settled > 0) parts.push(t('paid back {amount}', { amount: formatMoney(settled, baseCurrency) }));
+  if (settled < 0) parts.push(t('got {amount} back', { amount: formatMoney(-settled, baseCurrency) }));
   return parts.join(' · ');
 }

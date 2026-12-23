@@ -4,6 +4,7 @@ import { PersonAvatar } from '@/components/ui/avatar-stack';
 import { Text } from '@/components/ui/text';
 import type { Person } from '@/db/schema';
 import { formatRelativeTime } from '@/lib/date';
+import { useT } from '@/lib/i18n';
 import { displayNameOf, initialOfPerson, inviteStatusOf } from '@/lib/person';
 import { cn } from '@/lib/utils';
 
@@ -23,19 +24,20 @@ export function PersonRow({
   onSend: () => void;
   onResend: () => void;
 }) {
+  const t = useT();
   const status = inviteStatusOf(person);
   const pending = status === 'pending';
   const name = displayNameOf(person);
 
   const subtitle = person.isSelf
-    ? 'You · created the trip'
+    ? t('You · created the trip')
     : pending
       ? person.invitedAt
-        ? `Invited ${formatRelativeTime(person.invitedAt)}`
-        : 'Invite sent'
+        ? t('Invited {ago}', { ago: formatRelativeTime(t, person.invitedAt) })
+        : t('Invite sent')
       : status === 'accepted'
-        ? 'On this trip'
-        : 'Not invited yet';
+        ? t('On this trip')
+        : t('Not invited yet');
 
   return (
     <View
@@ -63,17 +65,17 @@ export function PersonRow({
         </Text>
       </View>
 
-      {person.isSelf ? <Text variant="monoSm">OWNER</Text> : null}
+      {person.isSelf ? <Text variant="monoSm">{t('OWNER')}</Text> : null}
 
       {!person.isSelf && status === 'none' ? (
         <Pressable onPress={onSend} accessibilityRole="button" hitSlop={8}>
-          <Text className="font-body-medium text-foreground text-[14px]">Send</Text>
+          <Text className="font-body-medium text-foreground text-[14px]">{t('Send')}</Text>
         </Pressable>
       ) : null}
 
       {pending ? (
         <Pressable onPress={onResend} accessibilityRole="button" hitSlop={8}>
-          <Text className="font-body-medium text-muted-foreground text-[14px]">Resend</Text>
+          <Text className="font-body-medium text-muted-foreground text-[14px]">{t('Resend')}</Text>
         </Pressable>
       ) : null}
     </View>

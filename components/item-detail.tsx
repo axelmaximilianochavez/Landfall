@@ -16,20 +16,21 @@ import { DetailRow } from '@/components/ui/detail-row';
 import { Text } from '@/components/ui/text';
 import type { FullTrip, TimelineItem } from '@/db/queries/trip';
 import { updateItemDetails } from '@/db/queries/trip';
-import { formatDuration, toISODate } from '@/lib/date';
-import { countryFlag, formatMinutes, lookupFlight } from '@/lib/flight-lookup';
+import { formatDayMonth, formatDuration, formatMinutes, toISODate } from '@/lib/date';
+import { countryFlag, flightStatus, lookupFlight } from '@/lib/flight-lookup';
+import { plural, useT, type Label } from '@/lib/i18n';
 import { formatInBase } from '@/lib/money';
 import { mapsUrlFor, staticMapUrl } from '@/lib/places';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { formatDayLabel, formatItemTime } from '@/lib/timeline';
 import { cn } from '@/lib/utils';
 
-const KIND_LABEL = {
+const KIND_LABEL: Record<TimelineItem['kind'], Label> = {
   flight: 'FLIGHT',
   transport: 'TRAIN',
   lodging: 'STAY',
   activity: 'PLACE',
-} as const;
+};
 
 const KIND_TINT = {
   flight: 'text-transit',
@@ -47,21 +48,16 @@ function clock(date: Date): string {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
-/** '12 Oct' — short enough to sit beside a time. */
-const SHORT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function shortDate(date: Date): string {
-  return `${date.getDate()} ${SHORT_MONTHS[date.getMonth()]}`;
-}
-
 /** Static map of a pinned place. Tapping it opens the place in Maps. */
 function PlaceMap({ lat, lng, onPress }: { lat: number; lng: number; onPress: () => void }) {
+  const t = useT();
   const uri = staticMapUrl(lat, lng, 600, 300);
   if (!uri) return null;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Open in Maps"
+      accessibilityLabel={t('Open in Maps')}
       className="bg-well overflow-hidden rounded-lg active:opacity-90"
     >
       {/* Each load of this image is billed, so it is cached on disk and
@@ -72,6 +68,7 @@ function PlaceMap({ lat, lng, onPress }: { lat: number; lng: number; onPress: ()
 }
 
 export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem }) {
+  const t = useT();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const details = item.details;
@@ -100,22 +97,22 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
    * Singapore 14:35 looks like 6h 15m but is really 7h 15m.
    */
   const duration =
-    formatMinutes(details?.kind === 'flight' ? (details.durationMinutes ?? null) : null) ??
-    (item.startAt && item.endAt ? formatDuration(item.startAt, item.endAt) : null);
+    formatMinutes(t, details?.kind === 'flight' ? (details.durationMinutes ?? null) : null) ??
+    (item.startAt && item.endAt ? formatDuration(t, item.startAt, item.endAt) : null);
   const nights =
     item.kind === 'lodging' && item.startAt && item.endAt
       ? nightsBetween(item.startAt, item.endAt)
       : null;
 
   const headerSuffix =
-    nights !== null ? `${nights} ${nights === 1 ? 'NIGHT' : 'NIGHTS'}` : (code ?? null);
+    nights !== null ? plural(t, nights, '1 NIGHT', '{n} NIGHTS') : (code ?? null);
 
   /** Opens the platform's maps app on a place name. */
   const seatValue = transit?.seat ?? null;
   // A place has no times in its header, so it says when it happens here.
   const timelineValue =
     item.kind === 'activity' && item.startAt
-      ? `${formatDayLabel(toISODate(item.startAt))}${item.isAllDay ? '' : ` · ${clock(item.startAt)}`}`
+      ? `${formatDayLabel(t, toISODate(item.startAt))}${item.isAllDay ? '' : ` · ${clock(item.startAt)}`}`
       : null;
 
   // A place gets a light, map-like header instead of the dark instrument one,
@@ -220,14 +217,14 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
               <BackButton fallback={`/trip/${trip.id}`} color={chevron} className={circleBg} />
 
               <Text variant="mono" className={cn('text-[13px]', KIND_TINT[item.kind])}>
-                {KIND_LABEL[item.kind]}
+                {t(KIND_LABEL[item.kind])}
                 {headerSuffix ? ` · ${headerSuffix}` : ''}
               </Text>
 
               <Pressable
                 onPress={() => router.push(`/trip/${trip.id}/edit/${item.id}`)}
                 accessibilityRole="button"
-                accessibilityLabel="Edit"
+                accessibilityLabel={t('Edit')}
                 className={cn(
                   'h-[34px] w-[34px] items-center justify-center rounded-full active:opacity-70',
                   circleBg
@@ -244,7 +241,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                     {formatItemTime(item)}
                   </Text>
                   <Text variant="monoSm" className="text-[#CFCBBE]">
-                    {[transit.from, transit.departureTerminal && `TERMINAL ${transit.departureTerminal}`]
+                    {[transit.from, transit.departureTerminal && t('Terminal {terminal}', { terminal: transit.departureTerminal })]
                       .filter(Boolean)
                       .join(' · ')
                       .toUpperCase()}
@@ -267,7 +264,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                       : '—'}
                   </Text>
                   <Text variant="monoSm" className="text-[#CFCBBE]">
-                    {[transit.to, transit.arrivalTerminal && `TERMINAL ${transit.arrivalTerminal}`]
+                    {[transit.to, transit.arrivalTerminal && t('Terminal {terminal}', { terminal: transit.arrivalTerminal })]
                       .filter(Boolean)
                       .join(' · ')
                       .toUpperCase()}
@@ -291,11 +288,11 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                   {item.startAt ? (
                     <View className="gap-[2px]">
                       <Text variant="monoSm" className="text-[#8A8D95]">
-                        CHECK IN
+                        {t('CHECK IN')}
                       </Text>
                       <View className="flex-row items-center gap-3">
                         <Text variant="metricSm" className="text-primary-foreground text-[26px]">
-                          {shortDate(item.startAt)}
+                          {formatDayMonth(t, toISODate(item.startAt))}
                           {item.isAllDay ? '' : ` · ${clock(item.startAt)}`}
                         </Text>
                         <View className="h-px flex-1 bg-[#FFFFFF33]" />
@@ -305,11 +302,11 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                   {item.endAt ? (
                     <View className="gap-[2px]">
                       <Text variant="monoSm" className="text-[#8A8D95]">
-                        CHECK OUT
+                        {t('CHECK OUT')}
                       </Text>
                       <View className="flex-row items-center gap-3">
                         <Text variant="metricSm" className="text-primary-foreground text-[26px]">
-                          {shortDate(item.endAt)} · {clock(item.endAt)}
+                          {formatDayMonth(t, toISODate(item.endAt))} · {clock(item.endAt)}
                         </Text>
                         <View className="h-px flex-1 bg-[#FFFFFF33]" />
                       </View>
@@ -328,7 +325,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                   </Text>
                 ) : null}
                 <Text variant="monoSm" className={headerMuted}>
-                  {item.startAt ? formatDayLabel(toISODate(item.startAt)) : 'NO DATE YET'}
+                  {item.startAt ? formatDayLabel(t, toISODate(item.startAt)) : t('NO DATE YET')}
                   {item.startAt && !item.isAllDay ? ` · ${formatItemTime(item)}` : ''}
                 </Text>
               </View>
@@ -344,7 +341,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                   {[
                     flight.airline,
                     flight.aircraft,
-                    formatMinutes(flight.durationMinutes ?? null),
+                    formatMinutes(t, flight.durationMinutes ?? null),
                     flight.distanceKm ? `${Math.round(flight.distanceKm)} KM` : null,
                   ]
                     .filter(Boolean)
@@ -356,17 +353,17 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                 {flight.revisedDeparture || flight.revisedArrival ? (
                   <Text variant="bodySm" className="text-place">
                     {[
-                      flight.revisedDeparture ? `departs ${flight.revisedDeparture}` : null,
-                      flight.revisedArrival ? `arrives ${flight.revisedArrival}` : null,
+                      flight.revisedDeparture ? t('departs {time}', { time: flight.revisedDeparture }) : null,
+                      flight.revisedArrival ? t('arrives {time}', { time: flight.revisedArrival }) : null,
                     ]
                       .filter(Boolean)
                       .join(' · ')}
-                    {flight.liveStatus ? ` · ${flight.liveStatus}` : ''}
+                    {flight.liveStatus ? ` · ${flightStatus(t, flight.liveStatus)}` : ''}
                   </Text>
                 ) : flight.liveStatus ? (
                   <Text variant="bodySm" className="text-[#8A8D95]">
-                    {flight.liveStatus}
-                  </Text>
+                    {flightStatus(t, flight.liveStatus)}
+                </Text>
                 ) : null}
               </View>
             ) : null}
@@ -387,7 +384,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                       onMap ? 'text-primary-foreground' : 'text-foreground'
                     )}
                   >
-                    Open in Maps
+                    {t('Open in Maps')}
                   </Text>
                 </Pressable>
               ) : null}
@@ -407,7 +404,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                       onMap ? 'text-foreground' : 'text-primary-foreground'
                     )}
                   >
-                    Website
+                    {t('Website')}
                   </Text>
                 </Pressable>
               ) : null}
@@ -420,7 +417,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                   className="bg-primary-foreground rounded-full px-4 py-[11px] active:opacity-90"
                 >
                   <Text className="font-body-semibold text-foreground text-[13px]">
-                    {refreshing ? 'Checking…' : 'Refresh'}
+                    {refreshing ? t('Checking…') : t('Refresh')}
                   </Text>
                 </Pressable>
               ) : null}
@@ -440,7 +437,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                       onMap ? 'text-foreground' : 'text-primary-foreground'
                     )}
                   >
-                    Add expense
+                    {t('Add expense')}
                   </Text>
                 </Pressable>
               ) : null}
@@ -477,36 +474,38 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
             </Text>
           ) : null}
           <View className="bg-card overflow-hidden rounded-lg">
-            <DetailRow label="Line" value={details?.kind === 'transport' ? details.operator : null} />
-            <DetailRow label="Gate" value={details?.kind === 'flight' ? details.gate : null} />
-            <DetailRow label="Car" value={details?.kind === 'transport' ? details.car : null} />
-            <DetailRow label="Seat" value={seatValue} />
-            <DetailRow label="Room" value={details?.kind === 'lodging' ? details.room : null} />
-            <DetailRow label="Phone" value={details?.kind === 'lodging' ? details.phone : null} />
-            <DetailRow label="Opens" value={details?.kind === 'activity' ? details.openingHours : null} />
-            <DetailRow label="Link" value={link?.replace(/^https?:\/\/(www\.)?/i, '')} />
-            <DetailRow label="Airline" value={flight?.airline} />
-            <DetailRow label="Aircraft" value={flight?.aircraft} />
+            <DetailRow label={t('Line')} value={details?.kind === 'transport' ? details.operator : null} />
+            <DetailRow label={t('Gate')} value={details?.kind === 'flight' ? details.gate : null} />
+            <DetailRow label={t('Car')} value={details?.kind === 'transport' ? details.car : null} />
+            <DetailRow label={t('Seat')} value={seatValue} />
+            <DetailRow label={t('Room')} value={details?.kind === 'lodging' ? details.room : null} />
+            <DetailRow label={t('Phone')} value={details?.kind === 'lodging' ? details.phone : null} />
+            <DetailRow label={t('Opens')} value={details?.kind === 'activity' ? details.openingHours : null} />
+            <DetailRow label={t('Link')} value={link?.replace(/^https?:\/\/(www\.)?/i, '')} />
+            <DetailRow label={t('Airline')} value={flight?.airline} />
+            <DetailRow label={t('Aircraft')} value={flight?.aircraft} />
             <DetailRow
-              label="Distance"
+              label={t('Distance')}
               value={flight?.distanceKm ? `${Math.round(flight.distanceKm)} km` : null}
             />
-            <DetailRow label="Status" value={flight?.liveStatus} />
-            <DetailRow label="On the timeline" value={timelineValue} />
+            <DetailRow label={t('Status')} value={flight?.liveStatus ? flightStatus(t, flight.liveStatus) : null} />
+            <DetailRow label={t('On the timeline')} value={timelineValue} />
             <DetailRow
-              label="Confirmation"
+              label={t('Confirmation')}
               value={details && 'confirmationCode' in details ? details.confirmationCode : null}
             />
             <DetailRow
-              label={item.kind === 'activity' ? 'Logged here' : 'Cost'}
+              label={item.kind === 'activity' ? t('Logged here') : t('Cost')}
               last
               value={
                 expense
-                  ? `${formatInBase(expense, trip.baseCurrency)}${
-                      payer ? ` · ${payer.isSelf ? 'you' : displayNameOf(payer)} paid` : ''
+                  ? `${formatInBase(t, expense, trip.baseCurrency)}${
+                      payer
+                        ? ` · ${payer.isSelf ? t('you paid') : t('{name} paid', { name: displayNameOf(payer) })}`
+                        : ''
                     }`
                   : item.kind === 'activity'
-                    ? 'Nothing yet'
+                    ? t('Nothing yet')
                     : null
               }
             />
@@ -516,12 +515,12 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
             <View className="gap-2">
               <Text variant="monoSm">
                 {item.kind === 'flight'
-                  ? 'ON THIS FLIGHT'
+                  ? t('ON THIS FLIGHT')
                   : item.kind === 'transport'
-                    ? 'ON THIS TRAIN'
+                    ? t('ON THIS TRAIN')
                     : item.kind === 'lodging'
-                      ? 'STAYING HERE'
-                      : "WHO'S GOING"}
+                      ? t('STAYING HERE')
+                      : t("WHO'S GOING")}
               </Text>
               <View className="flex-row flex-wrap gap-2">
                 {onThis.map((person) => {
@@ -539,7 +538,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
                         fontSize={11}
                       />
                       <Text className="font-body-medium text-[13.5px]">
-                        {person.isSelf ? 'You' : displayNameOf(person)}
+                        {person.isSelf ? t('You') : displayNameOf(person)}
                       </Text>
                     </View>
                   );

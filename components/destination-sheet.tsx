@@ -6,6 +6,7 @@ import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import type { NewDestination } from '@/db/queries/trips';
+import { useT } from '@/lib/i18n';
 
 /**
  * Adds a destination to a trip that already exists — the same fields as a row
@@ -29,6 +30,7 @@ export function DestinationSheet({
   onSubmit: (destination: NewDestination) => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState<string | null>(null);
   const [endDate, setEndDate] = useState<string | null>(null);
@@ -60,19 +62,19 @@ export function DestinationSheet({
 
             <View className="gap-[4px]">
               <Text variant="h2" className="text-[22px]">
-                New destination
+                {t('New destination')}
               </Text>
               <Text variant="bodySm" className="text-muted-foreground">
-                A country, a city, or a single neighbourhood. It goes after the others.
+                {t('A country, a city, or a single neighbourhood. It goes after the others.')}
               </Text>
             </View>
 
             <View className="gap-[7px]">
-              <Text variant="label">Name</Text>
+              <Text variant="label">{t('Name')}</Text>
               <Input
                 value={name}
                 onChangeText={setName}
-                placeholder="Kyoto"
+                placeholder={t('Kyoto')}
                 autoFocus
                 returnKeyType="done"
                 onSubmitEditing={submit}
@@ -81,14 +83,14 @@ export function DestinationSheet({
 
             <View className="flex-row gap-3">
               <DateField
-                label="From"
+                label={t('From (date)')}
                 value={startDate}
                 onChange={setStartDate}
                 min={tripStart}
                 max={endDate ?? tripEnd}
               />
               <DateField
-                label="To"
+                label={t('To (date)')}
                 value={endDate}
                 onChange={setEndDate}
                 min={startDate ?? tripStart}
@@ -97,7 +99,7 @@ export function DestinationSheet({
             </View>
 
             <Button size="block" disabled={!trimmedName} onPress={submit}>
-              <Text>Add destination</Text>
+              <Text>{t('Add destination')}</Text>
             </Button>
           </Pressable>
         </KeyboardAvoidingView>

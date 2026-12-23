@@ -13,6 +13,7 @@ import Svg, { Line } from 'react-native-svg';
 
 import { Text } from '@/components/ui/text';
 import type { TripExpense } from '@/db/queries/trip';
+import { plural, useT } from '@/lib/i18n';
 import {
   CATEGORY_COLOR,
   CATEGORY_LABEL,
@@ -42,6 +43,7 @@ export function MoneySummary({
   baseCurrency: string;
   selfPersonId?: string | null;
 }) {
+  const t = useT();
   const { totalMinor, yourShareMinor } = tripTotals(expenses, baseCurrency, selfPersonId);
   const empty = expenses.length === 0;
   const categories = categoryTotals(expenses, baseCurrency);
@@ -51,7 +53,7 @@ export function MoneySummary({
     <View className="bg-foreground flex-row overflow-hidden rounded-2xl">
       <View className="flex-1 gap-[6px] py-4 pl-4 pr-2">
         <Text variant="monoSm" style={{ color: MUTED }}>
-          TOTAL SPENT
+          {t('TOTAL SPENT')}
         </Text>
         <Text
           variant="metric"
@@ -73,7 +75,7 @@ export function MoneySummary({
 
         {empty ? (
           <Text variant="bodySm" className="text-[12.5px]" style={{ color: SOFT }}>
-            Nothing logged yet.
+            {t('Nothing logged yet.')}
           </Text>
         ) : (
           <View className="flex-row flex-wrap gap-x-3 gap-y-1">
@@ -84,7 +86,7 @@ export function MoneySummary({
                   style={{ backgroundColor: CATEGORY_COLOR[entry.category] }}
                 />
                 <Text variant="bodySm" className="text-[12.5px]" style={{ color: SOFT }}>
-                  {CATEGORY_LABEL[entry.category]}
+                  {t(CATEGORY_LABEL[entry.category])}
                 </Text>
               </View>
             ))}
@@ -93,8 +95,12 @@ export function MoneySummary({
 
         {pendingCount > 0 ? (
           <Text variant="bodySm" className="text-[12px] leading-[17px]" style={{ color: SOFT }}>
-            {pendingCount === 1 ? '1 expense waits' : `${pendingCount} expenses wait`} for an
-            exchange rate. It is added when you are online.
+            {plural(
+              t,
+              pendingCount,
+              '1 expense waits for an exchange rate. It is added when you are online.',
+              '{n} expenses wait for an exchange rate. They are added when you are online.'
+            )}
           </Text>
         ) : null}
       </View>
@@ -122,7 +128,7 @@ export function MoneySummary({
         <MaterialCommunityIcons name="airplane-takeoff" size={20} color={ORANGE} />
         <View className="gap-[3px]">
           <Text variant="monoSm" style={{ color: MUTED }}>
-            YOURS
+            {t('YOURS')}
           </Text>
           <Text
             variant="metricSm"

@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import { inviteUrl } from '@/lib/invite';
 import { qrCode } from '@/lib/qr';
 
@@ -22,6 +23,7 @@ export function InviteQrSheet({
   tripTitle: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const { width, height } = useWindowDimensions();
   const side = Math.min(width - 72, height * 0.45, 300);
   const qr = useMemo(() => qrCode(inviteUrl(token)), [token]);
@@ -41,10 +43,10 @@ export function InviteQrSheet({
 
           <View className="gap-[4px]">
             <Text variant="h2" className="text-[22px]" numberOfLines={2}>
-              Join {tripTitle}
+              {t('Join {trip}', { trip: tripTitle })}
             </Text>
             <Text variant="bodySm" className="text-muted-foreground">
-              Your friend scans this with their phone&apos;s camera.
+              {t("Your friend scans this with their phone's camera.")}
             </Text>
           </View>
 
@@ -52,7 +54,7 @@ export function InviteQrSheet({
           <View
             accessible
             accessibilityRole="image"
-            accessibilityLabel={`QR code to join ${tripTitle}`}
+            accessibilityLabel={t('QR code to join {trip}', { trip: tripTitle })}
             className="self-center overflow-hidden rounded-lg"
             style={{ backgroundColor: '#FFFFFF' }}
           >
@@ -62,11 +64,11 @@ export function InviteQrSheet({
           </View>
 
           <Text variant="caption" className="text-center">
-            They need the Landfall app and a Google account.
+            {t('They need the Landfall app and a Google account.')}
           </Text>
 
           <Button size="block" onPress={onClose}>
-            <Text>Done</Text>
+            <Text>{t('Done')}</Text>
           </Button>
         </Pressable>
       </Pressable>

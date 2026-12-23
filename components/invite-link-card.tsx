@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { getInvite, resetInvite } from '@/db/sync/invites';
 import { savedInvite } from '@/db/sync/saved-invites';
+import { getT, useT } from '@/lib/i18n';
 import { inviteLabel, inviteMessage, inviteUrl } from '@/lib/invite';
 
 type Result = { token: string } | { error: string };
@@ -16,7 +17,7 @@ type LinkState = Result | 'loading';
 function fetchLink(make: () => Promise<string>): Promise<Result> {
   return make().then(
     (token) => ({ token }),
-    (e: unknown) => ({ error: e instanceof Error ? e.message : 'Could not make a link.' })
+    (e: unknown) => ({ error: e instanceof Error ? e.message : getT()('Could not make a link.') })
   );
 }
 
@@ -26,6 +27,7 @@ function fetchLink(make: () => Promise<string>): Promise<Result> {
  * at once, while the server is checked in the background.
  */
 export function InviteLinkCard({ tripId, tripTitle }: { tripId: string; tripTitle: string }) {
+  const t = useT();
   const [link, setLink] = useState<LinkState>(() => {
     const token = savedInvite(tripId);
     return token ? { token } : 'loading';
@@ -75,7 +77,7 @@ export function InviteLinkCard({ tripId, tripTitle }: { tripId: string; tripTitl
     const url = inviteUrl(token);
     try {
       // Android reads `message`; iOS prefers `url` and appends it.
-      await Share.share({ message: inviteMessage(tripTitle, token), url });
+      await Share.share({ message: inviteMessage(t, tripTitle, token), url });
     } catch {
       // The user dismissing the sheet throws on some platforms — not an error.
     }
@@ -85,11 +87,11 @@ export function InviteLinkCard({ tripId, tripTitle }: { tripId: string; tripTitl
     <View className="bg-paper gap-3 rounded-xl p-4">
       <View className="flex-row items-center justify-between">
         <Text variant="monoSm" className="text-paper-foreground">
-          INVITE LINK
+          {t('INVITE LINK')}
         </Text>
         {token ? (
           <Pressable onPress={() => load(resetInvite)} hitSlop={8} accessibilityRole="button">
-            <Text variant="caption">New link</Text>
+            <Text variant="caption">{t('New link')}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -98,30 +100,30 @@ export function InviteLinkCard({ tripId, tripTitle }: { tripId: string; tripTitl
         {typeof link === 'object' && 'error' in link ? (
           <Pressable onPress={() => load(getInvite)} accessibilityRole="button">
             <Text variant="bodySm" className="text-muted-foreground">
-              {link.error} Tap to try again.
+              {link.error} {t('Tap to try again.')}
             </Text>
           </Pressable>
         ) : (
           <Text variant="mono" className="text-[13.5px]" numberOfLines={1}>
-            {token ? inviteLabel(token) : 'Making a link…'}
+            {token ? inviteLabel(token) : t('Making a link…')}
           </Text>
         )}
       </View>
 
       <View className="flex-row gap-3">
         <Button className="flex-1" size="sm" onPress={copy} disabled={!token}>
-          <Text className="text-[15px]">{copied ? 'Copied' : 'Copy link'}</Text>
+          <Text className="text-[15px]">{copied ? t('Copied') : t('Copy link')}</Text>
         </Button>
         <Button className="flex-1" variant="outline" size="sm" onPress={share} disabled={!token}>
-          <Text className="text-[15px]">Share</Text>
+          <Text className="text-[15px]">{t('Share')}</Text>
         </Button>
       </View>
       <Button variant="outline" size="sm" onPress={() => setShowQr(true)} disabled={!token}>
-        <Text className="text-[15px]">Show QR</Text>
+        <Text className="text-[15px]">{t('Show QR')}</Text>
       </Button>
 
       {token ? (
-        <Text variant="caption">Anyone with this link can join. New link stops the old one.</Text>
+        <Text variant="caption">{t('Anyone with this link can join. New link stops the old one.')}</Text>
       ) : null}
 
       {token ? (

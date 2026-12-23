@@ -16,6 +16,7 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { Text } from '@/components/ui/text';
 import type { TripExpense } from '@/db/queries/trip';
 import type { Person, Settlement } from '@/db/schema';
+import { useT } from '@/lib/i18n';
 import { formatMoney, personBalances } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
@@ -43,6 +44,7 @@ export function MyBalanceCard({
   settlements: Settlement[];
   baseCurrency: string;
 }) {
+  const t = useT();
   const self = people.find((p) => p.isSelf);
   if (!self) return null;
 
@@ -56,14 +58,20 @@ export function MyBalanceCard({
   const mood: Mood = net > 0 ? 'owed' : net < 0 ? 'owe' : 'square';
   const amount = formatMoney(Math.abs(net), baseCurrency);
   const title =
-    mood === 'owed' ? "You're owed " : mood === 'owe' ? 'You owe ' : "You're all square";
+    mood === 'owed'
+      ? t("You're owed {amount}", { amount })
+      : mood === 'owe'
+        ? t('You owe {amount}', { amount })
+        : t("You're all square");
+  // The amount is drawn bigger, wherever the language puts it.
+  const [before, after] = title.split(amount);
 
   return (
     <Pressable
       onPress={() => router.push(`/trip/${tripId}/settle`)}
       accessibilityRole="button"
-      accessibilityLabel={mood === 'square' ? title : `${title}${amount}`}
-      accessibilityHint="Opens Settle up"
+      accessibilityLabel={title}
+      accessibilityHint={t('Opens Settle up')}
       className="bg-card flex-row items-center gap-4 rounded-xl p-3 pr-4 active:opacity-80"
     >
       <View
@@ -77,7 +85,7 @@ export function MyBalanceCard({
 
       <View className="flex-1 gap-[3px]">
         <Text className="font-body-medium text-[15px]">
-          {title}
+          {mood === 'square' ? title : before}
           {mood !== 'square' ? (
             <Text
               className={cn(
@@ -88,9 +96,10 @@ export function MyBalanceCard({
               {amount}
             </Text>
           ) : null}
+          {mood !== 'square' ? after : null}
         </Text>
         <Text variant="caption">
-          {mood === 'square' ? 'Nothing to pay or get back' : 'Tap to settle up'}
+          {mood === 'square' ? t('Nothing to pay or get back') : t('Tap to settle up')}
         </Text>
       </View>
 

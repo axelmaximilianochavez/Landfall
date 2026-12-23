@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import { toISODate } from '@/lib/date';
 import { getRate } from '@/lib/fx';
+import { getT } from '@/lib/i18n';
 import { newId, pairId } from '@/lib/id';
 import { RATE_PENDING, rateToMicros } from '@/lib/money';
 import { splitEqually, type Share } from '@/lib/split';
@@ -97,7 +98,7 @@ function resolveShares(
 ): Share[] {
   if (splitMode !== 'exact') return splitEqually(amountMinor, personIds);
   const total = exactShares.reduce((sum, share) => sum + share.shareAmountMinor, 0);
-  if (total !== amountMinor) throw new Error('The amounts do not add up to the total.');
+  if (total !== amountMinor) throw new Error(getT()('The amounts do not add up to the total.'));
   return exactShares;
 }
 

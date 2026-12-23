@@ -3,6 +3,7 @@ import { BlurView } from 'expo-blur';
 import { Keyboard, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /** 'delete' takes something away (red). 'change' saves an edit (blue). */
@@ -22,7 +23,7 @@ export function ConfirmDialog({
   message,
   note,
   confirmLabel,
-  cancelLabel = 'Keep it',
+  cancelLabel,
   onConfirm,
   onCancel,
 }: {
@@ -37,6 +38,7 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const deleting = action === 'delete';
   return (
     <Modal
@@ -118,7 +120,7 @@ export function ConfirmDialog({
 
           <View className="border-border border-t" />
           <Pressable onPress={onCancel} accessibilityRole="button" className="items-center py-[15px] active:opacity-60">
-            <Text className="font-body-semibold text-foreground text-[17px]">{cancelLabel}</Text>
+            <Text className="font-body-semibold text-foreground text-[17px]">{cancelLabel ?? t('Keep it')}</Text>
           </Pressable>
         </Pressable>
       </Pressable>

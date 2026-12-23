@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useTrips } from '@/db/queries/trips';
 import { requestSync, useSyncStatus } from '@/db/sync';
 import { notificationsSupported, setFriendAlerts } from '@/lib/friend-alerts';
+import { useT } from '@/lib/i18n';
 import { loadProfile } from '@/lib/profile';
 
 /**
@@ -16,6 +17,7 @@ export function FriendAlerts() {
   const hasFriends = useTrips().data.some((trip) =>
     trip.people.some((person) => person.userId && !person.isSelf && !person.deletedAt)
   );
+  const { language } = useT();
   const synced = useSyncStatus().lastSyncedAt !== undefined;
 
   useEffect(() => {
@@ -26,7 +28,8 @@ export function FriendAlerts() {
       })
       // Offline, or a build without Firebase: tried again at the next start.
       .catch(() => {});
-  }, [hasFriends, synced]);
+  // The server writes the messages in this language.
+  }, [hasFriends, synced, language]);
 
   useEffect(() => {
     if (!notificationsSupported) return;

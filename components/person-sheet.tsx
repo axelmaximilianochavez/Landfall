@@ -9,7 +9,8 @@ import { Text } from '@/components/ui/text';
 import type { Person } from '@/db/schema';
 import { getInvite } from '@/db/sync/invites';
 import { savedInvite } from '@/db/sync/saved-invites';
-import { inviteMessage } from '@/lib/invite';
+import { useT } from '@/lib/i18n';
+import { inviteMessage, inviteTitle } from '@/lib/invite';
 import { displayNameOf } from '@/lib/person';
 
 type Via = 'whatsapp' | 'email';
@@ -34,12 +35,13 @@ export function PersonSheet({
   onSent: (email: string | null) => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const [via, setVia] = useState<Via>('whatsapp');
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const name = person ? displayNameOf(person) : 'them';
+  const name = person ? displayNameOf(person) : '';
   const trimmedEmail = email.trim();
   // A crude check on purpose: rejecting valid-but-unusual addresses is worse
   // than letting a typo through.
@@ -50,8 +52,8 @@ export function PersonSheet({
     setProblem(null);
     try {
       const token = savedInvite(tripId) ?? (await getInvite(tripId));
-      const message = `Hi ${name}! ${inviteMessage(tripTitle, token)}`;
-      const subject = `Join "${tripTitle}" on Landfall`;
+      const message = `${t('Hi {name}!', { name })} ${inviteMessage(t, tripTitle, token)}`;
+      const subject = inviteTitle(t, tripTitle);
       const url =
         via === 'whatsapp'
           ? `https://wa.me/?text=${encodeURIComponent(message)}`
@@ -61,13 +63,13 @@ export function PersonSheet({
       } catch {
         throw new Error(
           via === 'whatsapp'
-            ? "Couldn't open WhatsApp. Check that it's installed."
-            : "Couldn't open an email app."
+            ? t("Couldn't open WhatsApp. Check that it's installed.")
+            : t("Couldn't open an email app.")
         );
       }
       onSent(via === 'email' ? trimmedEmail : null);
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : 'Could not get the link.');
+      setProblem(e instanceof Error ? e.message : t('Could not get the link.'));
     } finally {
       setBusy(false);
     }
@@ -97,21 +99,21 @@ export function PersonSheet({
 
             <View className="gap-[4px]">
               <Text variant="h2" className="text-[22px]">
-                Invite {name}
+                {t('Invite {name}', { name })}
               </Text>
               <Text variant="bodySm" className="text-muted-foreground">
-                They get a link to join this trip.
+                {t('They get a link to join this trip.')}
               </Text>
             </View>
 
             <View className="gap-[7px]">
-              <Text variant="label">Send with</Text>
+              <Text variant="label">{t('Send with')}</Text>
               <View className="bg-card overflow-hidden rounded-lg">
                 <SendOption
                   icon={<MaterialCommunityIcons name="whatsapp" size={21} color={WHATSAPP_GREEN} />}
                   iconClassName="bg-settled-muted"
                   title="WhatsApp"
-                  caption="Opens WhatsApp with the link. You pick the chat."
+                  caption={t('Opens WhatsApp with the link. You pick the chat.')}
                   checked={via === 'whatsapp'}
                   radio
                   onPress={() => setVia('whatsapp')}
@@ -119,8 +121,8 @@ export function PersonSheet({
                 <SendOption
                   icon={<MaterialCommunityIcons name="email-outline" size={20} color="#14161A" />}
                   iconClassName="bg-well"
-                  title="Email"
-                  caption="Opens your email app with the link."
+                  title={t('Email')}
+                  caption={t('Opens your email app with the link.')}
                   checked={via === 'email'}
                   radio
                   onPress={() => setVia('email')}
@@ -131,7 +133,7 @@ export function PersonSheet({
 
             {via === 'email' ? (
               <View className="gap-[7px]">
-                <Text variant="label">Email</Text>
+                <Text variant="label">{t('Email')}</Text>
                 <Input
                   value={email}
                   onChangeText={setEmail}
@@ -153,7 +155,7 @@ export function PersonSheet({
 
             <Button size="block" disabled={!canSend} onPress={send}>
               <Text>
-                {busy ? 'Getting the link…' : via === 'whatsapp' ? 'Open WhatsApp' : 'Open email'}
+                {busy ? t('Getting the link…') : via === 'whatsapp' ? t('Open WhatsApp') : t('Open email')}
               </Text>
             </Button>
           </Pressable>

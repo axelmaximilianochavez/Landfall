@@ -13,6 +13,7 @@ import { joinWithInvite, previewInvite, type InvitePreview } from '@/db/sync/inv
 import { signInWithGoogle, useAuthUser, type AuthUser } from '@/lib/auth';
 import { formatTripDates } from '@/lib/date';
 import { applyGoogleProfile } from '@/lib/google-profile';
+import { getT, useT } from '@/lib/i18n';
 import { isInviteToken } from '@/lib/invite';
 import { useProfile } from '@/lib/profile';
 
@@ -22,6 +23,7 @@ import { useProfile } from '@/lib/profile';
  * join, and the trip downloads. Already on it: just open the trip.
  */
 export default function JoinTrip() {
+  const t = useT();
   const { code = '' } = useLocalSearchParams<{ code: string }>();
   const stored = useAuthUser();
   const [justSignedIn, setJustSignedIn] = useState<AuthUser | null>(null);
@@ -76,7 +78,7 @@ export default function JoinTrip() {
 
   if (!validCode) {
     return (
-      <Notice title="This invite link is broken" message="Ask for the link again, and open it the whole way." />
+      <Notice title={t('This invite link is broken')} message={t('Ask for the link again, and open it the whole way.')} />
     );
   }
 
@@ -85,13 +87,13 @@ export default function JoinTrip() {
   if (!user) {
     return (
       <Notice
-        title="You're invited to a trip"
-        message="Sign in with Google to see the trip and join it."
+        title={t("You're invited to a trip")}
+        message={t('Sign in with Google to see the trip and join it.')}
         back={false}>
         <View className="mt-4 w-full gap-3">
           <Button size="block" disabled={busy} onPress={signIn} className="flex-row gap-[10px]">
             <AntDesign name="google" size={17} color={busy ? '#8A8D95' : '#FFFFFF'} />
-            <Text>{busy ? 'Signing in…' : 'Continue with Google'}</Text>
+            <Text>{busy ? t('Signing in…') : t('Continue with Google')}</Text>
           </Button>
           {error ? (
             <Text variant="bodySm" className="text-owed-strong text-center">
@@ -105,15 +107,15 @@ export default function JoinTrip() {
 
   if (!trip || !profile) return <Loading />;
 
-  if ('error' in trip) return <Notice title="This invite can't be opened" message={trip.error} />;
+  if ('error' in trip) return <Notice title={t("This invite can't be opened")} message={trip.error} />;
 
   if (trip.joined) {
     return (
       <Notice
-        title="You're already on this trip"
-        message={`${trip.title} · ${formatTripDates(trip.startDate, trip.endDate)}`}>
+        title={t("You're already on this trip")}
+        message={`${trip.title} · ${formatTripDates(t, trip.startDate, trip.endDate)}`}>
         <Button size="block" className="mt-4" onPress={() => router.replace(`/trip/${trip.tripId}`)}>
-          <Text>Open trip</Text>
+          <Text>{t('Open trip')}</Text>
         </Button>
       </Notice>
     );
@@ -131,15 +133,16 @@ export default function JoinTrip() {
 }
 
 function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : 'Something went wrong. Try again.';
+  return error instanceof Error ? error.message : getT()('Something went wrong. Try again.');
 }
 
 function Loading() {
+  const t = useT();
   return (
     <SafeAreaView className="bg-background flex-1 items-center justify-center gap-3">
       <ActivityIndicator />
       <Text variant="bodySm" className="text-muted-foreground">
-        Opening your invite…
+        {t('Opening your invite…')}
       </Text>
     </SafeAreaView>
   );
@@ -157,6 +160,7 @@ function Notice({
   back?: boolean;
   children?: ReactNode;
 }) {
+  const t = useT();
   return (
     <SafeAreaView className="bg-background flex-1 items-center justify-center gap-3 px-8">
       <LandfallLogo size={44} />
@@ -169,7 +173,7 @@ function Notice({
       {children}
       {back ? (
         <Button variant="outline" size="sm" className="mt-2" onPress={() => router.replace('/')}>
-          <Text>Back to Landfall</Text>
+          <Text>{t('Back to Landfall')}</Text>
         </Button>
       ) : null}
     </SafeAreaView>

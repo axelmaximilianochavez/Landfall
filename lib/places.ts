@@ -18,6 +18,8 @@
  * the Google Cloud console. See .env.example.
  */
 
+import { getT } from './i18n';
+
 const BASE = 'https://places.googleapis.com/v1';
 
 export function placesKey(): string | undefined {
@@ -63,7 +65,8 @@ export async function autocomplete(
   const key = placesKey();
   if (!key) return [];
 
-  const cacheKey = input.trim().toLowerCase();
+  const languageCode = getT().language;
+  const cacheKey = `${languageCode}:${input.trim().toLowerCase()}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
@@ -78,7 +81,7 @@ export async function autocomplete(
       'X-Goog-FieldMask':
         'suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat',
     },
-    body: JSON.stringify({ input: input.trim(), sessionToken }),
+    body: JSON.stringify({ input: input.trim(), sessionToken, languageCode }),
   });
   if (!response.ok) throw new Error(`Autocomplete failed (${response.status})`);
 
@@ -108,7 +111,7 @@ export async function placeDetails(suggestion: Suggestion, sessionToken: string)
   if (!key) throw new Error('No Google Maps key configured.');
 
   const response = await fetch(
-    `${BASE}/places/${encodeURIComponent(suggestion.placeId)}?sessionToken=${encodeURIComponent(sessionToken)}`,
+    `${BASE}/places/${encodeURIComponent(suggestion.placeId)}?sessionToken=${encodeURIComponent(sessionToken)}&languageCode=${getT().language}`,
     {
       headers: {
         'X-Goog-Api-Key': key,

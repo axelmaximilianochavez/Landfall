@@ -6,11 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LandfallLogo } from '@/components/landfall-logo';
 import { Text } from '@/components/ui/text';
+import { useT, type Label } from '@/lib/i18n';
 import { useOnboardingSeen } from '@/lib/onboarding';
 import { cn } from '@/lib/utils';
 
-type Row = { color: string; text: string };
-type Slide = { title: string; body: string; rows: Row[] };
+/** `text` is the same in every language, `label` is translated. */
+type Row = { color: string } & ({ text: string } | { label: Label });
+type Slide = { title: Label; body: Label; rows: Row[] };
 
 /**
  * Three cards, shown once for a first-time user between signing in and the
@@ -31,23 +33,24 @@ const SLIDES: Slide[] = [
     title: 'Everyone on the trip, on the same page.',
     body: 'Invite the people coming with you. Anyone can add an item or log what they spent, and it shows up for the rest straight away.',
     rows: [
-      { color: 'bg-primary-foreground', text: 'You · created the trip' },
-      { color: 'bg-transit', text: 'Yuki · added 2 stays' },
-      { color: 'bg-stay', text: 'Sam · logged ¥4,200' },
+      { color: 'bg-primary-foreground', label: 'You · created the trip' },
+      { color: 'bg-transit', label: 'Yuki · added 2 stays' },
+      { color: 'bg-stay', label: 'Sam · logged ¥4,200' },
     ],
   },
   {
     title: 'Split as you go, settle once.',
     body: 'Log spend in whatever currency you paid in. Landfall tracks who owes whom and clears the whole trip in as few transfers as possible.',
     rows: [
-      { color: 'bg-settled', text: 'Trip total · $990.40' },
-      { color: 'bg-transit', text: 'Your share · $339.80' },
-      { color: 'bg-place', text: 'Settle up · 2 transfers' },
+      { color: 'bg-settled', label: 'Trip total · $990.40' },
+      { color: 'bg-transit', label: 'Your share · $339.80' },
+      { color: 'bg-place', label: 'Settle up · 2 transfers' },
     ],
   },
 ];
 
 export default function Onboarding() {
+  const t = useT();
   const { width } = useWindowDimensions();
   const scroller = useRef<ScrollView>(null);
   const [index, setIndex] = useState(0);
@@ -75,7 +78,7 @@ export default function Onboarding() {
         <View className="flex-row items-center justify-between px-6 pt-6">
           <LandfallLogo size={34} tone="bone" />
           <Pressable onPress={finish} accessibilityRole="button" hitSlop={12}>
-            <Text className="font-body-medium text-[14px] text-[#CFCBBE]">Skip</Text>
+            <Text className="font-body-medium text-[14px] text-[#CFCBBE]">{t('Skip')}</Text>
           </Pressable>
         </View>
 
@@ -96,19 +99,19 @@ export default function Onboarding() {
                   variant="display"
                   className="text-[38px] leading-[40px] tracking-[-1.14px] text-primary-foreground"
                 >
-                  {slide.title}
+                  {t(slide.title)}
                 </Text>
                 <Text variant="body" className="text-[15px] leading-[23px] text-[#CFCBBE]">
-                  {slide.body}
+                  {t(slide.body)}
                 </Text>
               </View>
 
               <View className="gap-3 rounded-2xl bg-[#F7F5EE12] p-4">
                 {slide.rows.map((row) => (
-                  <View key={row.text} className="flex-row items-center gap-3">
+                  <View key={row.color} className="flex-row items-center gap-3">
                     <View className={cn('h-2 w-2 rounded-full', row.color)} />
                     <Text variant="mono" className="text-primary-foreground text-[13px]">
-                      {row.text}
+                      {'label' in row ? t(row.label) : row.text}
                     </Text>
                   </View>
                 ))}
@@ -135,7 +138,7 @@ export default function Onboarding() {
             className="bg-primary-foreground items-center rounded-md py-[17px] active:opacity-90"
           >
             <Text className="font-body-semibold text-foreground text-[16px]">
-              {index === SLIDES.length - 1 ? 'Get started' : 'Continue'}
+              {index === SLIDES.length - 1 ? t('Get started') : t('Continue')}
             </Text>
           </Pressable>
         </View>

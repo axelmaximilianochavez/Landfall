@@ -22,8 +22,9 @@ import {
   type TimelineItem,
 } from '@/db/queries/trip';
 import type { NewDestination } from '@/db/queries/trips';
-import { formatTripDates } from '@/lib/date';
-import { countryFlag, formatMinutes, lookupFlight, type FlightInfo } from '@/lib/flight-lookup';
+import { formatMinutes, formatTripDates } from '@/lib/date';
+import { countryFlag, lookupFlight, type FlightInfo } from '@/lib/flight-lookup';
+import { useT, type Label } from '@/lib/i18n';
 import {
   applyFlightInfo,
   formStateFromItem,
@@ -38,21 +39,21 @@ import { segmentForDate } from '@/lib/timeline';
 import { friendsOn } from '@/lib/trip-friends';
 import { cn } from '@/lib/utils';
 
-const KIND_OPTIONS: { value: FormKind; label: string }[] = [
+const KIND_OPTIONS: { value: FormKind; label: Label }[] = [
   { value: 'flight', label: 'Flight' },
   { value: 'train', label: 'Train' },
   { value: 'stay', label: 'Stay' },
   { value: 'place', label: 'Place' },
 ];
 
-const ADD_TITLES: Record<FormKind, string> = {
+const ADD_TITLES: Record<FormKind, Label> = {
   flight: 'Add flight',
   train: 'Add train',
   stay: 'Add stay',
   place: 'Add place',
 };
 
-const EDIT_TITLES: Record<FormKind, string> = {
+const EDIT_TITLES: Record<FormKind, Label> = {
   flight: 'Edit flight',
   train: 'Edit train',
   stay: 'Edit stay',
@@ -64,6 +65,7 @@ const EDIT_TITLES: Record<FormKind, string> = {
  * can never drift apart — an edit shows exactly the fields that created it.
  */
 export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }) {
+  const t = useT();
   const editing = !!item;
   const initial = formStateFromItem(item);
 
@@ -119,7 +121,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
 
   const tripStart = trip.startDate;
   const tripEnd = trip.endDate;
-  const dateHint = tripStart || tripEnd ? `Within ${formatTripDates(tripStart, tripEnd)}` : undefined;
+  const dateHint = tripStart || tripEnd ? t('Within {dates}', { dates: formatTripDates(t, tripStart, tripEnd) }) : undefined;
 
   const segments = trip.segments;
   const segmentId = segmentTouched ? pickedSegment : (segmentForDate(date, segments)?.id ?? null);
@@ -220,7 +222,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
 
   const runLookup = async () => {
     if (!code.trim() || !date) {
-      setLookupError('Add the flight number and the date first.');
+      setLookupError(t('Add the flight number and the date first.'));
       return;
     }
     setLooking(true);
@@ -278,11 +280,11 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
         <ScrollView contentContainerClassName="gap-[18px] px-5 pb-5 pt-4" keyboardShouldPersistTaps="handled">
           <View className="flex-row items-center justify-between">
             <Text variant="h1" className="text-[30px] leading-[30px]">
-              {(editing ? EDIT_TITLES : ADD_TITLES)[kind]}
+              {t((editing ? EDIT_TITLES : ADD_TITLES)[kind])}
             </Text>
             <Pressable onPress={() => router.back()} accessibilityRole="button">
               <Text variant="body" className="text-muted-foreground">
-                Cancel
+                {t('Cancel')}
               </Text>
             </Pressable>
           </View>
@@ -292,11 +294,11 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
           {isTransit ? (
             <>
               <View className="gap-[7px]">
-                <Text variant="label">{kind === 'flight' ? 'Flight number' : 'Operator'}</Text>
+                <Text variant="label">{kind === 'flight' ? t('Flight number') : t('Operator')}</Text>
                 <Input
                   value={code}
                   onChangeText={setCode}
-                  placeholder={kind === 'flight' ? 'TR 885' : 'Shinkansen'}
+                  placeholder={kind === 'flight' ? 'TR 885' : t('Shinkansen')}
                   autoCapitalize="characters"
                 />
               </View>
@@ -305,7 +307,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
                   are what the lookup needs. */}
               <View className="flex-row">
                 <DateField
-                  label="Date"
+                  label={t('Date')}
                   value={date}
                   onChange={setDate}
                   min={tripStart}
@@ -322,7 +324,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
                     onPress={runLookup}
                     disabled={looking || !code.trim() || !date}
                   >
-                    <Text>{looking ? 'Looking up…' : 'Look up flight'}</Text>
+                    <Text>{looking ? t('Looking up…') : t('Look up flight')}</Text>
                   </Button>
 
                   {lookupError ? (
@@ -334,7 +336,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
                   {choices ? (
                     <View className="gap-2">
                       <Text variant="caption">
-                        {choices.length} legs share that number — pick the one you are on.
+                        {t('{n} legs share that number — pick the one you are on.', { n: choices.length })}
                       </Text>
                       {choices.map((leg, index) => (
                         <Pressable
@@ -348,10 +350,10 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
                               {leg.fromIata} → {leg.toIata}
                             </Text>
                             <Text variant="caption">
-                              {leg.departTime} – {leg.arriveTime} · {leg.aircraft ?? 'aircraft n/a'}
+                              {leg.departTime} – {leg.arriveTime} · {leg.aircraft ?? t('aircraft n/a')}
                             </Text>
                           </View>
-                          <Text variant="monoSm">{formatMinutes(leg.durationMinutes) ?? ''}</Text>
+                          <Text variant="monoSm">{formatMinutes(t, leg.durationMinutes) ?? ''}</Text>
                         </Pressable>
                       ))}
                     </View>
@@ -360,13 +362,13 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
                   {lookup?.lookedUpAt ? (
                     <View className="bg-transit-muted gap-[3px] rounded-md p-3">
                       <Text variant="monoSm" className="text-transit-strong">
-                        FOUND FROM FLIGHT NUMBER
+                        {t('FOUND FROM FLIGHT NUMBER')}
                       </Text>
                       <Text variant="bodySm" className="text-transit-strong">
                         {[
                           lookup.airline,
                           lookup.aircraft,
-                          formatMinutes(lookup.durationMinutes ?? null),
+                          formatMinutes(t, lookup.durationMinutes ?? null),
                           lookup.distanceKm ? `${Math.round(lookup.distanceKm)} km` : null,
                         ]
                           .filter(Boolean)
@@ -383,25 +385,25 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
 
               <View className="flex-row gap-3">
                 <View className="flex-1 gap-[7px]">
-                  <Text variant="label">From</Text>
+                  <Text variant="label">{t('From')}</Text>
                   <Input value={from} onChangeText={setFrom} placeholder="NRT" />
                 </View>
                 <View className="flex-1 gap-[7px]">
-                  <Text variant="label">To</Text>
+                  <Text variant="label">{t('To')}</Text>
                   <Input value={to} onChangeText={setTo} placeholder="SIN" />
                 </View>
               </View>
 
               <View className="flex-row gap-3">
                 <DateField
-                  label="Departs"
+                  label={t('Departs')}
                   value={time}
                   onChange={setTime}
                   mode="time"
                   placeholder="—"
                 />
                 <DateField
-                  label="Arrives"
+                  label={t('Arrives')}
                   value={endTime}
                   onChange={setEndTime}
                   mode="time"
@@ -411,7 +413,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
             </>
           ) : (
             <View className="gap-[7px]">
-              <Text variant="label">{kind === 'stay' ? 'Hotel name' : 'Place name'}</Text>
+              <Text variant="label">{kind === 'stay' ? t('Hotel name') : t('Place name')}</Text>
               <Input
                 value={name}
                 onChangeText={setName}
@@ -424,25 +426,25 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
             <>
               <View className="flex-row gap-3">
                 <DateField
-                  label="Check in"
+                  label={t('Check in')}
                   value={date}
                   onChange={setDate}
                   min={tripStart}
                   max={tripEnd}
                   hint={dateHint}
                 />
-                <DateField label="at" value={time} onChange={setTime} mode="time" placeholder="15:00" />
+                <DateField label={t('at')} value={time} onChange={setTime} mode="time" placeholder="15:00" />
               </View>
               <View className="flex-row gap-3">
                 <DateField
-                  label="Check out"
+                  label={t('Check out')}
                   value={endDate}
                   onChange={setEndDate}
                   min={date ?? tripStart}
                   max={tripEnd}
                 />
                 <DateField
-                  label="at"
+                  label={t('at')}
                   value={endTime}
                   onChange={setEndTime}
                   mode="time"
@@ -453,14 +455,14 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
           ) : (
             <View className="flex-row gap-3">
               <DateField
-                label="Date"
+                label={t('Date')}
                 value={date}
                 onChange={setDate}
                 min={tripStart}
                 max={tripEnd}
                 hint={dateHint}
               />
-              <DateField label="Time" value={time} onChange={setTime} mode="time" placeholder="—" />
+              <DateField label={t('Time')} value={time} onChange={setTime} mode="time" placeholder="—" />
             </View>
           )}
 
@@ -468,13 +470,13 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
               to add the first one. */}
           <View className="gap-[9px]">
             <View className="gap-[3px]">
-              <Text variant="label">Destination</Text>
+              <Text variant="label">{t('Destination')}</Text>
               <Text variant="caption">
                 {!segments.length
-                  ? 'None yet — tap + to add one.'
+                  ? t('None yet — tap + to add one.')
                   : segmentTouched || !segmentId
-                    ? 'Tap to change. Leave it off and the date decides.'
-                    : 'Chosen from the date — tap to override.'}
+                    ? t('Tap to change. Leave it off and the date decides.')
+                    : t('Chosen from the date — tap to override.')}
               </Text>
             </View>
             <View className="flex-row flex-wrap gap-2">
@@ -502,7 +504,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
               <Pressable
                 onPress={() => setAddingDestination(true)}
                 accessibilityRole="button"
-                accessibilityLabel="Add a destination"
+                accessibilityLabel={t('Add a destination')}
                 className="border-input h-[38px] w-[38px] items-center justify-center rounded-full border border-dashed active:opacity-70"
               >
                 <AntDesign name="plus" size={15} color="#555861" />
@@ -514,7 +516,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
             <>
               <View className="flex-row gap-3">
                 <View className="flex-1 gap-[7px]">
-                  <Text variant="label">{kind === 'flight' ? 'From terminal' : 'From platform'}</Text>
+                  <Text variant="label">{kind === 'flight' ? t('From terminal') : t('From platform')}</Text>
                   <Input
                     value={fromTerminal}
                     onChangeText={setFromTerminal}
@@ -523,7 +525,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
                   />
                 </View>
                 <View className="flex-1 gap-[7px]">
-                  <Text variant="label">{kind === 'flight' ? 'To terminal' : 'To platform'}</Text>
+                  <Text variant="label">{kind === 'flight' ? t('To terminal') : t('To platform')}</Text>
                   <Input
                     value={toTerminal}
                     onChangeText={setToTerminal}
@@ -535,25 +537,25 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
               <View className="flex-row gap-3">
                 {kind === 'flight' ? (
                   <View className="flex-1 gap-[7px]">
-                    <Text variant="label">Gate</Text>
+                    <Text variant="label">{t('Gate')}</Text>
                     <Input value={gate} onChangeText={setGate} placeholder="18" autoCapitalize="characters" />
                   </View>
                 ) : null}
                 {kind === 'train' ? (
                   <View className="flex-1 gap-[7px]">
-                    <Text variant="label">Car</Text>
+                    <Text variant="label">{t('Car')}</Text>
                     <Input value={car} onChangeText={setCar} placeholder="4" autoCapitalize="characters" />
                   </View>
                 ) : null}
                 <View className="flex-1 gap-[7px]">
-                  <Text variant="label">Seat</Text>
+                  <Text variant="label">{t('Seat')}</Text>
                   <Input value={seat} onChangeText={setSeat} placeholder="24A" autoCapitalize="characters" />
                 </View>
               </View>
             </>
           ) : (
             <AddressField
-              label="Address"
+              label={t('Address')}
               value={address}
               onChangeText={setAddress}
               picked={place}
@@ -569,11 +571,11 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
           {kind === 'stay' ? (
             <View className="flex-row gap-3">
               <View className="flex-1 gap-[7px]">
-                <Text variant="label">Room</Text>
+                <Text variant="label">{t('Room')}</Text>
                 <Input value={room} onChangeText={setRoom} placeholder="704 · Twin" />
               </View>
               <View className="flex-1 gap-[7px]">
-                <Text variant="label">Phone</Text>
+                <Text variant="label">{t('Phone')}</Text>
                 <Input
                   value={phone}
                   onChangeText={setPhone}
@@ -586,14 +588,14 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
 
           {kind === 'place' ? (
             <View className="gap-[7px]">
-              <Text variant="label">Opening hours</Text>
+              <Text variant="label">{t('Opening hours')}</Text>
               <Input value={openingHours} onChangeText={setOpeningHours} placeholder="06:00 – 17:00" />
             </View>
           ) : null}
 
           {kind === 'place' ? (
             <View className="gap-[7px]">
-              <Text variant="label">Website or link</Text>
+              <Text variant="label">{t('Website or link')}</Text>
               <Input
                 value={url}
                 onChangeText={setUrl}
@@ -602,13 +604,13 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
                 autoCapitalize="none"
                 autoCorrect={false}
               />
-              <Text variant="caption">{"The place's site, a booking page, or a maps link."}</Text>
+              <Text variant="caption">{t("The place's site, a booking page, or a maps link.")}</Text>
             </View>
           ) : null}
 
           {kind !== 'place' ? (
             <View className="gap-[7px]">
-              <Text variant="label">Confirmation</Text>
+              <Text variant="label">{t('Confirmation')}</Text>
               <Input
                 value={confirmation}
                 onChangeText={setConfirmation}
@@ -619,11 +621,11 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
           ) : null}
 
           <View className="gap-[7px]">
-            <Text variant="label">Notes</Text>
+            <Text variant="label">{t('Notes')}</Text>
             <Input
               value={note}
               onChangeText={setNote}
-              placeholder="Terminal 2 is the far one — leave the hotel by 07:30"
+              placeholder={t('Terminal 2 is the far one — leave the hotel by 07:30')}
               multiline
               className="min-h-[76px] py-3"
               textAlignVertical="top"
@@ -633,7 +635,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
           {people.length > 1 ? (
             <View className="gap-[9px]">
               <Text variant="label">
-                {kind === 'flight' ? "Who's on this flight" : "Who's this for"}
+                {kind === 'flight' ? t("Who's on this flight") : t("Who's this for")}
               </Text>
               <View className="flex-row flex-wrap gap-2">
                 {people.map((person, index) => {
@@ -677,11 +679,11 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
         <View className="border-border bg-background/95 gap-[10px] border-t px-5 pb-4 pt-3">
           {editing ? (
             <Button variant="destructive" size="block" onPress={() => setAsking('delete')}>
-              <Text>Remove from trip</Text>
+              <Text>{t('Remove from trip')}</Text>
             </Button>
           ) : null}
           <Button size="block" onPress={pressSave} disabled={!canSave}>
-            <Text>{editing ? 'Save changes' : 'Add to trip'}</Text>
+            <Text>{editing ? t('Save changes') : t('Add to trip')}</Text>
           </Button>
         </View>
       </KeyboardAvoidingView>
@@ -706,9 +708,13 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
           />
           <TripConfirm
             visible={asking === 'delete'}
-            title={`Remove ${item.title}?`}
-            message={`It leaves the timeline${isTransitKind(initial.kind) ? '' : ', with its photos'}. This cannot be undone.`}
-            confirmLabel="Remove from trip"
+            title={t('Remove {name}?', { name: item.title })}
+            message={
+              isTransitKind(initial.kind)
+                ? t('It leaves the timeline. This cannot be undone.')
+                : t('It leaves the timeline, with its photos. This cannot be undone.')
+            }
+            confirmLabel={t('Remove from trip')}
             people={people}
             onConfirm={remove}
             onCancel={() => setAsking(null)}

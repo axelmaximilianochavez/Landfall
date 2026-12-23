@@ -15,6 +15,7 @@ import { RemovePhotoDialog } from '@/components/trip-confirm';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import type { Person } from '@/db/schema';
+import { useT } from '@/lib/i18n';
 import { savePhotoToPhone, type PhotoProblem } from '@/lib/photo-capture';
 import { usePhotoSource } from '@/lib/photo-source';
 import { isOnPhone } from '@/lib/photo-storage';
@@ -42,6 +43,7 @@ export function PhotoSheet({
   onDone?: () => void;
   children?: React.ReactNode;
 }) {
+  const t = useT();
   const source = usePhotoSource(photo);
   const onThisPhone = !!photo.uri && isOnPhone(photo.uri);
   const [full, setFull] = useState(false);
@@ -77,7 +79,7 @@ export function PhotoSheet({
             <Pressable
               onPress={() => setFull(true)}
               accessibilityRole="imagebutton"
-              accessibilityLabel="See the photo full screen"
+              accessibilityLabel={t('See the photo full screen')}
               className="active:opacity-90"
             >
               <Image
@@ -99,19 +101,19 @@ export function PhotoSheet({
                 {onThisPhone ? (
                   <View className="flex-row items-center gap-[6px]">
                     <MaterialCommunityIcons name="check-circle-outline" size={16} color="#8A8D95" />
-                    <Text variant="caption">Saved on this phone</Text>
+                    <Text variant="caption">{t('Saved on this phone')}</Text>
                   </View>
                 ) : (
                   <PhotoButton
                     icon="download-outline"
-                    label={saving ? 'Saving…' : 'Save to my phone'}
+                    label={saving ? t('Saving…') : t('Save to my phone')}
                     onPress={save}
                     disabled={saving || !source}
                   />
                 )}
                 <PhotoButton
                   icon="trash-can-outline"
-                  label="Remove photo"
+                  label={t('Remove photo')}
                   destructive
                   onPress={() => setRemoving(true)}
                 />
@@ -120,7 +122,7 @@ export function PhotoSheet({
             </View>
 
             <Button size="block" onPress={onDone}>
-              <Text>Done</Text>
+              <Text>{t('Done')}</Text>
             </Button>
           </Pressable>
         </KeyboardAvoidingView>
@@ -129,7 +131,7 @@ export function PhotoSheet({
       {full ? (
         <Pressable
           onPress={() => setFull(false)}
-          accessibilityLabel="Close the full screen"
+          accessibilityLabel={t('Close the full screen')}
           style={StyleSheet.absoluteFill}
           className="bg-black"
         >

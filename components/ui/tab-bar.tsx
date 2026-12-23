@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NewCount } from '@/components/ui/new-mark';
 import { Text } from '@/components/ui/text';
+import { useT, type Label } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 const ACTIVE = '#14161A';
@@ -11,7 +12,7 @@ const IDLE = '#8A8D95';
 
 export type TabSpec<T extends string> = {
   key: T;
-  label: string;
+  label: Label;
   /** Draws the icon in the colour the bar hands it, so active state stays in one place. */
   icon: (color: string) => ReactNode;
 };
@@ -29,6 +30,7 @@ export function TabBar<T extends string>({
   counts?: Partial<Record<T, number>>;
   onChange: (tab: T) => void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -55,7 +57,7 @@ export function TabBar<T extends string>({
                 isActive ? 'font-body-semibold text-foreground' : 'font-body-medium text-subtle'
               )}
             >
-              {tab.label}
+              {t(tab.label)}
             </Text>
           </Pressable>
         );

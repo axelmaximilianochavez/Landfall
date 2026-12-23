@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { signInWithGoogle, useAuthUser } from '@/lib/auth';
 import { applyGoogleProfile } from '@/lib/google-profile';
+import { useT } from '@/lib/i18n';
 import { useOnboardingSeen } from '@/lib/onboarding';
 
 /** The dashed arc with a pin at each end, from the design's login artboard. */
@@ -42,6 +43,7 @@ function FlightPath() {
 }
 
 export default function Login() {
+  const t = useT();
   const signedIn = useAuthUser();
   const { seen } = useOnboardingSeen();
   const [busy, setBusy] = useState(false);
@@ -73,7 +75,7 @@ export default function Login() {
       await applyGoogleProfile(user);
       leave();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not sign in with Google.');
+      setError(e instanceof Error ? e.message : t('Could not sign in with Google.'));
     } finally {
       setBusy(false);
     }
@@ -116,15 +118,15 @@ export default function Login() {
           {/* The sheet sits at 90% opacity over the gradient, as designed. */}
           <View className="gap-4 rounded-t-[32px] bg-background/90 px-6 pb-[46px] pt-7">
             <View className="gap-[5px]">
-              <Text variant="h1">Welcome</Text>
+              <Text variant="h1">{t('Welcome')}</Text>
               <Text variant="body" className="text-muted-foreground text-[14px]">
-                Sign in with your Google account to continue to Landfall.
+                {t('Sign in with your Google account to continue to Landfall.')}
               </Text>
             </View>
 
             <Button size="block" disabled={busy} onPress={signIn} className="flex-row gap-[10px]">
               <AntDesign name="google" size={17} color={busy ? '#8A8D95' : '#FFFFFF'} />
-              <Text>{busy ? 'Signing in…' : 'Continue with Google'}</Text>
+              <Text>{busy ? t('Signing in…') : t('Continue with Google')}</Text>
             </Button>
 
             {error ? (

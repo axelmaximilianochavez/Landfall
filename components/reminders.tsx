@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import { useReminderSources } from '@/db/queries/reminders';
 import { notificationsSupported } from '@/lib/friend-alerts';
+import { useT } from '@/lib/i18n';
 import { planReminders } from '@/lib/reminders';
 
 /**
@@ -14,16 +15,17 @@ import { planReminders } from '@/lib/reminders';
  * Only items with a clock time get one — see lib/reminders.ts.
  */
 export function Reminders() {
+  const t = useT();
   const sources = useReminderSources();
 
   useEffect(() => {
     if (!notificationsSupported || !sources) return;
     // Typing through a form fires several writes; reconcile once they settle.
     const timer = setTimeout(() => {
-      import('@/lib/notify').then((notify) => notify.syncReminders(planReminders(sources))).catch(() => {});
+      import('@/lib/notify').then((notify) => notify.syncReminders(planReminders(t, sources))).catch(() => {});
     }, 1000);
     return () => clearTimeout(timer);
-  }, [sources]);
+  }, [t, sources]);
 
   useEffect(() => {
     if (!notificationsSupported) return;

@@ -43,6 +43,7 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 23 | 2 | Settle up → **Mark paid** on a payment from phone 2 to phone 1. | Phone 1 gets "<name> paid you". A tap opens Settle up, and Done goes back to the trip. |
 | 24 | 1 | Settle up → **Mark paid** on a payment from phone 2 to phone 1. | Phone 2 gets "<name> got your payment". Phone 1 gets none. |
 | 25 | 1 | Settle up → **Ask** → Send request. Then ask the same person again. | Phone 2 gets "<name> asks you to pay" with your text. The second time the app says you already asked. |
+| 26 | 2 | Settings → **Language** → 日本語. Then change something on phone 1. | Phone 2 is all in Japanese, also after closing the app. Its message is in Japanese; phone 1 stays as it was. |
 
 ## If something fails
 

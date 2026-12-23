@@ -3,6 +3,7 @@ import { Keyboard, Pressable, View } from 'react-native';
 
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import { newId } from '@/lib/id';
 import { autocomplete, placeDetails, placesKey, type PickedPlace, type Suggestion } from '@/lib/places';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
@@ -39,6 +40,7 @@ export function AddressField({
   onPick: (place: PickedPlace | null) => void;
   placeholder?: string;
 }) {
+  const t = useT();
   const [focused, setFocused] = useState(false);
   const [results, setResults] = useState<{ query: string; suggestions: Suggestion[]; failed?: boolean }>();
   const [resolving, setResolving] = useState(false);
@@ -102,15 +104,15 @@ export function AddressField({
         autoCorrect={false}
       />
 
-      {resolving ? <Text variant="caption">Finding it on the map…</Text> : null}
+      {resolving ? <Text variant="caption">{t('Finding it on the map…')}</Text> : null}
       {!resolving && picked && picked.address === value ? (
         <Text variant="caption" className="text-settled-strong">
-          ✓ Pinned on the map
+          {t('✓ Pinned on the map')}
         </Text>
       ) : null}
       {current?.failed ? (
         <Text variant="caption" className="text-owed-strong">
-          Address search is unavailable right now. You can still type it in.
+          {t('Address search is unavailable right now. You can still type it in.')}
         </Text>
       ) : null}
 
@@ -136,7 +138,7 @@ export function AddressField({
           {/* Google requires the attribution wherever its suggestions show
               without a Google map beside them. */}
           <Text variant="caption" className="border-border border-t px-4 py-2 text-right">
-            Powered by Google
+            {t('Powered by Google')}
           </Text>
         </View>
       ) : null}

@@ -1,5 +1,7 @@
 import type { ItemDetails, ItemKind } from '@/db/schema';
 
+import type { T } from './i18n';
+
 /**
  * Which reminders should exist, worked out from the itinerary alone.
  *
@@ -44,39 +46,45 @@ function clockOf(date: Date): string {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
-function message(item: ReminderSource, startAt: Date): { title: string; body: string } {
+function message(t: T, item: ReminderSource, startAt: Date): { title: string; body: string } {
   const at = clockOf(startAt);
   const d = item.details;
 
   if (d?.kind === 'flight') {
     const name = d.flightNumber ?? item.title;
-    const terminal = d.departureTerminal ? `, Terminal ${d.departureTerminal}` : '';
-    const from = d.airportFromName ?? d.from;
+    const airport = d.airportFromName ?? d.from;
+    const from =
+      airport && d.departureTerminal
+        ? t('{airport}, Terminal {terminal}', { airport, terminal: d.departureTerminal })
+        : airport;
     return {
-      title: `✈️ ${name} departs in 3 hours`,
+      title: t('✈️ {name} departs in 3 hours', { name }),
       body: from
-        ? `Leaves ${from}${terminal} at ${at}. Make sure you reach the airport on time.`
-        : `Departs at ${at}. Make sure you reach the airport on time.`,
+        ? t('Leaves {from} at {at}. Make sure you reach the airport on time.', { from, at })
+        : t('Departs at {at}. Make sure you reach the airport on time.', { at }),
     };
   }
   if (d?.kind === 'transport') {
     const name = d.operator ?? item.title;
     return {
-      title: `🚆 ${name} departs in 3 hours`,
+      title: t('🚆 {name} departs in 3 hours', { name }),
       body: d.from
-        ? `Leaves ${d.from} at ${at}. Make sure you reach the station on time.`
-        : `Departs at ${at}. Make sure you reach the station on time.`,
+        ? t('Leaves {from} at {at}. Make sure you reach the station on time.', { from: d.from, at })
+        : t('Departs at {at}. Make sure you reach the station on time.', { at }),
     };
   }
   if (item.kind === 'lodging') {
     return {
-      title: `🛏️ Check-in at ${item.title} in 1 hour`,
-      body: d?.kind === 'lodging' && d.address ? `At ${at} — ${d.address}` : `Check-in is at ${at}.`,
+      title: t('🛏️ Check-in at {place} in 1 hour', { place: item.title }),
+      body:
+        d?.kind === 'lodging' && d.address
+          ? t('At {at} — {address}', { at, address: d.address })
+          : t('Check-in is at {at}.', { at }),
     };
   }
   return {
-    title: `📍 ${item.title} in 1 hour`,
-    body: `You planned to be there at ${at}. Time to start heading over.`,
+    title: t('📍 {place} in 1 hour', { place: item.title }),
+    body: t('You planned to be there at {at}. Time to start heading over.', { at }),
   };
 }
 
@@ -88,7 +96,7 @@ function message(item: ReminderSource, startAt: Date): { title: string; body: st
  * has already passed is dropped rather than fired late — a "3 hours to go"
  * alert 40 minutes before boarding is wrong, not helpful.
  */
-export function planReminders(items: ReminderSource[], now: Date = new Date()): Reminder[] {
+export function planReminders(t: T, items: ReminderSource[], now: Date = new Date()): Reminder[] {
   return items.flatMap((item) => {
     if (!item.startAt || item.isAllDay) return [];
     const fireAt = new Date(item.startAt.getTime() - LEAD_TIME[item.kind]);
@@ -97,7 +105,7 @@ export function planReminders(items: ReminderSource[], now: Date = new Date()): 
       {
         identifier: `${REMINDER_PREFIX}${item.id}`,
         fireAt,
-        ...message(item, item.startAt),
+        ...message(t, item, item.startAt),
         tripId: item.tripId,
         itemId: item.id,
       },

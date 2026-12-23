@@ -19,12 +19,14 @@ import { Reminders } from '@/components/reminders';
 import { Text } from '@/components/ui/text';
 import { useDatabaseInspector, useDatabaseMigrations } from '@/db';
 import { useSync } from '@/db/sync';
+import { useSavedLanguage, useT } from '@/lib/i18n';
 
 // Hold the splash screen until both the fonts and the schema are ready, so the
 // first frame is never unstyled text.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
+  const t = useT();
   const { success, error } = useDatabaseMigrations();
 
   // Dev-only: lets Drizzle Studio browse the on-device database.
@@ -43,7 +45,8 @@ export default function RootLayout() {
     Caveat_500Medium,
   });
 
-  const ready = (fontsLoaded || !!fontError) && (success || !!error);
+  const languageReady = useSavedLanguage();
+  const ready = languageReady && (fontsLoaded || !!fontError) && (success || !!error);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
@@ -54,7 +57,7 @@ export default function RootLayout() {
   if (error) {
     return (
       <View className="bg-background flex-1 items-center justify-center gap-2 p-6">
-        <Text variant="h3">Database error</Text>
+        <Text variant="h3">{t('Database error')}</Text>
         <Text variant="body" className="text-center">
           {error.message}
         </Text>

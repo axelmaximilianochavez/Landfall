@@ -7,6 +7,8 @@
  * holds the key. See .env.example.
  */
 
+import { getT, type Label, type T } from './i18n';
+
 const HOST = 'aerodatabox.p.rapidapi.com';
 
 /** Only the parts of the payload we use. */
@@ -181,14 +183,15 @@ export async function lookupFlight(
   date: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<LookupResult> {
+  const t = getT();
   const key = process.env.EXPO_PUBLIC_AERODATABOX_KEY;
   if (!key) {
-    return { ok: false, reason: 'no-key', message: 'No flight lookup key configured.' };
+    return { ok: false, reason: 'no-key', message: t('No flight lookup key configured.') };
   }
 
   const number = flightNumber.replace(/\s+/g, '').toUpperCase();
   if (!number || !isValidDate(date)) {
-    return { ok: false, reason: 'failed', message: 'Enter a flight number and a date first.' };
+    return { ok: false, reason: 'failed', message: t('Enter a flight number and a date first.') };
   }
 
   const url =
@@ -201,31 +204,27 @@ export async function lookupFlight(
       headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': HOST },
     });
 
-    if (response.status === 404) {
-      return { ok: false, reason: 'not-found', message: `No ${number} found on that date.` };
-    }
+    const notFound = { ok: false, reason: 'not-found', message: t('No {number} found on that date.', { number }) } as const;
+    if (response.status === 404) return notFound;
     // The free plan limits per second as well as per month.
     if (response.status === 429) {
       return {
         ok: false,
         reason: 'rate-limited',
-        message: 'Too many lookups just now — try again in a moment.',
+        message: t('Too many lookups just now — try again in a moment.'),
       };
     }
     if (!response.ok) {
-      return { ok: false, reason: 'failed', message: `Lookup failed (${response.status}).` };
+      return { ok: false, reason: 'failed', message: t('Lookup failed ({status}).', { status: response.status }) };
     }
 
     const payload = (await response.json()) as ApiFlight[] | ApiFlight;
     const list = Array.isArray(payload) ? payload : [payload];
     const flights = list.filter(Boolean).map((flight) => toFlightInfo(flight));
 
-    if (!flights.length) {
-      return { ok: false, reason: 'not-found', message: `No ${number} found on that date.` };
-    }
-    return { ok: true, flights };
+    return flights.length ? { ok: true, flights } : notFound;
   } catch {
-    return { ok: false, reason: 'failed', message: 'Could not reach the flight service.' };
+    return { ok: false, reason: 'failed', message: t('Could not reach the flight service.') };
   }
 }
 
@@ -237,12 +236,22 @@ export function countryFlag(code?: string | null): string {
   return String.fromCodePoint(base + upper.charCodeAt(0) - 65, base + upper.charCodeAt(1) - 65);
 }
 
-/** 435 -> '7h 15m' */
-export function formatMinutes(minutes: number | null): string | null {
-  if (minutes === null || minutes <= 0) return null;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (!h) return `${m}m`;
-  if (!m) return `${h}h`;
-  return `${h}h ${m}m`;
+const STATUS: Record<string, Label> = {
+  Expected: 'Expected',
+  CheckIn: 'Check-in open',
+  Boarding: 'Boarding',
+  GateClosed: 'Gate closed',
+  Departed: 'Departed',
+  EnRoute: 'En route',
+  Delayed: 'Delayed',
+  Approaching: 'Approaching',
+  Arrived: 'Arrived',
+  Diverted: 'Diverted',
+  Canceled: 'Cancelled',
+  CanceledUncertain: 'Maybe cancelled',
+};
+
+/** 'EnRoute' -> 'En route'. A status we do not know is shown as it is. */
+export function flightStatus(t: T, status: string): string {
+  return STATUS[status] ? t(STATUS[status]) : status;
 }

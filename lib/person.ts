@@ -1,5 +1,7 @@
 import type { Person } from '@/db/schema';
 
+import { getT } from './i18n';
+
 /**
  * Invite state, derived rather than stored.
  *
@@ -24,7 +26,7 @@ export function inviteStatusOf(person: Person): InviteStatus {
  * email (invited directly, before we know what they are called).
  */
 export function displayNameOf(person: Person): string {
-  return person.displayName.trim() || person.email?.trim() || 'Someone';
+  return person.displayName.trim() || person.email?.trim() || getT()('Someone');
 }
 
 export function initialOfPerson(person: Person): string {

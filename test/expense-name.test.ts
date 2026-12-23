@@ -3,8 +3,11 @@ import { test } from 'node:test';
 
 import { exifDate } from '../lib/date';
 import { freeName, sameNameExpense } from '../lib/expense-name';
+import { translatorFor } from '../lib/i18n';
 import { everyoneNote } from '../lib/trip-friends';
 import type { Person } from '../db/schema';
+
+const t = translatorFor('en');
 
 const list = [
   { id: '1', description: 'Clothing' },
@@ -40,12 +43,12 @@ test('the warning names only friends who joined', () => {
   const me = person('Me', { userId: 'me', isSelf: true });
   const joined = (name: string) => person(name, { userId: name });
 
-  assert.equal(everyoneNote([me, person('Typed only')]), null);
-  assert.equal(everyoneNote([me, { ...joined('Left'), deletedAt: new Date() }]), null);
-  assert.match(everyoneNote([me, joined('Ana')])!, /\. Ana will see it too\.$/);
-  assert.match(everyoneNote([me, joined('Ana'), joined('Ben')])!, /\. Ana and Ben will/);
-  assert.match(everyoneNote([me, joined('A'), joined('B'), joined('C')])!, /\. A, B and C will/);
-  assert.match(everyoneNote([me, joined('A'), joined('B'), joined('C'), joined('D')])!, /\. A, B and 2 more will/);
+  assert.equal(everyoneNote(t, [me, person('Typed only')]), null);
+  assert.equal(everyoneNote(t, [me, { ...joined('Left'), deletedAt: new Date() }]), null);
+  assert.match(everyoneNote(t, [me, joined('Ana')])!, /\. Ana will see it too\.$/);
+  assert.match(everyoneNote(t, [me, joined('Ana'), joined('Ben')])!, /\. Ana and Ben will/);
+  assert.match(everyoneNote(t, [me, joined('A'), joined('B'), joined('C')])!, /\. A, B and C will/);
+  assert.match(everyoneNote(t, [me, joined('A'), joined('B'), joined('C'), joined('D')])!, /\. A, B and 2 more will/);
 });
 
 test("a gallery photo keeps its own date", () => {

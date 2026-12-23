@@ -27,6 +27,7 @@ import type { ItemKind } from '@/db/schema';
 import { fromISODate, toISODate } from '@/lib/date';
 import { freeName, sameNameExpense } from '@/lib/expense-name';
 import { getRate } from '@/lib/fx';
+import { useT, type Label } from '@/lib/i18n';
 import {
   CATEGORY_LABEL,
   EXPENSE_CATEGORIES,
@@ -72,7 +73,7 @@ const KIND_DOT: Record<ItemKind, string> = {
 
 type Split = 'equal' | 'exact';
 
-const SPLIT_OPTIONS: { value: Split; label: string }[] = [
+const SPLIT_OPTIONS: { value: Split; label: Label }[] = [
   { value: 'equal', label: 'Equally' },
   { value: 'exact', label: 'Amounts' },
 ];
@@ -89,6 +90,7 @@ function onDay(day: string, time: Date): Date {
  * The route resolves the trip and renders this.
  */
 export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripExpense }) {
+  const t = useT();
   const editing = !!expense;
   const [amountText, setAmountText] = useState(
     expense ? minorToInput(expense.amountMinor, expense.currency) : ''
@@ -353,11 +355,11 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
         <ScrollView contentContainerClassName="gap-5 px-5 pb-5 pt-4" keyboardShouldPersistTaps="handled">
           <View className="flex-row items-center justify-between">
             <Text variant="h1" className="text-[30px] leading-[30px]">
-              {editing ? 'Edit expense' : 'Add expense'}
+              {editing ? t('Edit expense') : t('Add expense')}
             </Text>
             <Pressable onPress={() => router.back()} accessibilityRole="button">
               <Text variant="body" className="text-muted-foreground">
-                Cancel
+                {t('Cancel')}
               </Text>
             </Pressable>
           </View>
@@ -368,7 +370,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
             accessibilityRole="none"
             className="bg-card items-center gap-1 overflow-hidden rounded-2xl px-5 py-6"
           >
-            <Text variant="monoSm">AMOUNT · {currency.toUpperCase()}</Text>
+            <Text variant="monoSm">{t('AMOUNT')} · {currency.toUpperCase()}</Text>
             {/* The amount is drawn as text and the input sits invisibly on
                 top. Letting a TextInput size itself fights its intrinsic
                 width, clips the first digit once the text overflows, and
@@ -393,7 +395,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
               </Text>
             ) : foreign && amountMinor && keptRate === null && rate === null ? (
               <Text variant="mono" className="text-muted-foreground text-[13px]">
-                {base} amount added when online
+                {t('{currency} amount added when online', { currency: base })}
               </Text>
             ) : null}
             <TextInput
@@ -404,7 +406,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
               inputMode="decimal"
               autoFocus={!editing}
               caretHidden
-              accessibilityLabel={`Amount in ${currency}`}
+              accessibilityLabel={t('Amount in {currency}', { currency })}
               style={StyleSheet.absoluteFill}
               className="opacity-0"
             />
@@ -413,14 +415,18 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
           <CurrencyPicker value={currency} onChange={changeCurrency} recent={recent} />
 
           <View className="gap-[7px]">
-            <Text variant="label">What for</Text>
+            <Text variant="label">{t('What for')}</Text>
             <Input value={description} onChangeText={setDescription} placeholder="Ichiran Ueno" />
             {twin ? (
               <View className="gap-1">
                 <Text variant="caption" className="text-owed-strong">
-                  {`“${twin.description}” is already on this trip: ${
-                    !twinPayer ? 'someone' : twinPayer.isSelf ? 'you' : displayNameOf(twinPayer)
-                  } paid ${formatMoney(twin.amountMinor, twin.currency)}. Edit that one, or use another name.`}
+                  {t('“{name}” is already on this trip: {payer} {amount}. Edit that one, or use another name.', {
+                    name: twin.description,
+                    payer: twinPayer?.isSelf
+                      ? t('you paid')
+                      : t('{name} paid', { name: twinPayer ? displayNameOf(twinPayer) : t('Someone') }),
+                    amount: formatMoney(twin.amountMinor, twin.currency),
+                  })}
                 </Text>
                 <Pressable
                   onPress={() => setDescription(freeName(trip.expenses, description))}
@@ -428,7 +434,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
                   hitSlop={8}
                 >
                   <Text variant="caption" className="text-foreground underline">
-                    {`Use “${freeName(trip.expenses, description)}”`}
+                    {t('Use “{name}”', { name: freeName(trip.expenses, description) })}
                   </Text>
                 </Pressable>
               </View>
@@ -437,7 +443,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
 
           <View className="flex-row">
             <DateField
-              label="Date"
+              label={t('Date')}
               value={day}
               onChange={(next) => next && setDay(next)}
               max={today}
@@ -447,10 +453,9 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
           {linkable.length ? (
             <View className="gap-[9px]">
               <View className="gap-[3px]">
-                <Text variant="label">Link to a booking · optional</Text>
+                <Text variant="label">{t('Link to a booking · optional')}</Text>
                 <Text variant="caption">
-                  Attaches the cost to something on the timeline. Bookings already paid for are
-                  not listed.
+                  {t('Attaches the cost to something on the timeline. Bookings already paid for are not listed.')}
                 </Text>
               </View>
               <ScrollView
@@ -505,7 +510,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
                       on ? 'text-primary-foreground' : 'text-muted-foreground'
                     )}
                   >
-                    {CATEGORY_LABEL[option]}
+                    {t(CATEGORY_LABEL[option])}
                   </Text>
                 </Pressable>
               );
@@ -518,9 +523,9 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
               accessibilityRole="button"
               className="bg-well flex-row items-center justify-between rounded-md px-4 py-[14px] active:opacity-80"
             >
-              <Text variant="body">Paid by</Text>
+              <Text variant="body">{t('Paid by')}</Text>
               <Text variant="body" className="text-muted-foreground">
-                {payer ? (payer.isSelf ? 'You' : displayNameOf(payer)) : '—'}
+                {payer ? (payer.isSelf ? t('You') : displayNameOf(payer)) : '—'}
               </Text>
             </Pressable>
             {pickingPayer ? (
@@ -538,8 +543,8 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
                       index > 0 && 'border-border border-t'
                     )}
                   >
-                    <Text variant="body">{person.isSelf ? 'You' : displayNameOf(person)}</Text>
-                    {person.id === payerId ? <Text variant="monoSm">PAID</Text> : null}
+                    <Text variant="body">{person.isSelf ? t('You') : displayNameOf(person)}</Text>
+                    {person.id === payerId ? <Text variant="monoSm">{t('PAID')}</Text> : null}
                   </Pressable>
                 ))}
               </View>
@@ -548,7 +553,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
 
           <View className="gap-2">
             <View className="flex-row items-center justify-between gap-3">
-              <Text variant="label">Covers</Text>
+              <Text variant="label">{t('Covers')}</Text>
               <View className="w-[196px]">
                 <SegmentedControl
                   options={SPLIT_OPTIONS}
@@ -560,7 +565,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
             <View className="bg-card overflow-hidden rounded-lg">
               {people.map((person, index) => {
                 const on = covered.includes(person.id);
-                const name = person.isSelf ? 'You' : displayNameOf(person);
+                const name = person.isSelf ? t('You') : displayNameOf(person);
                 const share = equalShares.find((s) => s.personId === person.id);
                 return (
                   <Pressable
@@ -595,7 +600,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
                           placeholder={placeholder}
                           keyboardType="decimal-pad"
                           inputMode="decimal"
-                          accessibilityLabel={`Amount for ${name}`}
+                          accessibilityLabel={t('Amount for {name}', { name })}
                           className="w-[104px] px-3 py-[8px] text-right"
                         />
                       </View>
@@ -614,16 +619,16 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
                 className={leftMinor === 0 ? 'text-settled-strong' : 'text-owed-strong'}
               >
                 {leftMinor === 0
-                  ? 'Adds up to the total.'
+                  ? t('Adds up to the total.')
                   : leftMinor > 0
-                    ? `${formatMoney(leftMinor, currency)} left to split.`
-                    : `${formatMoney(-leftMinor, currency)} more than the total.`}
+                    ? t('{amount} left to split.', { amount: formatMoney(leftMinor, currency) })
+                    : t('{amount} more than the total.', { amount: formatMoney(-leftMinor, currency) })}
               </Text>
             ) : null}
           </View>
 
           <View className="gap-[9px]">
-            <Text variant="label">Photo · optional</Text>
+            <Text variant="label">{t('Photo · optional')}</Text>
             {hasPhoto ? (
               <>
                 <Image
@@ -635,7 +640,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
                 <View className="flex-row">
                   <PhotoButton
                     icon="trash-can-outline"
-                    label="Remove photo"
+                    label={t('Remove photo')}
                     destructive
                     // Only a saved photo is seen by friends, so only that one asks.
                     onPress={() => (newPhoto ? changePhoto(null) : setRemovingPhoto(true))}
@@ -644,7 +649,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
               </>
             ) : (
               <>
-                <Text variant="caption">A receipt, the meal, the ticket. Shown when you open the expense.</Text>
+                <Text variant="caption">{t('A receipt, the meal, the ticket. Shown when you open the expense.')}</Text>
                 <AddPhoto onAdd={(added) => changePhoto(added.uri)} locate={false} />
               </>
             )}
@@ -652,11 +657,11 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
           </View>
 
           <View className="gap-[7px]">
-            <Text variant="label">Memo · optional</Text>
+            <Text variant="label">{t('Memo · optional')}</Text>
             <Input
               value={notes}
               onChangeText={setNotes}
-              placeholder="Paid with the hotel card, tip included"
+              placeholder={t('Paid with the hotel card, tip included')}
               multiline
               className="min-h-[76px] py-3"
               textAlignVertical="top"
@@ -667,11 +672,11 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
         <View className="border-border bg-background/95 gap-[10px] border-t px-5 pb-4 pt-3">
           {editing ? (
             <Button variant="destructive" size="block" onPress={() => setAsking('delete')}>
-              <Text>Delete expense</Text>
+              <Text>{t('Delete expense')}</Text>
             </Button>
           ) : null}
           <Button size="block" onPress={pressSave} disabled={!canSave || saving}>
-            <Text>{saving ? 'Saving…' : editing ? 'Save changes' : 'Save expense'}</Text>
+            <Text>{saving ? t('Saving…') : editing ? t('Save changes') : t('Save expense')}</Text>
           </Button>
         </View>
       </KeyboardAvoidingView>

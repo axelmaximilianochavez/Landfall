@@ -1,3 +1,5 @@
+import type { Label, T } from './i18n';
+
 /**
  * Money is stored in MINOR UNITS as integers (db/schema/expenses.ts):
  * 1234 = ¥1234 = $12.34. Never floats — you cannot settle up a trip with
@@ -33,7 +35,7 @@ const SYMBOLS: Record<string, string> = {
  * Currencies you can log an expense in. The first 30 are the ones Frankfurter
  * has (lib/fx.ts); the rest come from the backup source.
  */
-export const CURRENCIES: { code: string; name: string }[] = [
+export const CURRENCIES: { code: string; name: Label }[] = [
   { code: 'AUD', name: 'Australian dollar' },
   { code: 'BRL', name: 'Brazilian real' },
   { code: 'CAD', name: 'Canadian dollar' },
@@ -78,8 +80,9 @@ export const CURRENCIES: { code: string; name: string }[] = [
 /** For new trips, until you pick your own in Settings. */
 export const DEFAULT_CURRENCY = 'JPY';
 
-export function currencyName(code: string): string {
-  return CURRENCIES.find((c) => c.code === code.toUpperCase())?.name ?? code.toUpperCase();
+export function currencyName(t: T, code: string): string {
+  const name = CURRENCIES.find((c) => c.code === code.toUpperCase())?.name;
+  return name ? t(name) : code.toUpperCase();
 }
 
 export function currencySymbol(code: string): string {
@@ -145,10 +148,10 @@ export function formatRate(expense: Rated, baseCurrency: string): string | null 
 }
 
 /** '¥872 (€5.00)', '¥1,480', or '€5.00, rate pending'. */
-export function formatInBase(expense: Rated & { amountMinor: number }, baseCurrency: string): string {
+export function formatInBase(t: T, expense: Rated & { amountMinor: number }, baseCurrency: string): string {
   const original = formatMoney(expense.amountMinor, expense.currency);
   if (expense.currency === baseCurrency) return original;
-  if (isRatePending(expense)) return `${original}, rate pending`;
+  if (isRatePending(expense)) return t('{amount}, rate pending', { amount: original });
   return `${formatMoney(toBaseMinor(expense.amountMinor, expense, baseCurrency), baseCurrency)} (${original})`;
 }
 
@@ -220,7 +223,7 @@ export type ExpenseCategory = 'transit' | 'stay' | 'food' | 'other';
 
 export const EXPENSE_CATEGORIES: ExpenseCategory[] = ['food', 'transit', 'stay', 'other'];
 
-export const CATEGORY_LABEL: Record<ExpenseCategory, string> = {
+export const CATEGORY_LABEL: Record<ExpenseCategory, Label> = {
   food: 'Food',
   transit: 'Transit',
   stay: 'Stay',

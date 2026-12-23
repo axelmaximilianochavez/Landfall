@@ -16,6 +16,7 @@ import { Text } from '@/components/ui/text';
 import { deleteTrip, useTrips, type TripWithPeople } from '@/db/queries/trips';
 import { useUnread } from '@/db/queries/unread';
 import { daysUntil, formatTripDates } from '@/lib/date';
+import { plural, useT } from '@/lib/i18n';
 
 function TripCard({
   trip,
@@ -26,6 +27,7 @@ function TripCard({
   newCount: number;
   onLongPress: () => void;
 }) {
+  const t = useT();
   const countdown = daysUntil(trip.startDate);
   const names = trip.people.map((p) => p.displayName);
 
@@ -40,20 +42,20 @@ function TripCard({
       }}
       delayLongPress={500}
       accessibilityRole="button"
-      accessibilityHint="Long press to delete this trip"
+      accessibilityHint={t('Long press to delete this trip')}
       className="bg-card gap-4 rounded-3xl p-[18px] active:opacity-90"
     >
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-[5px]">
           {countdown !== null ? (
             <Text variant="monoSm" className="text-place">
-              {countdown === 1 ? 'STARTS TOMORROW' : `STARTS IN ${countdown} DAYS`}
+              {plural(t, countdown, 'STARTS TOMORROW', 'STARTS IN {n} DAYS')}
             </Text>
           ) : null}
           <Text variant="h2">{trip.title}</Text>
           <Text variant="bodySm" className="text-muted-foreground">
-            {formatTripDates(trip.startDate, trip.endDate)}
-            {names.length > 1 ? ` · ${names.length} people` : ''}
+            {formatTripDates(t, trip.startDate, trip.endDate)}
+            {names.length > 1 ? ` · ${t('{n} people', { n: names.length })}` : ''}
           </Text>
         </View>
         <AvatarStack
@@ -75,6 +77,7 @@ function TripsList({
   error?: Error;
   onLongPress: (trip: TripWithPeople) => void;
 }) {
+  const t = useT();
   const unread = useUnread();
   return (
     <FlatList
@@ -84,16 +87,16 @@ function TripsList({
       contentContainerClassName="gap-[18px] px-5 pb-7 pt-6"
       ListHeaderComponent={
         <View className="mb-[18px] flex-row items-center justify-between gap-4">
-          <Text variant="display">Your trips</Text>
+          <Text variant="display">{t('Your trips')}</Text>
           <Button size="sm" className="rounded-[12px]" onPress={() => router.push('/trip/new')}>
-            <Text className="text-[14px]">New trip</Text>
+            <Text className="text-[14px]">{t('New trip')}</Text>
           </Button>
         </View>
       }
       ListEmptyComponent={
         error ? (
           <View className="bg-card items-center gap-3 rounded-lg p-8">
-            <Text variant="title">Something went wrong</Text>
+            <Text variant="title">{t('Something went wrong')}</Text>
             <Text variant="bodySm" className="text-muted-foreground text-center">
               {error.message}
             </Text>
@@ -104,25 +107,25 @@ function TripsList({
             <View className="opacity-35">
               <LandfallLogo size={40} />
             </View>
-            <Text variant="title">Nothing booked yet</Text>
+            <Text variant="title">{t('Nothing booked yet')}</Text>
             <Text
               variant="bodySm"
               className="text-muted-foreground max-w-[220px] text-center leading-[19px]"
             >
-              Add a flight, a hotel or a place and it lands on the timeline in date order.
+              {t('Add a flight, a hotel or a place and it lands on the timeline in date order.')}
             </Text>
             <Button
               className="mt-1 rounded-[12px] px-[22px] py-3"
               onPress={() => router.push('/trip/new')}
             >
-              <Text className="text-[14px]">Create your first trip</Text>
+              <Text className="text-[14px]">{t('Create your first trip')}</Text>
             </Button>
             <Button
               variant="outline"
               className="rounded-[12px] px-[22px] py-3"
               onPress={() => router.push('/join')}
             >
-              <Text className="text-[14px]">Join a friend&apos;s trip</Text>
+              <Text className="text-[14px]">{t("Join a friend's trip")}</Text>
             </Button>
           </View>
         )
@@ -139,6 +142,7 @@ function TripsList({
 }
 
 export default function Dashboard() {
+  const t = useT();
   const { data: trips, error } = useTrips();
   // Trip awaiting delete confirmation, or null when no dialog is open.
   const [pendingDelete, setPendingDelete] = useState<TripWithPeople | null>(null);
@@ -161,10 +165,10 @@ export default function Dashboard() {
       <TripConfirm
         visible={!!pendingDelete}
         people={pendingDelete?.people ?? []}
-        title={`Delete ${pendingDelete?.title ?? 'this trip'}?`}
-        message="Every flight, stay, place, expense and photo in it goes too. This cannot be undone."
-        confirmLabel="Delete trip"
-        cancelLabel="Keep it"
+        title={t('Delete {name}?', { name: pendingDelete?.title ?? t('this trip') })}
+        message={t('Every flight, stay, place, expense and photo in it goes too. This cannot be undone.')}
+        confirmLabel={t('Delete trip')}
+        cancelLabel={t('Keep it')}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
           if (pendingDelete) deleteTrip(pendingDelete.id);

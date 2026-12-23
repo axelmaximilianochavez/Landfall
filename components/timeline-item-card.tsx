@@ -5,6 +5,7 @@ import { NewDot } from '@/components/ui/new-mark';
 import { Text } from '@/components/ui/text';
 import type { TimelineItem } from '@/db/queries/trip';
 import type { ItemKind } from '@/db/schema';
+import { useT, type Label } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { formatItemTime } from '@/lib/timeline';
 
@@ -13,7 +14,7 @@ import { formatItemTime } from '@/lib/timeline';
  * amber is somewhere you sleep, orange is somewhere you chose to go.
  * One accent per row, never two.
  */
-const KIND: Record<ItemKind, { label: string; dot: string; text: string; card: string }> = {
+const KIND: Record<ItemKind, { label: Label; dot: string; text: string; card: string }> = {
   flight: { label: 'FLIGHT', dot: 'bg-transit', text: 'text-transit', card: 'bg-card' },
   transport: { label: 'TRANSPORT', dot: 'bg-transit', text: 'text-transit', card: 'bg-card' },
   lodging: { label: 'CHECK IN', dot: 'bg-stay', text: 'text-stay', card: 'bg-card' },
@@ -32,6 +33,7 @@ export function TimelineItemCard({
   onPress?: () => void;
   onLongPress?: () => void;
 }) {
+  const t = useT();
   const kind = KIND[item.kind];
   const details = item.details;
   const tag =
@@ -74,7 +76,7 @@ export function TimelineItemCard({
         // as the app having missed the gesture.
         delayLongPress={500}
         accessibilityRole={onPress || onLongPress ? 'button' : undefined}
-        accessibilityHint={onLongPress ? 'Long press to edit' : undefined}
+        accessibilityHint={onLongPress ? t('Long press to edit') : undefined}
         className={cn(
           'flex-1 gap-[5px] rounded-lg p-[14px]',
           kind.card,
@@ -83,7 +85,7 @@ export function TimelineItemCard({
       >
         <View className="flex-row items-center gap-2">
           <Text variant="monoSm" className={kind.text}>
-            {kind.label}
+            {t(kind.label)}
           </Text>
           {tag ? <Text variant="monoSm">{tag.toUpperCase()}</Text> : null}
           {isNew ? <NewDot className="ml-auto" /> : null}

@@ -8,6 +8,8 @@ import {
 import examples from 'libphonenumber-js/mobile/examples';
 
 import { COUNTRIES, ZONE_COUNTRY } from '@/lib/countries';
+import type { T } from '@/lib/i18n';
+import { COUNTRY_NAMES } from '@/lib/i18n/countries';
 
 export type { CountryCode };
 
@@ -21,7 +23,8 @@ export function flagOf(country: CountryCode): string {
   return String.fromCodePoint(...[...country].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
 }
 
-export function countryName(country: CountryCode): string {
+export function countryName(t: T, country: CountryCode): string {
+  if (t.language !== 'en') return COUNTRY_NAMES[t.language][country] ?? country;
   return COUNTRIES.find((c) => c.code === country)?.name ?? country;
 }
 
@@ -68,6 +71,6 @@ export function splitE164(e164: string): { country: CountryCode; national: strin
 }
 
 /** A sample number for the field, like '090-1234-5678'. */
-export function phonePlaceholder(country: CountryCode): string {
-  return getExampleNumber(country, examples)?.formatNational() ?? 'Phone number';
+export function phonePlaceholder(t: T, country: CountryCode): string {
+  return getExampleNumber(country, examples)?.formatNational() ?? t('Phone number');
 }

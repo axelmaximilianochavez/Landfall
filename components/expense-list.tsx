@@ -15,6 +15,7 @@ import { deleteExpense } from '@/db/queries/expense';
 import type { TripExpense } from '@/db/queries/trip';
 import type { Person } from '@/db/schema';
 import { toISODate } from '@/lib/date';
+import { plural, useT } from '@/lib/i18n';
 import {
   CATEGORY_COLOR,
   CATEGORY_LABEL,
@@ -50,6 +51,7 @@ type Filter = 'all' | ExpenseCategory | 'mine';
 const ACTION_WIDTH = 96;
 
 function ActionPanel({ kind }: { kind: 'edit' | 'delete' }) {
+  const t = useT();
   const edit = kind === 'edit';
   return (
     <View
@@ -63,7 +65,7 @@ function ActionPanel({ kind }: { kind: 'edit' | 'delete' }) {
           edit ? 'text-primary-foreground' : 'text-owed-strong'
         )}
       >
-        {edit ? 'Edit' : 'Delete'}
+        {edit ? t('Edit') : t('Delete')}
       </Text>
     </View>
   );
@@ -85,6 +87,7 @@ function SwipeRow({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const t = useT();
   const swipeable = useRef<SwipeableMethods>(null);
   // One action per swipe: a second event in quick succession is ignored.
   const lastRun = useRef(0);
@@ -116,10 +119,10 @@ function SwipeRow({
         onPress={onOpen}
         onLongPress={() => run(onEdit)}
         delayLongPress={500}
-        accessibilityHint="Swipe right to edit, left to delete"
+        accessibilityHint={t('Swipe right to edit, left to delete')}
         accessibilityActions={[
-          { name: 'edit', label: 'Edit' },
-          { name: 'delete', label: 'Delete' },
+          { name: 'edit', label: t('Edit') },
+          { name: 'delete', label: t('Delete') },
         ]}
         onAccessibilityAction={(event) =>
           event.nativeEvent.actionName === 'edit' ? onEdit() : onDelete()
@@ -145,13 +148,14 @@ export function ExpenseList({
   baseCurrency: string;
   selfPersonId?: string | null;
 }) {
+  const t = useT();
   const [filter, setFilter] = useState<Filter>('all');
   const [pendingDelete, setPendingDelete] = useState<TripExpense | null>(null);
 
   const nameOf = (personId: string) => {
     const person = people.find((p) => p.id === personId);
-    if (!person) return 'Someone';
-    return person.isSelf ? 'You' : displayNameOf(person);
+    if (!person) return t('Someone');
+    return person.isSelf ? t('You') : displayNameOf(person);
   };
 
   const visible = expenses.filter((expense) => {
@@ -170,11 +174,11 @@ export function ExpenseList({
   }
 
   const filters: { key: Filter; label: string }[] = [
-    { key: 'all', label: 'All' },
-    { key: 'transit', label: 'Transit' },
-    { key: 'stay', label: 'Stay' },
-    { key: 'food', label: 'Food' },
-    { key: 'mine', label: 'You paid' },
+    { key: 'all', label: t('All') },
+    { key: 'transit', label: t('Transit') },
+    { key: 'stay', label: t('Stay') },
+    { key: 'food', label: t('Food') },
+    { key: 'mine', label: t('You paid') },
   ];
 
   return (
@@ -205,7 +209,7 @@ export function ExpenseList({
 
       {visible.length === 0 ? (
         <Text variant="bodySm" className="text-subtle py-4 text-center">
-          Nothing matches that filter.
+          {t('Nothing matches that filter.')}
         </Text>
       ) : null}
 
@@ -218,7 +222,7 @@ export function ExpenseList({
           <View key={day} className="gap-2">
             <View className="flex-row items-baseline justify-between px-[2px]">
               <Text variant="mono" className="text-muted-foreground text-[11px]">
-                {formatDayLabel(day)}
+                {formatDayLabel(t, day)}
               </Text>
               <Text variant="mono" className="text-subtle text-[11px]">
                 {formatMoney(dayTotal, baseCurrency)}
@@ -268,8 +272,8 @@ export function ExpenseList({
                         ) : null}
                       </View>
                       <Text variant="caption" numberOfLines={1}>
-                        {nameOf(expense.paidByPersonId)} paid · splits {expense.shares.length}{' '}
-                        {expense.shares.length === 1 ? 'way' : 'ways'}
+                        {iPaid ? t('You paid') : t('{name} paid', { name: nameOf(expense.paidByPersonId) })} ·{' '}
+                        {plural(t, expense.shares.length, 'splits 1 way', 'splits {n} ways')}
                         {expense.currency !== baseCurrency && !pending
                           ? ` · ${formatMoney(expense.amountMinor, expense.currency)}`
                           : ''}
@@ -283,14 +287,14 @@ export function ExpenseList({
                           : formatMoney(inBase, baseCurrency)}
                       </Text>
                       {pending ? (
-                        <Text variant="caption">rate pending</Text>
+                        <Text variant="caption">{t('rate pending')}</Text>
                       ) : iPaid && owedToMe > 0 ? (
                         <Text variant="caption" className="text-settled-strong">
-                          you&apos;re owed {formatMoney(owedToMe, baseCurrency)}
+                          {t("you're owed {amount}", { amount: formatMoney(owedToMe, baseCurrency) })}
                         </Text>
                       ) : !iPaid && myShare > 0 ? (
                         <Text variant="caption" className="text-owed-strong">
-                          you owe {formatMoney(myShare, baseCurrency)}
+                          {t('you owe {amount}', { amount: formatMoney(myShare, baseCurrency) })}
                         </Text>
                       ) : null}
                     </View>
@@ -304,7 +308,7 @@ export function ExpenseList({
 
       {visible.length > 0 ? (
         <Text variant="caption" className="text-center">
-          Tap an expense to see it. Swipe right to edit, left to delete.
+          {t('Tap an expense to see it. Swipe right to edit, left to delete.')}
         </Text>
       ) : null}
 

@@ -9,13 +9,14 @@ import { SendOption, WHATSAPP_GREEN } from '@/components/ui/send-option';
 import { Text } from '@/components/ui/text';
 import type { Person } from '@/db/schema';
 import { askToPay, type AskResult } from '@/lib/friend-alerts';
+import { useT } from '@/lib/i18n';
 import { initialOfPerson } from '@/lib/person';
 
 /** Why the notification did not go out. */
-const NOT_SENT: Record<Exclude<AskResult, 'sent'>, (name: string) => string> = {
-  no_phone: (name) => `${name} has notifications turned off. You can send it with WhatsApp.`,
-  too_soon: (name) => `You already asked ${name} in the last 24 hours. You can still use WhatsApp.`,
-};
+const NOT_SENT = {
+  no_phone: '{name} has notifications turned off. You can send it with WhatsApp.',
+  too_soon: 'You already asked {name} in the last 24 hours. You can still use WhatsApp.',
+} as const satisfies Record<Exclude<AskResult, 'sent'>, string>;
 
 /**
  * Asks someone on the trip to pay you back, with your own message.
@@ -42,7 +43,11 @@ export function RequestSheet({
   tripTitle: string;
   onClose: () => void;
 }) {
-  const draft = `Hi ${name}, for ${tripTitle} you owe me ${amount}. Can you send it when you have a moment? Thanks!`;
+  const t = useT();
+  const draft = t(
+    'Hi {name}, for {trip} you owe me {amount}. Can you send it when you have a moment? Thanks!',
+    { name, trip: tripTitle, amount }
+  );
   const [message, setMessage] = useState(draft);
   const joined = !!person?.userId;
   const [notify, setNotify] = useState(joined);
@@ -63,7 +68,7 @@ export function RequestSheet({
         setSent(true);
         return true;
       }
-      setProblem(NOT_SENT[result](name));
+      setProblem(t(NOT_SENT[result], { name }));
       setNotify(false);
       setWhatsApp(true);
     } catch (error) {
@@ -83,7 +88,7 @@ export function RequestSheet({
       await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`);
       onClose();
     } catch {
-      setProblem("Couldn't open WhatsApp. Check that it's installed.");
+      setProblem(t("Couldn't open WhatsApp. Check that it's installed."));
     }
   };
 
@@ -122,7 +127,7 @@ export function RequestSheet({
               />
               <View className="flex-1 gap-[2px]">
                 <Text variant="h2" className="text-[21px]" numberOfLines={1}>
-                  Ask {name} for {amount}
+                  {t('Ask {name} for {amount}', { name, amount })}
                 </Text>
                 <Text variant="bodySm" className="text-muted-foreground" numberOfLines={1}>
                   {tripTitle}
@@ -131,7 +136,7 @@ export function RequestSheet({
             </View>
 
             <View className="gap-[7px]">
-              <Text variant="label">Message</Text>
+              <Text variant="label">{t('Message')}</Text>
               <Input
                 value={message}
                 onChangeText={setMessage}
@@ -144,20 +149,20 @@ export function RequestSheet({
             </View>
 
             <View className="gap-[7px]">
-              <Text variant="label">Send with</Text>
+              <Text variant="label">{t('Send with')}</Text>
               <View className="bg-card overflow-hidden rounded-lg">
                 <SendOption
                   icon={
                     <MaterialCommunityIcons name="bell-ring-outline" size={19} color="#14161A" />
                   }
                   iconClassName="bg-well"
-                  title="Landfall notification"
+                  title={t('Landfall notification')}
                   caption={
                     sent
-                      ? `Sent to ${name}.`
+                      ? t('Sent to {name}.', { name })
                       : joined
-                        ? `${name} gets it on their phone.`
-                        : `${name} has not joined with the app yet.`
+                        ? t('{name} gets it on their phone.', { name })
+                        : t('{name} has not joined with the app yet.', { name })
                   }
                   checked={notify}
                   locked={!joined || sent}
@@ -167,7 +172,7 @@ export function RequestSheet({
                   icon={<MaterialCommunityIcons name="whatsapp" size={21} color={WHATSAPP_GREEN} />}
                   iconClassName="bg-settled-muted"
                   title="WhatsApp"
-                  caption="Opens WhatsApp with this message. You pick the chat."
+                  caption={t('Opens WhatsApp with this message. You pick the chat.')}
                   checked={whatsApp}
                   onPress={() => setWhatsApp((on) => !on)}
                   divider
@@ -182,11 +187,11 @@ export function RequestSheet({
 
             {sent && !whatsApp ? (
               <Button size="block" onPress={onClose}>
-                <Text>Done</Text>
+                <Text>{t('Done')}</Text>
               </Button>
             ) : (
               <Button size="block" disabled={!canSend} onPress={send}>
-                <Text>{sending ? 'Sending…' : 'Send request'}</Text>
+                <Text>{sending ? t('Sending…') : t('Send request')}</Text>
               </Button>
             )}
           </Pressable>

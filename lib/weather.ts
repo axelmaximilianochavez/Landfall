@@ -14,6 +14,7 @@ import type { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 
 import { fromISODate, toISODate } from './date';
+import type { Label } from './i18n';
 
 const BASE = 'https://api.open-meteo.com/v1/forecast';
 /** The API's own window, checked against a live request: today −92 … today +15. */
@@ -140,7 +141,7 @@ async function fetchWeather(lat: number, lng: number, date: string | null): Prom
 }
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
-type Condition = { label: string; icon: IconName; nightIcon?: IconName };
+type Condition = { label: Label; icon: IconName; nightIcon?: IconName };
 
 /**
  * WMO weather codes, as Open-Meteo documents them, folded into the icons

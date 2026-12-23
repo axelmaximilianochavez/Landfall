@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { getT, type Label } from '@/lib/i18n';
 import { REMINDER_PREFIX, type Reminder } from '@/lib/reminders';
 
 /**
@@ -24,7 +25,7 @@ const CHANNELS = {
     name: "Friends' changes",
     description: 'When someone joins or changes a trip you share, pays you, or asks you to pay.',
   },
-};
+} satisfies Record<string, { name: Label; description: Label }>;
 type Channel = keyof typeof CHANNELS;
 
 // A reminder that comes due while the app is open still shows as a banner.
@@ -42,15 +43,19 @@ function fingerprint(reminder: Reminder): string {
   return `${reminder.fireAt.getTime()}|${reminder.title}|${reminder.body}`;
 }
 
-const channelsReady = new Set<Channel>();
+const channelsReady = new Set<string>();
 
 async function ensureChannel(channel: Channel) {
-  if (Platform.OS !== 'android' || channelsReady.has(channel)) return;
+  const t = getT();
+  // Again after a new language: the names show in Android's settings.
+  const ready = `${channel}:${t.language}`;
+  if (Platform.OS !== 'android' || channelsReady.has(ready)) return;
   await Notifications.setNotificationChannelAsync(channel, {
-    ...CHANNELS[channel],
+    name: t(CHANNELS[channel].name),
+    description: t(CHANNELS[channel].description),
     importance: Notifications.AndroidImportance.HIGH,
   });
-  channelsReady.add(channel);
+  channelsReady.add(ready);
 }
 
 /** Asks once, and only when there is actually something to remind about. */

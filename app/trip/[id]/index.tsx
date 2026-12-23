@@ -25,6 +25,7 @@ import { useSeen, useUnread } from '@/db/queries/unread';
 import type { UnreadKind } from '@/db/schema';
 import { formatTripDates } from '@/lib/date';
 import { clearFriendAlerts } from '@/lib/friend-alerts';
+import { useT, type Label } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { groupTimeline } from '@/lib/timeline';
@@ -33,12 +34,13 @@ const NO_EXPENSES: never[] = [];
 
 type MoneyView = 'expenses' | 'balances';
 
-const MONEY_VIEWS: { value: MoneyView; label: string }[] = [
+const MONEY_VIEWS: { value: MoneyView; label: Label }[] = [
   { value: 'expenses', label: 'Expenses' },
   { value: 'balances', label: 'Balances' },
 ];
 
 export default function TripDetail() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { trip, error } = useTrip(id);
   const [tab, setTab] = useState<TripTab>('timeline');
@@ -68,14 +70,14 @@ export default function TripDetail() {
         <BackButton fallback="/dashboard" />
         <View className="flex-1 items-center justify-center">
           <Text variant="bodySm" className="text-muted-foreground text-center">
-            {error ? error.message : 'This trip no longer exists.'}
+            {error ? error.message : t('This trip no longer exists.')}
           </Text>
         </View>
       </SafeAreaView>
     );
   }
 
-  const groups = groupTimeline(trip.items, trip.segments);
+  const groups = groupTimeline(t, trip.items, trip.segments);
   const selfId = trip.people.find((p) => p.isSelf)?.id;
 
   return (
@@ -86,7 +88,8 @@ export default function TripDetail() {
           <View className="flex-1 gap-[2px]">
             <Text variant="h3">{trip.title}</Text>
             <Text variant="caption">
-              {formatTripDates(trip.startDate, trip.endDate)} · totals in {trip.baseCurrency}
+              {formatTripDates(t, trip.startDate, trip.endDate)} ·{' '}
+              {t('totals in {currency}', { currency: trip.baseCurrency })}
             </Text>
           </View>
           <AvatarStack
@@ -118,7 +121,7 @@ export default function TripDetail() {
                   ) : null}
                   {group.days.length === 0 ? (
                     <Text variant="bodySm" className="text-subtle pl-[2px]">
-                      Nothing planned in {group.name} yet.
+                      {t('Nothing planned in {place} yet.', { place: group.name ?? '' })}
                     </Text>
                   ) : null}
                   {group.days.map((day) => (
@@ -141,18 +144,18 @@ export default function TripDetail() {
               ))
             ) : (
               <View className="bg-card items-center gap-3 rounded-lg px-6 py-[34px]">
-                <Text variant="title">Nothing booked yet</Text>
+                <Text variant="title">{t('Nothing booked yet')}</Text>
                 <Text
                   variant="bodySm"
                   className="text-muted-foreground max-w-[230px] text-center leading-[19px]"
                 >
-                  Add a flight, a stay or a place and it lands on the timeline in date order.
+                  {t('Add a flight, a stay or a place and it lands on the timeline in date order.')}
                 </Text>
                 <Button
                   className="mt-1 rounded-[12px] px-[22px] py-3"
                   onPress={() => router.push(`/trip/${trip.id}/add`)}
                 >
-                  <Text className="text-[14px]">Add first item</Text>
+                  <Text className="text-[14px]">{t('Add first item')}</Text>
                 </Button>
               </View>
             )
@@ -161,9 +164,9 @@ export default function TripDetail() {
           {tab === 'people' ? (
             <View className="gap-4">
               <View className="gap-[3px]">
-                <Text variant="h2">People</Text>
+                <Text variant="h2">{t('People')}</Text>
                 <Text variant="bodySm" className="text-muted-foreground">
-                  Everyone here can add items and log spend.
+                  {t('Everyone here can add items and log spend.')}
                 </Text>
               </View>
 
@@ -206,19 +209,18 @@ export default function TripDetail() {
                       <View className="opacity-35">
                         <LandfallLogo size={40} />
                       </View>
-                      <Text variant="title">No expenses yet</Text>
+                      <Text variant="title">{t('No expenses yet')}</Text>
                       <Text
                         variant="bodySm"
                         className="text-muted-foreground max-w-[250px] text-center leading-[19px]"
                       >
-                        Log what anyone spends and Landfall keeps the split and the running total.
-                        Nobody has to hold the receipts.
+                        {t('Log what anyone spends and Landfall keeps the split and the running total. Nobody has to hold the receipts.')}
                       </Text>
                       <Button
                         className="mt-1 rounded-[12px] px-[22px] py-3"
                         onPress={() => router.push(`/trip/${trip.id}/expense/new`)}
                       >
-                        <Text className="text-[14px]">Add first expense</Text>
+                        <Text className="text-[14px]">{t('Add first expense')}</Text>
                       </Button>
                     </View>
                   ) : (
@@ -234,7 +236,7 @@ export default function TripDetail() {
               ) : trip.expenses.length === 0 ? (
                 <View className="bg-paper gap-3 rounded-xl p-4">
                   <Text variant="monoSm" className="text-paper-foreground">
-                    SPLITTING WITH
+                    {t('SPLITTING WITH')}
                   </Text>
                   <View className="flex-row flex-wrap gap-2">
                     {trip.people.map((person, index) => (
@@ -250,14 +252,14 @@ export default function TripDetail() {
                           fontSize={11}
                         />
                         <Text className="font-body-medium text-[13.5px]">
-                          {person.isSelf ? 'You' : displayNameOf(person)}
+                          {person.isSelf ? t('You') : displayNameOf(person)}
                         </Text>
                       </View>
                     ))}
                   </View>
                   <View className="border-border border-t" />
                   <View className="flex-row items-center justify-between">
-                    <Text className="font-body-medium text-[13.5px]">Show totals in</Text>
+                    <Text className="font-body-medium text-[13.5px]">{t('Show totals in')}</Text>
                     <Text variant="mono" className="text-[13.5px]">
                       {trip.baseCurrency} · {currencySymbol(trip.baseCurrency)}
                     </Text>
@@ -292,7 +294,7 @@ export default function TripDetail() {
             size="sm"
             onPress={() => router.push(`/trip/${trip.id}/expense/new`)}
           >
-            <Text className="text-[15px]">Add expense</Text>
+            <Text className="text-[15px]">{t('Add expense')}</Text>
           </Button>
           <Button
             className="flex-1"
@@ -301,7 +303,7 @@ export default function TripDetail() {
             disabled={trip.expenses.length === 0}
             onPress={() => router.push(`/trip/${trip.id}/settle`)}
           >
-            <Text className="text-[15px]">Settle up</Text>
+            <Text className="text-[15px]">{t('Settle up')}</Text>
           </Button>
         </View>
       ) : null}
@@ -311,7 +313,7 @@ export default function TripDetail() {
         <Pressable
           onPress={() => router.push(`/trip/${trip.id}/add`)}
           accessibilityRole="button"
-          accessibilityLabel="Add to trip"
+          accessibilityLabel={t('Add to trip')}
           className="bg-primary absolute bottom-[92px] right-5 h-[52px] w-[52px] items-center justify-center rounded-full active:opacity-90"
           style={{ elevation: 4 }}
         >

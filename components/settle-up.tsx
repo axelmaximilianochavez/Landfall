@@ -13,6 +13,7 @@ import { deleteSettlement, recordSettlement } from '@/db/queries/settlement';
 import type { FullTrip } from '@/db/queries/trip';
 import type { Person } from '@/db/schema';
 import { formatRelativeTime } from '@/lib/date';
+import { plural, useT, type T } from '@/lib/i18n';
 import { formatMoney, isRatePending, personBalances } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
 import { settleUp, type Transfer } from '@/lib/settle';
@@ -24,6 +25,7 @@ import { cn } from '@/lib/utils';
  * payments are stored.
  */
 export function SettleUp({ trip }: { trip: FullTrip }) {
+  const t = useT();
   const base = trip.baseCurrency;
   const people = trip.people;
   const transfers = settleUp(
@@ -31,7 +33,8 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
   );
   const paidBack = [...trip.settlements].reverse();
   const pendingCount = trip.expenses.filter(isRatePending).length;
-  const nameOf = (personId: string) => personName(people, personId);
+  const nameOf = (personId: string) => personName(t, people, personId);
+
   const selfId = people.find((p) => p.isSelf)?.id;
   // The payment you are asking for, while the request sheet is open.
   const [asking, setAsking] = useState<Transfer | null>(null);
@@ -49,27 +52,27 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
       <ScrollView contentContainerClassName="gap-4 px-5 pb-5 pt-4">
         <View className="flex-row items-center justify-between">
           <Text variant="h1" className="text-[30px] leading-[30px]">
-            Settle up
+            {t('Settle up')}
           </Text>
           <Pressable onPress={() => router.back()} accessibilityRole="button">
             <Text variant="body" className="text-muted-foreground">
-              Done
+              {t('Done')}
             </Text>
           </Pressable>
         </View>
 
         {transfers.length === 0 ? (
           <View className="bg-card items-center gap-2 rounded-lg px-6 py-[34px]">
-            <Text variant="title">Everyone is even</Text>
+            <Text variant="title">{t('Everyone is even')}</Text>
             <Text variant="bodySm" className="text-muted-foreground text-center">
-              Nobody owes anything right now.
+              {t('Nobody owes anything right now.')}
             </Text>
           </View>
         ) : (
           <>
             <Text variant="bodySm" className="text-muted-foreground">
-              {transfers.length === 1 ? '1 payment' : `${transfers.length} payments`} and everyone
-              is even. Amounts in {base}. Tap Mark paid when the money is sent.
+              {plural(t, transfers.length, '1 payment and everyone is even.', '{n} payments and everyone is even.')}{' '}
+              {t('Amounts in {currency}. Tap Mark paid when the money is sent.', { currency: base })}
             </Text>
             <View className="bg-card overflow-hidden rounded-lg">
               {transfers.map((transfer, index) => {
@@ -83,7 +86,7 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
                     people={people}
                     fromPersonId={transfer.fromPersonId}
                     toPersonId={transfer.toPersonId}
-                    title={`${from} ${from === 'You' ? 'pay' : 'pays'} ${to}`}
+                    title={payText(t, people, transfer)}
                     amount={amount}
                   >
                     <View className="flex-row gap-[6px]">
@@ -91,23 +94,23 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
                         <Pressable
                           onPress={() => setAsking(transfer)}
                           accessibilityRole="button"
-                          accessibilityLabel={`Ask ${from} to pay you ${amount}`}
+                          accessibilityLabel={t('Ask {name} for {amount}', { name: from, amount })}
                           className="bg-transit-muted flex-row items-center gap-[4px] rounded-full px-3 py-[5px] active:opacity-70"
                         >
                           <MaterialCommunityIcons name="bell-ring-outline" size={12} color="#2F6FBD" />
                           <Text variant="caption" className="font-body-medium text-transit-strong">
-                            Ask
+                            {t('Ask')}
                           </Text>
                         </Pressable>
                       ) : null}
                       <Pressable
                         onPress={() => markPaid(transfer)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Mark ${amount} from ${from} to ${to} as paid`}
+                        accessibilityLabel={t('Mark {amount} from {from} to {to} as paid', { amount, from, to })}
                         className="bg-well rounded-full px-3 py-[5px] active:opacity-70"
                       >
                         <Text variant="caption" className="font-body-medium text-foreground">
-                          Mark paid
+                          {t('Mark paid')}
                         </Text>
                       </Pressable>
                     </View>
@@ -120,7 +123,7 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
 
         {paidBack.length > 0 ? (
           <View className="gap-2">
-            <Text variant="monoSm">PAID BACK</Text>
+            <Text variant="monoSm">{t('PAID BACK')}</Text>
             <View className="bg-card overflow-hidden rounded-lg">
               {paidBack.map((settlement, index) => {
                 const from = nameOf(settlement.fromPersonId);
@@ -131,18 +134,18 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
                     people={people}
                     fromPersonId={settlement.fromPersonId}
                     toPersonId={settlement.toPersonId}
-                    title={`${from} paid ${nameOf(settlement.toPersonId)}`}
-                    subtitle={formatRelativeTime(settlement.paidAt)}
+                    title={paidText(t, people, settlement)}
+                    subtitle={formatRelativeTime(t, settlement.paidAt)}
                     amount={formatMoney(settlement.amountMinor, settlement.currency)}
                   >
                     <Pressable
                       onPress={() => setUndoing(settlement)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Undo ${from}'s payment`}
+                      accessibilityLabel={t("Undo {name}'s payment", { name: from })}
                       hitSlop={8}
                     >
                       <Text variant="caption" className="font-body-medium">
-                        Undo
+                        {t('Undo')}
                       </Text>
                     </Pressable>
                   </Row>
@@ -154,8 +157,12 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
 
         {pendingCount > 0 ? (
           <Text variant="caption">
-            {pendingCount === 1 ? '1 expense is' : `${pendingCount} expenses are`} still waiting for
-            an exchange rate and not counted here yet.
+            {plural(
+              t,
+              pendingCount,
+              '1 expense is still waiting for an exchange rate and not counted here yet.',
+              '{n} expenses are still waiting for an exchange rate and not counted here yet.'
+            )}
           </Text>
         ) : null}
       </ScrollView>
@@ -173,13 +180,16 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
 
       <TripConfirm
         visible={!!undoing}
-        title="Undo this payment?"
+        title={t('Undo this payment?')}
         message={
           undoing
-            ? `${nameOf(undoing.fromPersonId)} paid ${nameOf(undoing.toPersonId)} ${formatMoney(undoing.amountMinor, undoing.currency)}. It will count as not paid again.`
+            ? t('{payment} {amount}. It will count as not paid again.', {
+                payment: paidText(t, people, undoing),
+                amount: formatMoney(undoing.amountMinor, undoing.currency),
+              })
             : undefined
         }
-        confirmLabel="Undo payment"
+        confirmLabel={t('Undo payment')}
         people={people}
         onConfirm={() => {
           if (undoing) deleteSettlement(undoing.id);
@@ -191,13 +201,42 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
   );
 }
 
-function personName(people: Person[], personId: string): string {
+function personName(t: T, people: Person[], personId: string): string {
   const person = people.find((p) => p.id === personId);
-  if (!person) return 'Someone';
-  return person.isSelf ? 'You' : displayNameOf(person);
+  if (!person) return t('Someone');
+  return person.isSelf ? t('You') : displayNameOf(person);
 }
 
-/** One "from → to" line: two avatars, a title, the amount and an action under it. */
+type Payment = { fromPersonId: string; toPersonId: string };
+
+/** The two names, and which of them is you. */
+function sidesOf(t: T, people: Person[], { fromPersonId, toPersonId }: Payment) {
+  const selfId = people.find((p) => p.isSelf)?.id;
+  return {
+    from: personName(t, people, fromPersonId),
+    to: personName(t, people, toPersonId),
+    fromYou: fromPersonId === selfId,
+    toYou: toPersonId === selfId,
+  };
+}
+
+/** 'You pay Ana', 'Ana pays you' or 'Ana pays Ben'. */
+function payText(t: T, people: Person[], payment: Payment): string {
+  const { from, to, fromYou, toYou } = sidesOf(t, people, payment);
+  if (fromYou) return t('You pay {name}', { name: to });
+  if (toYou) return t('{name} pays you', { name: from });
+  return t('{from} pays {to}', { from, to });
+}
+
+/** The same, once it is paid. */
+function paidText(t: T, people: Person[], payment: Payment): string {
+  const { from, to, fromYou, toYou } = sidesOf(t, people, payment);
+  if (fromYou) return t('You paid {name}', { name: to });
+  if (toYou) return t('{name} paid you', { name: from });
+  return t('{from} paid {to}', { from, to });
+}
+
+/** One "from → to" line. The actions have their own row: some languages need the room. */
 function Row({
   first,
   people,
@@ -231,24 +270,22 @@ function Row({
   };
 
   return (
-    <View
-      className={cn('flex-row items-center gap-3 px-4 py-[12px]', !first && 'border-border border-t')}
-    >
-      <View className="flex-row items-center gap-[6px]">
-        {avatar(fromPersonId)}
-        <AntDesign name="arrow-right" size={14} color="#8A8D95" />
-        {avatar(toPersonId)}
-      </View>
-      <View className="flex-1 gap-[2px]">
-        <Text variant="body" className="text-[14.5px]" numberOfLines={2}>
+    <View className={cn('gap-[8px] px-4 py-[12px]', !first && 'border-border border-t')}>
+      <View className="flex-row items-center gap-3">
+        <View className="flex-row items-center gap-[6px]">
+          {avatar(fromPersonId)}
+          <AntDesign name="arrow-right" size={14} color="#8A8D95" />
+          {avatar(toPersonId)}
+        </View>
+        <Text variant="body" className="flex-1 text-[14.5px]" numberOfLines={2}>
           {title}
         </Text>
-        {subtitle ? <Text variant="caption">{subtitle}</Text> : null}
-      </View>
-      <View className="items-end gap-[6px]">
         <Text variant="metricSm" className="text-[16px]">
           {amount}
         </Text>
+      </View>
+      <View className="flex-row items-center justify-between gap-3">
+        <Text variant="caption">{subtitle}</Text>
         {children}
       </View>
     </View>

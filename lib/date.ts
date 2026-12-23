@@ -1,4 +1,10 @@
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+import { plural, type Language, type T } from './i18n';
+
+const MONTHS: Record<Language, string[]> = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  ja: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+};
 
 /**
  * Formats a 'YYYY-MM-DD' calendar string.
@@ -7,19 +13,31 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
  * UTC midnight, so in any negative-offset timezone it renders the day before.
  * Trip dates are calendar facts, not instants — see db/schema/trips.ts.
  */
-function formatDay(iso: string, withYear: boolean): string {
+function formatDay(t: T, iso: string, withYear: boolean): string {
   const [y, m, d] = iso.split('-').map(Number);
   if (!y || !m || !d) return iso;
-  return `${MONTHS[m - 1]} ${d}${withYear ? `, ${y}` : ''}`;
+  const month = MONTHS[t.language][m - 1];
+  if (t.language === 'ja') return `${withYear ? `${y}年` : ''}${month}${d}日`;
+  if (t.language === 'es') return `${d} ${month}${withYear ? ` ${y}` : ''}`;
+  return `${month} ${d}${withYear ? `, ${y}` : ''}`;
 }
 
-export function formatTripDates(startDate: string | null, endDate: string | null): string {
-  if (!startDate && !endDate) return 'No dates set';
-  if (startDate && !endDate) return `From ${formatDay(startDate, true)}`;
-  if (!startDate && endDate) return `Until ${formatDay(endDate, true)}`;
+/** '12 Oct', short enough to sit beside a time. */
+export function formatDayMonth(t: T, iso: string): string {
+  const [, m, d] = iso.split('-').map(Number);
+  const month = MONTHS[t.language][(m ?? 1) - 1];
+  return t.language === 'ja' ? `${month}${d}日` : `${d} ${month}`;
+}
+
+export function formatTripDates(t: T, startDate: string | null, endDate: string | null): string {
+  if (!startDate && !endDate) return t('No dates set');
+  if (startDate && !endDate) return t('From {date}', { date: formatDay(t, startDate, true) });
+  if (!startDate && endDate) return t('Until {date}', { date: formatDay(t, endDate, true) });
 
   const sameYear = startDate!.slice(0, 4) === endDate!.slice(0, 4);
-  return `${formatDay(startDate!, !sameYear)} – ${formatDay(endDate!, true)}`;
+  // One year is enough: Japanese says it first, the others last.
+  const yearFirst = t.language === 'ja';
+  return `${formatDay(t, startDate!, !sameYear || yearFirst)} – ${formatDay(t, endDate!, !sameYear || !yearFirst)}`;
 }
 
 /** Local calendar date as 'YYYY-MM-DD'. Not toISOString() — that shifts to UTC. */
@@ -69,36 +87,32 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /** "just now", "3 hours ago", "2 days ago" — for invite timestamps. */
-export function formatRelativeTime(date: Date, now: Date = new Date()): string {
+export function formatRelativeTime(t: T, date: Date, now: Date = new Date()): string {
   const diff = now.getTime() - date.getTime();
-  if (diff < 0) return 'just now';
-  if (diff < MINUTE) return 'just now';
-  if (diff < HOUR) {
-    const mins = Math.floor(diff / MINUTE);
-    return `${mins} minute${mins === 1 ? '' : 's'} ago`;
-  }
-  if (diff < DAY) {
-    const hours = Math.floor(diff / HOUR);
-    return `${hours} hour${hours === 1 ? '' : 's'} ago`;
-  }
+  if (diff < MINUTE) return t('just now');
+  if (diff < HOUR) return plural(t, Math.floor(diff / MINUTE), '1 minute ago', '{n} minutes ago');
+  if (diff < DAY) return plural(t, Math.floor(diff / HOUR), '1 hour ago', '{n} hours ago');
   const days = Math.floor(diff / DAY);
-  if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
+  if (days < 7) return plural(t, days, '1 day ago', '{n} days ago');
   const weeks = Math.floor(days / 7);
-  if (weeks < 5) return `${weeks} week${weeks === 1 ? '' : 's'} ago`;
-  const months = Math.floor(days / 30);
-  return `${months} month${months === 1 ? '' : 's'} ago`;
+  if (weeks < 5) return plural(t, weeks, '1 week ago', '{n} weeks ago');
+  return plural(t, Math.floor(days / 30), '1 month ago', '{n} months ago');
 }
 
-/** '2H 30M' — the gap between two instants, as the flight header shows it. */
-export function formatDuration(fromDate: Date, toDate: Date): string | null {
-  const ms = toDate.getTime() - fromDate.getTime();
-  if (ms <= 0) return null;
-  const totalMinutes = Math.round(ms / 60_000);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  if (hours === 0) return `${minutes}M`;
-  if (minutes === 0) return `${hours}H`;
-  return `${hours}H ${minutes}M`;
+/** 435 -> '7h 15m' */
+export function formatMinutes(t: T, minutes: number | null): string | null {
+  if (minutes === null || minutes <= 0) return null;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return t('{m}m', { m });
+  if (!m) return t('{h}h', { h });
+  return t('{h}h {m}m', { h, m });
+}
+
+/** '2H 30M', the gap between two instants, as the flight header shows it. */
+export function formatDuration(t: T, fromDate: Date, toDate: Date): string | null {
+  const minutes = Math.round((toDate.getTime() - fromDate.getTime()) / 60_000);
+  return formatMinutes(t, minutes)?.toUpperCase() ?? null;
 }
 
 /** A photo's own date, '2026:12:20 14:33:02' in EXIF, in local time. null if missing or broken. */

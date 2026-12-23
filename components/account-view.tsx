@@ -11,6 +11,7 @@ import { renameSelf, useAccountSummary, type CurrencyTotals } from '@/db/queries
 import { describeSync, requestSync, useSyncStatus } from '@/db/sync';
 import { toISODate } from '@/lib/date';
 import { signOut } from '@/lib/auth';
+import { useT } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
 import { countryName, guessCountry, splitE164, toE164, type CountryCode } from '@/lib/phone';
 import { useProfile, type Profile } from '@/lib/profile';
@@ -21,6 +22,7 @@ import { cn } from '@/lib/utils';
  * every trip.
  */
 export function AccountView() {
+  const t = useT();
   const { profile, saveProfile } = useProfile();
   const { summary } = useAccountSummary(toISODate(new Date()));
 
@@ -29,25 +31,25 @@ export function AccountView() {
     // shrinking it; the padding is what keeps the profile fields reachable.
     <KeyboardAvoidingView className="flex-1" behavior="padding">
       <ScrollView contentContainerClassName="gap-[22px] px-5 pb-7 pt-6" keyboardShouldPersistTaps="handled">
-        <Text variant="display">Account</Text>
+        <Text variant="display">{t('Account')}</Text>
 
         {/* Mounted only once the stored profile is in, so the fields start from
             it rather than syncing it in through an effect. */}
         {profile ? <ProfileCard profile={profile} onSave={saveProfile} /> : null}
 
         <View className="flex-row gap-3">
-          <StatTile label="TRIPS" value={summary?.tripCount ?? 0} />
-          <StatTile label="UPCOMING" value={summary?.upcomingCount ?? 0} />
+          <StatTile label={t('TRIPS')} value={summary?.tripCount ?? 0} />
+          <StatTile label={t('UPCOMING')} value={summary?.upcomingCount ?? 0} />
         </View>
 
         <View className="gap-[9px]">
-          <Text variant="label">Your money</Text>
+          <Text variant="label">{t('Your money')}</Text>
           {summary?.money.length ? (
             summary.money.map((totals) => <MoneyCard key={totals.currency} totals={totals} />)
           ) : (
             <View className="bg-paper rounded-xl p-4">
               <Text variant="bodySm" className="text-muted-foreground">
-                No expenses yet. Once you log some, what you paid and what you owe shows up here.
+                {t('No expenses yet. Once you log some, what you paid and what you owe shows up here.')}
               </Text>
             </View>
           )}
@@ -63,7 +65,7 @@ export function AccountView() {
             router.replace('/');
           }}
         >
-          <Text>Log out</Text>
+          <Text>{t('Log out')}</Text>
         </Button>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -72,17 +74,18 @@ export function AccountView() {
 
 /** Whether your trips are shared with the server, with a button to sync now. */
 function SyncCard() {
+  const t = useT();
   const status = useSyncStatus();
   return (
     <View className="gap-[9px]">
-      <Text variant="label">Sync</Text>
+      <Text variant="label">{t('Sync')}</Text>
       <View className="bg-paper flex-row items-center gap-3 rounded-xl p-4">
         <Text variant="bodySm" className="text-muted-foreground flex-1">
-          {describeSync(status)}
+          {describeSync(t, status)}
         </Text>
         {status.state !== 'signed-out' ? (
           <Button variant="outline" size="sm" disabled={status.state === 'syncing'} onPress={() => requestSync()}>
-            <Text>Sync now</Text>
+            <Text>{t('Sync now')}</Text>
           </Button>
         ) : null}
       </View>
@@ -91,6 +94,7 @@ function SyncCard() {
 }
 
 function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Profile) => Promise<void> }) {
+  const t = useT();
   const [name, setName] = useState(profile.name);
   const [country, setCountry] = useState<CountryCode>(
     () => (profile.phone && splitE164(profile.phone)?.country) || guessCountry()
@@ -113,7 +117,7 @@ function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Pro
     if (!dirty) return;
     onSave(trimmed);
     // An empty name would leave "" on every trip; "Me" is the existing default.
-    if (trimmed.name !== saved.name) renameSelf(trimmed.name || 'Me');
+    if (trimmed.name !== saved.name) renameSelf(trimmed.name || t('Me'));
     setSaved(trimmed);
   };
 
@@ -122,31 +126,31 @@ function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Pro
       <View className="flex-row items-center gap-4">
         <PersonAvatar
           index={0}
-          initial={initialOf(saved.name || 'Me')}
+          initial={initialOf(saved.name || t('Me'))}
           photo={saved.photo}
           size={56}
           fontSize={24}
           textClassName="font-display"
         />
         <View className="flex-1 gap-[3px]">
-          <Text variant="h3">{saved.name || 'Add your name'}</Text>
+          <Text variant="h3">{saved.name || t('Add your name')}</Text>
           <Text variant="bodySm" className="text-muted-foreground" numberOfLines={1}>
-            {saved.email || 'No email yet'}
+            {saved.email || t('No email yet')}
           </Text>
           <Text variant="caption">
-            {saved.email ? 'Signed in with Google' : 'Not signed in with Google'}
+            {saved.email ? t('Signed in with Google') : t('Not signed in with Google')}
           </Text>
         </View>
       </View>
 
       <View className="gap-[7px]">
-        <Text variant="label">Name</Text>
+        <Text variant="label">{t('Name')}</Text>
         <Input value={name} onChangeText={setName} placeholder="Axel" autoComplete="name" />
-        <Text variant="caption">Shown to everyone on your trips.</Text>
+        <Text variant="caption">{t('Shown to everyone on your trips.')}</Text>
       </View>
 
       <View className="gap-[7px]">
-        <Text variant="label">Phone number</Text>
+        <Text variant="label">{t('Phone number')}</Text>
         <PhoneField
           country={country}
           onCountry={setCountry}
@@ -155,13 +159,13 @@ function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Pro
         />
         <Text variant="caption">
           {phoneUnfinished
-            ? `Not a full ${countryName(country)} number yet.`
-            : 'Saved on this phone only. Later, people on your trips can reach you on WhatsApp.'}
+            ? t('Not a full {country} number yet.', { country: countryName(t, country) })
+            : t('Saved on this phone only. Later, people on your trips can reach you on WhatsApp.')}
         </Text>
       </View>
 
       <Button size="block" disabled={!dirty} onPress={save}>
-        <Text>Save</Text>
+        <Text>{t('Save')}</Text>
       </Button>
     </View>
   );
@@ -178,18 +182,19 @@ function StatTile({ label, value }: { label: string; value: number }) {
 
 /** One currency's totals. Positive net means the others owe you. */
 function MoneyCard({ totals }: { totals: CurrencyTotals }) {
+  const t = useT();
   const { currency, paidMinor, shareMinor, netMinor } = totals;
   const headline =
     netMinor > 0
-      ? `You're owed ${formatMoney(netMinor, currency)}`
+      ? t("You're owed {amount}", { amount: formatMoney(netMinor, currency) })
       : netMinor < 0
-        ? `You owe ${formatMoney(-netMinor, currency)}`
-        : 'All square';
+        ? t('You owe {amount}', { amount: formatMoney(-netMinor, currency) })
+        : t('All square');
 
   return (
     <View className="bg-paper gap-3 rounded-xl p-4">
       <Text variant="monoSm" className="text-paper-foreground">
-        TRIPS IN {currency}
+        {t('TRIPS IN {currency}', { currency })}
       </Text>
       <Text
         variant="metricSm"
@@ -201,13 +206,13 @@ function MoneyCard({ totals }: { totals: CurrencyTotals }) {
       </Text>
       <View className="border-border flex-row justify-between border-t pt-3">
         <View className="gap-[4px]">
-          <Text variant="monoSm">YOU PAID</Text>
+          <Text variant="monoSm">{t('YOU PAID')}</Text>
           <Text variant="mono" className="text-[14px]">
             {formatMoney(paidMinor, currency)}
           </Text>
         </View>
         <View className="items-end gap-[4px]">
-          <Text variant="monoSm">YOUR SHARE</Text>
+          <Text variant="monoSm">{t('YOUR SHARE')}</Text>
           <Text variant="mono" className="text-[14px]">
             {formatMoney(shareMinor, currency)}
           </Text>

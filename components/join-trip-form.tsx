@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import type { InvitePreview } from '@/db/sync/invites';
 import { formatTripDates } from '@/lib/date';
+import { plural, useT } from '@/lib/i18n';
 
 /** What someone opening an invite link sees, once the trip has been fetched. */
 export function JoinTripForm({
@@ -24,6 +25,7 @@ export function JoinTripForm({
   error: string | null;
   onJoin: (name: string, meId: string | null) => void;
 }) {
+  const t = useT();
   const [name, setName] = useState(defaultName);
   const [meId, setMeId] = useState<string | null>(null);
   const submit = () => !busy && onJoin(name.trim(), meId);
@@ -36,12 +38,12 @@ export function JoinTripForm({
         <ScrollView contentContainerClassName="gap-6 px-6 pb-6 pt-8" keyboardShouldPersistTaps="handled">
           <View className="items-center gap-3">
             <LandfallLogo size={44} />
-            <Text variant="monoSm">YOU&apos;RE INVITED TO</Text>
+            <Text variant="monoSm">{t("YOU'RE INVITED TO")}</Text>
             <Text variant="display" className="text-center">
               {trip.title}
             </Text>
             <Text variant="bodySm" className="text-muted-foreground">
-              {formatTripDates(trip.startDate, trip.endDate)}
+              {formatTripDates(t, trip.startDate, trip.endDate)}
             </Text>
             {trip.people.length ? (
               <View className="mt-1 items-center gap-2">
@@ -51,8 +53,7 @@ export function JoinTripForm({
                   ringClassName="border-background"
                 />
                 <Text variant="caption">
-                  {trip.people.length === 1 ? '1 person' : `${trip.people.length} people`} already on
-                  this trip
+                  {plural(t, trip.people.length, '1 person already on this trip', '{n} people already on this trip')}
                 </Text>
               </View>
             ) : null}
@@ -60,7 +61,7 @@ export function JoinTripForm({
 
           {typed.length ? (
             <View className="gap-[7px]">
-              <Text variant="label">Are you already on the trip?</Text>
+              <Text variant="label">{t('Are you already on the trip?')}</Text>
               <View className="flex-row flex-wrap gap-2">
                 {typed.map((person) => (
                   <Choice
@@ -70,21 +71,21 @@ export function JoinTripForm({
                     onPress={() => setMeId(person.id)}
                   />
                 ))}
-                <Choice label="Not on the list" selected={!meId} onPress={() => setMeId(null)} />
+                <Choice label={t('Not on the list')} selected={!meId} onPress={() => setMeId(null)} />
               </View>
               <Text variant="caption">
-                Pick your name, and what was already logged for it becomes yours.
+                {t('Pick your name, and what was already logged for it becomes yours.')}
               </Text>
             </View>
           ) : null}
 
           {meId ? null : (
             <View className="gap-[7px]">
-              <Text variant="label">Your name</Text>
+              <Text variant="label">{t('Your name')}</Text>
               <Input
                 value={name}
                 onChangeText={setName}
-                placeholder="What the others should see"
+                placeholder={t('What the others should see')}
                 returnKeyType="done"
                 onSubmitEditing={submit}
               />
@@ -98,11 +99,11 @@ export function JoinTripForm({
           ) : null}
 
           <Button size="block" onPress={submit} disabled={busy}>
-            <Text>{busy ? 'Joining…' : 'Join trip'}</Text>
+            <Text>{busy ? t('Joining…') : t('Join trip')}</Text>
           </Button>
 
           <Text variant="caption" className="text-center">
-            Anyone on a trip can add items and log spend.
+            {t('Anyone on a trip can add items and log spend.')}
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
