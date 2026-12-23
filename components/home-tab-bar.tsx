@@ -3,7 +3,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { iconStroke, TabBar, type TabSpec } from '@/components/ui/tab-bar';
 
-export type HomeTab = 'trips' | 'account';
+export type HomeTab = 'trips' | 'account' | 'settings';
 
 const TABS: TabSpec<HomeTab | 'join'>[] = [
   {
@@ -41,9 +41,21 @@ const TABS: TabSpec<HomeTab | 'join'>[] = [
       </Svg>
     ),
   },
+  {
+    key: 'settings',
+    label: 'Settings',
+    icon: (color) => (
+      // Two sliders, each with its knob.
+      <Svg width={22} height={22} viewBox="0 0 24 24">
+        <Path d="M4 8h8.4M17.6 8H20M4 16h2.4M11.6 16H20" {...iconStroke(color)} />
+        <Circle cx={15} cy={8} r={2.6} {...iconStroke(color)} />
+        <Circle cx={9} cy={16} r={2.6} {...iconStroke(color)} />
+      </Svg>
+    ),
+  },
 ];
 
-/** Bottom tabs on the home screen: your trips, join one (opens the camera), and you. */
+/** Bottom tabs on the home screen: your trips, join one (opens the camera), you, and settings. */
 export function HomeTabBar({
   active,
   onChange,

@@ -1,15 +1,24 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
+import { DEFAULT_CURRENCY } from './money';
+
 const KEY = 'landfall.profile.v1';
 
 /**
  * The person using this device. `photo` is a URL from Google sign-in.
  * `phone` is international, like '+819012345678'; only on this phone for now.
+ * `currency` is what a new trip starts with.
  */
-export type Profile = { name: string; email: string; photo: string | null; phone: string | null };
+export type Profile = {
+  name: string;
+  email: string;
+  photo: string | null;
+  phone: string | null;
+  currency: string;
+};
 
-const EMPTY: Profile = { name: '', email: '', photo: null, phone: null };
+const EMPTY: Profile = { name: '', email: '', photo: null, phone: null, currency: DEFAULT_CURRENCY };
 
 /** Reads the stored profile. A bad or unreadable record reads as blank. */
 export async function loadProfile(): Promise<Profile> {

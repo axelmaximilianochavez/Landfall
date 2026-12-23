@@ -10,6 +10,7 @@ import { AvatarStack } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { TripConfirm } from '@/components/trip-confirm';
 import { LandfallLogo } from '@/components/landfall-logo';
+import { SettingsView } from '@/components/settings-view';
 import { Text } from '@/components/ui/text';
 import { deleteTrip, useTrips, type TripWithPeople } from '@/db/queries/trips';
 import { daysUntil, formatTripDates } from '@/lib/date';
@@ -129,8 +130,10 @@ export default function Dashboard() {
       <SafeAreaView edges={['top']} className="flex-1">
         {tab === 'trips' ? (
           <TripsList trips={trips} error={error} onLongPress={setPendingDelete} />
-        ) : (
+        ) : tab === 'account' ? (
           <AccountView />
+        ) : (
+          <SettingsView />
         )}
       </SafeAreaView>
 

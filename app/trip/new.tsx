@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CurrencyPicker } from '@/components/currency-picker';
 import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
@@ -10,6 +11,7 @@ import { Text } from '@/components/ui/text';
 import { initialOf, personColor } from '@/components/ui/avatar-stack';
 import { isDatabaseAvailable } from '@/db';
 import { createTrip, type NewDestination } from '@/db/queries/trips';
+import { DEFAULT_CURRENCY } from '@/lib/money';
 import { useProfile } from '@/lib/profile';
 
 export default function NewTrip() {
@@ -20,6 +22,10 @@ export default function NewTrip() {
   const [companions, setCompanions] = useState<string[]>([]);
   const [companionDraft, setCompanionDraft] = useState('');
   const { profile } = useProfile();
+  // Null until you pick one: then the trip starts with your default.
+  const [pickedCurrency, setPickedCurrency] = useState<string | null>(null);
+  const defaultCurrency = profile?.currency ?? DEFAULT_CURRENCY;
+  const baseCurrency = pickedCurrency ?? defaultCurrency;
 
   const canSave = isDatabaseAvailable && title.trim().length > 0;
 
@@ -39,6 +45,7 @@ export default function NewTrip() {
       title: title.trim(),
       startDate,
       endDate,
+      baseCurrency,
       destinations: destinations.filter((d) => d.name.trim().length > 0),
       companions,
       selfName: profile?.name,
@@ -72,6 +79,18 @@ export default function NewTrip() {
           <View className="flex-row gap-3">
             <DateField label="Start" value={startDate} onChange={setStartDate} max={endDate} />
             <DateField label="End" value={endDate} onChange={setEndDate} min={startDate} />
+          </View>
+
+          <View className="gap-[7px]">
+            <CurrencyPicker
+              label="Show totals in"
+              value={baseCurrency}
+              onChange={setPickedCurrency}
+              recent={[defaultCurrency]}
+            />
+            <Text variant="caption">
+              For everyone on this trip. You can still add expenses in any currency, but this cannot be changed later.
+            </Text>
           </View>
 
           <View className="gap-[9px]">
@@ -163,13 +182,6 @@ export default function NewTrip() {
                 <Text>Add</Text>
               </Button>
             </View>
-          </View>
-
-          <View className="bg-paper flex-row items-center justify-between rounded-md px-4 py-[14px]">
-            <Text className="font-body-medium text-[13.5px]">Show totals in</Text>
-            <Text variant="mono" className="text-[13.5px]">
-              JPY
-            </Text>
           </View>
 
           {!isDatabaseAvailable ? (

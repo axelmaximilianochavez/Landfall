@@ -5,7 +5,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(15);
 
 insert into auth.users (id, email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'a@example.com');
 
@@ -59,6 +59,22 @@ select lives_ok(
      on conflict (id) do update set updated_at = excluded.updated_at $$,
   'a new item person uploads'
 );
+-- An exchange rate with decimals: 1 VND in EUR.
+select lives_ok(
+  $$ insert into public.expenses (id, trip_id, description, amount_minor, currency, rate_to_base_micros, paid_by_person_id, spent_at, updated_at)
+     select id, trip_id, description, amount_minor, currency, rate_to_base_micros, paid_by_person_id, spent_at, updated_at
+     from json_populate_recordset(null::public.expenses,
+       '[{"id": "77777777-7777-4777-8777-777777777777", "trip_id": "11111111-1111-4111-8111-111111111111",
+          "description": "Hotel", "amount_minor": 10000000, "currency": "VND", "rate_to_base_micros": 35.839559,
+          "paid_by_person_id": "22222222-2222-4222-8222-222222222222", "spent_at": 1000, "updated_at": 1000}]') $$,
+  'an exchange rate with decimals uploads'
+);
+select results_eq(
+  $$ select rate_to_base_micros::text from public.expenses where id = '77777777-7777-4777-8777-777777777777' $$,
+  $$ values ('35.839559') $$,
+  'the exchange rate keeps its decimals'
+);
+
 select lives_ok(
   $$ insert into public.expenses (id, trip_id, description, amount_minor, currency, paid_by_person_id, spent_at, updated_at)
      values ('88888888-8888-4888-8888-888888888888', '11111111-1111-4111-8111-111111111111', 'Dinner', 4000, 'EUR',

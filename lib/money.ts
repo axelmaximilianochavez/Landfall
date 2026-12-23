@@ -75,6 +75,9 @@ export const CURRENCIES: { code: string; name: string }[] = [
   { code: 'VND', name: 'Vietnamese dong' },
 ];
 
+/** For new trips, until you pick your own in Settings. */
+export const DEFAULT_CURRENCY = 'JPY';
+
 export function currencyName(code: string): string {
   return CURRENCIES.find((c) => c.code === code.toUpperCase())?.name ?? code.toUpperCase();
 }
@@ -112,9 +115,9 @@ export function isRatePending(expense: Rated): boolean {
   return expense.rateToBaseMicros === RATE_PENDING;
 }
 
-/** 174.42 -> 174_420_000. */
+/** 174.42 -> 174_420_000. Keeps 9 digits, so small rates stay exact: 1 VND in EUR is 35.839559. */
 export function rateToMicros(rate: number): number {
-  return Math.round(rate * 1_000_000);
+  return Number((rate * 1_000_000).toPrecision(9));
 }
 
 /**
@@ -136,7 +139,9 @@ export function toBaseMinor(amountMinor: number, expense: Rated, baseCurrency: s
 export function formatRate(expense: Rated, baseCurrency: string): string | null {
   if (expense.currency === baseCurrency || isRatePending(expense)) return null;
   const rate = expense.rateToBaseMicros / 1_000_000;
-  return `1 ${expense.currency} = ${currencySymbol(baseCurrency)}${rate.toFixed(rate >= 1 ? 2 : 4)}`;
+  // Below 1, four digits after the zeros: ₩1 = $0.0006834.
+  const shown = rate >= 1 ? rate.toFixed(2) : String(Number(rate.toPrecision(4)));
+  return `1 ${expense.currency} = ${currencySymbol(baseCurrency)}${shown}`;
 }
 
 /** '¥872 (€5.00)', '¥1,480', or '€5.00, rate pending'. */

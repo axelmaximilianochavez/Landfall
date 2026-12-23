@@ -58,6 +58,7 @@ It is **local first**. Every trip is saved in SQLite on the phone, so the app wo
 
 - **People.** Add who is on the trip, and share an invite link. Your friend signs in with Google and joins. If you already typed their name, they pick it, and what was logged for it becomes theirs. The link goes to a small page on axelchavez.com/landfall/join (in the portfolio repo) that opens the app.
 - **Expenses.** Log what each person paid and split it equally. Two expenses on one trip cannot have the same name.
+- **Currency.** Choose the currency for a trip's totals when you make it. Settings has the one new trips start with. Expenses can be in any currency.
 - **Exact splits.** ¥1,000 between 3 people is ¥334 / ¥333 / ¥333. The split is worked out once and saved, so the balances always add up.
 - **Balances.** See who owes what on each trip. The Account tab shows what you paid and your share across all trips.
 - **Shared edits.** Before an edit or a delete, the app says which friends it affects.
@@ -169,8 +170,10 @@ eas build --platform android --profile preview
 | Profile | Output | Use |
 |---|---|---|
 | `development` | APK, dev client | Local development on a device |
-| `preview` | APK, internal | Testing on real phones |
-| `production` | App bundle, version auto-increment | Google Play |
+| `preview` | APK, internal, build number auto-increment | Testing on real phones |
+| `production` | App bundle, build number auto-increment | Google Play |
+
+The Settings tab shows which version a phone has, like `1.0.0 (build 7)`. EAS raises the build number. For a bigger release, change `version` in `app.json` by hand.
 
 Keys for builds live in the EAS environment for each profile, not in `.env`.
 
@@ -182,7 +185,7 @@ Landfall/
 │   ├── _layout.tsx           # Root layout: fonts and database migrations
 │   ├── index.tsx             # Sign-in screen (no accounts yet)
 │   ├── onboarding.tsx        # Three intro cards, shown once
-│   ├── dashboard.tsx         # Home: Trips and Account tabs
+│   ├── dashboard.tsx         # Home: Trips, Account and Settings tabs
 │   ├── j/[code].tsx          # Where an invite link opens: sign in, see the trip, join
 │   └── trip/
 │       ├── new.tsx           # New trip, with destinations in order

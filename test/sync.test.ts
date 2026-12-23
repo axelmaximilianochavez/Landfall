@@ -4,10 +4,12 @@ import type { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 
 import { renameSelf } from '../db/queries/account';
+import { createExpense } from '../db/queries/expense';
 import { createItem, isOnTrip, updateItem } from '../db/queries/trip';
 import { createTrip, deleteTrip } from '../db/queries/trips';
 import { OtherAccountError, pull, sync } from '../db/sync/engine';
 import { pairId } from '../lib/id';
+import { rateToMicros } from '../lib/money';
 import { setupDatabase, setupPhone } from './db';
 import { FakeServer } from './fake-server';
 
@@ -323,4 +325,27 @@ test('deleting a trip the server has reaches the server, but other changes in it
   assert.notEqual(server.table('trips').get(tripId)?.deleted_at, null, 'the delete reached the server');
   assert.equal(server.table('items').get(itemId)?.title, titleBefore, 'the item change in the deleted trip was not sent');
   assert.equal(outboxSize(phoneA.raw), 0);
+});
+
+test('a trip in another currency reaches the friend, with the exact exchange rate', async () => {
+  const id = createTrip({ title: 'Hanoi', baseCurrency: 'EUR' });
+  const payer = one(phoneA.raw, 'SELECT id FROM people WHERE trip_id = ?', id)?.id as string;
+  createExpense({
+    tripId: id,
+    description: 'Hotel',
+    category: 'stay',
+    amountMinor: 10_000_000,
+    currency: 'VND',
+    rateToBaseMicros: rateToMicros(0.000035839559),
+    paidByPersonId: payer,
+    spentAt: new Date(),
+    coveredPersonIds: [payer],
+  });
+  assert.equal((await syncA()).failed, 0);
+  server.join(id, USER_B, randomUUID(), 'Bea');
+  await syncB();
+
+  assert.equal(one(phoneB.raw, 'SELECT base_currency FROM trips WHERE id = ?', id)?.base_currency, 'EUR');
+  const hotel = one(phoneB.raw, 'SELECT rate_to_base_micros AS rate FROM expenses WHERE trip_id = ?', id);
+  assert.equal(hotel?.rate, 35.839559);
 });

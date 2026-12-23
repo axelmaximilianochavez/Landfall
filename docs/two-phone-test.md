@@ -35,7 +35,8 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 15 | 2 | Remove the photo of an expense that phone 1 made. Sync both, twice. | It stays gone on both. Phone 1 does not bring it back. |
 | 16 | 1 | Edit an expense, a stay or a place, and save. | A warning asks first. Phone 2 gets the change after **Save changes**. |
 | 17 | 2 | Add an expense with a name that is already on the trip. | It cannot be saved. A free name is offered, like "Clothing 2". |
-| 18 | 1 | People → **New link**. On phone 2, tap the **old** link. | "This invite link is not valid any more". |
+| 18 | 1 | Settings → **Default currency** → euro. Make a new trip, add an expense in yen, and invite phone 2. | New trip starts with EUR. Both phones show the same totals in euros. |
+| 19 | 1 | People → **New link**. On phone 2, tap the **old** link. | "This invite link is not valid any more". |
 
 ## If something fails
 
