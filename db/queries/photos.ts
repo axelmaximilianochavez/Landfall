@@ -5,6 +5,7 @@ import { newId } from '@/lib/id';
 import { db } from '../client';
 import { useLiveTables } from '../live';
 import { photos, type Photo } from '../schema';
+import { trashPhotos } from './trash';
 
 const PHOTO_TABLES = [photos].map(getTableName);
 
@@ -50,5 +51,8 @@ export function updatePhotoTitle(photoId: string, title: string | null): void {
  * decision for the Photos app, not a side effect of tidying a trip.
  */
 export function removePhoto(photoId: string): void {
-  db.update(photos).set({ deletedAt: new Date() }).where(eq(photos.id, photoId)).run();
+  db.transaction((tx) => {
+    tx.update(photos).set({ deletedAt: new Date() }).where(eq(photos.id, photoId)).run();
+    trashPhotos(tx, tx.select().from(photos).where(eq(photos.id, photoId)).all());
+  });
 }

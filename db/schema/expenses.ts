@@ -52,7 +52,10 @@ export const expenses = sqliteTable(
     // A photo for this expense: the receipt, the meal. Taken with the camera
     // (it lives in the phone's Landfall album) or picked from the gallery (a
     // copy in the app's own files). The column kept its first name.
+    // Only on the phone that added it.
     photoUri: text('receipt_uri'),
+    // The copy in the cloud, once uploaded (db/sync/photo-files.ts).
+    storagePath: text('storage_path'),
 
     /** A free memo, e.g. "paid with the hotel card, tip included". */
     notes: text('notes'),

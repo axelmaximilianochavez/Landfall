@@ -23,7 +23,7 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 3 | 1 | Open the trip → People → **Share**. Send the link to phone 2. | A link like `axelchavez.com/landfall/join?t=…` |
 | 4 | 2 | Close Landfall first. Tap the link. If the chat app opens its own browser, choose **Open in Chrome**. Tap **Open in Landfall**. | The app opens on "You're invited to a trip". |
 | 5 | 2 | **Continue with Google**. | Trip name, dates and people show. |
-| 6 | 2 | Under "Are you already on the trip?", pick the typed name. **Join trip**. | The trip opens with the same flights, trains, stays, places and expenses as phone 1. Photos stay on phone 1 for now. The shared expense is theirs. |
+| 6 | 2 | Under "Are you already on the trip?", pick the typed name. **Join trip**. | The trip opens with the same flights, trains, stays, places and expenses as phone 1. Photos appear a moment later, once phone 1 has uploaded them. The shared expense is theirs. |
 | 7 | 1 | Wait 1 minute, or **Sync now**. People tab. | No second copy of your friend. |
 | 8 | 2 | Add an expense. | On phone 1 within about 1 minute. |
 | 9 | 1 | Change the trip title. | On phone 2 within about 1 minute. |

@@ -10,6 +10,7 @@ import {
   itemPeople,
   items,
   people,
+  photos,
   places,
   segments,
   settlements,
@@ -25,6 +26,7 @@ import {
   type Settlement,
   type Trip,
 } from '../schema';
+import { trashPhotos } from './trash';
 
 export type TimelineItem = Item & {
   fromPlace: Place | null;
@@ -319,5 +321,8 @@ export function markInvited(personId: string): void {
 
 /** Soft-deletes an item, so a future sync can propagate the removal. */
 export function deleteItem(itemId: string): void {
-  db.update(items).set({ deletedAt: new Date() }).where(eq(items.id, itemId)).run();
+  db.transaction((tx) => {
+    tx.update(items).set({ deletedAt: new Date() }).where(eq(items.id, itemId)).run();
+    trashPhotos(tx, tx.select().from(photos).where(eq(photos.itemId, itemId)).all());
+  });
 }

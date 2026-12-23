@@ -8,10 +8,11 @@ import { trips } from './trips';
 /**
  * A photo taken at a stay or a place.
  *
- * The image itself is NOT in the database or the app's storage: it is saved
- * to the phone's own library, in a "Landfall" album, like any camera photo.
- * This row only points at it, and adds what the library does not know — the
- * title, and which item it belongs to.
+ * The image itself is NOT in the database: it is saved to the phone's own
+ * library, in a "Landfall" album, like any camera photo. This row only points
+ * at it, and adds what the library does not know — the title, and which item
+ * it belongs to. A small copy goes to the cloud for the friends on the trip
+ * (db/sync/photo-files.ts).
  *
  * Location is where the phone was when the photo was taken, which is not
  * necessarily the item's pin: the view from the hotel roof, the stall three
@@ -29,8 +30,11 @@ export const photos = sqliteTable(
       .references(() => items.id, { onDelete: 'cascade' }),
 
     // The media library's id for the asset, and a uri the app can render.
+    // Only on the phone that took it: '' on the others.
     assetId: text('asset_id'),
     uri: text('uri').notNull(),
+    // The copy in the cloud, once uploaded.
+    storagePath: text('storage_path'),
 
     title: text('title'),
 

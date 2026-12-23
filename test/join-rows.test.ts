@@ -63,6 +63,7 @@ test('expense shares: the split is redone, removed people are soft-deleted and c
     paidByPersonId: me,
     spentAt: new Date(),
     coveredPersonIds: [me, ana],
+    storagePath: null,
   };
   const expenseId = createExpense({ tripId, ...expense });
   const first = rows('expense_shares', 'expense_id', expenseId);

@@ -28,9 +28,10 @@ export type TableSpec = {
   pair?: { parent: string; table: string };
 };
 
-// Only on the phone: is_self means "this phone's user". Sync works it out
-// from people.user_id instead (see supabase/migrations).
-const PHONE_ONLY = new Set(['people.is_self']);
+// Only on the phone. is_self means "this phone's user": sync works it out from
+// people.user_id instead (see supabase/migrations). The others point to a
+// picture on this phone: friends get storage_path.
+const PHONE_ONLY = new Set(['people.is_self', 'photos.uri', 'photos.asset_id', 'expenses.receipt_uri']);
 
 const PAIRS: Record<string, { parent: string; table: string }> = {
   item_people: { parent: 'item_id', table: 'items' },

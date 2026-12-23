@@ -23,12 +23,15 @@ import {
   toBaseMinor,
 } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
+import { usePhotoSource } from '@/lib/photo-source';
 import { formatDayLabel } from '@/lib/timeline';
 import { cn } from '@/lib/utils';
 
 /** One expense in full: amount, photo, memo, who paid and how it is split. */
 export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: TripExpense }) {
   const [viewingPhoto, setViewingPhoto] = useState(false);
+  const photo = usePhotoSource({ uri: expense.photoUri, storagePath: expense.storagePath });
+  const hasPhoto = !!(expense.photoUri || expense.storagePath);
   const base = trip.baseCurrency;
   const category = asCategory(expense.category);
   const pending = isRatePending(expense);
@@ -149,7 +152,7 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
             </View>
           </View>
 
-          {expense.photoUri ? (
+          {hasPhoto ? (
             <Pressable
               onPress={() => setViewingPhoto(true)}
               accessibilityRole="imagebutton"
@@ -157,7 +160,7 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
               className="active:opacity-90"
             >
               <Image
-                source={{ uri: expense.photoUri }}
+                source={photo}
                 style={{
                   width: '100%',
                   aspectRatio: 4 / 3,
@@ -177,7 +180,7 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
         </View>
       </ScrollView>
 
-      {expense.photoUri ? (
+      {hasPhoto ? (
         <Modal
           visible={viewingPhoto}
           transparent
@@ -190,7 +193,7 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
             accessibilityLabel="Close the photo"
             className="flex-1 bg-black"
           >
-            <Image source={{ uri: expense.photoUri }} style={{ flex: 1 }} contentFit="contain" />
+            <Image source={photo} style={{ flex: 1 }} contentFit="contain" />
           </Pressable>
         </Modal>
       ) : null}

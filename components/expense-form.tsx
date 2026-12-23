@@ -54,6 +54,7 @@ import {
   type CaptureResult,
   type PickResult,
 } from '@/lib/photo-capture';
+import { usePhotoSource } from '@/lib/photo-source';
 import { splitEqually } from '@/lib/split';
 import { cn } from '@/lib/utils';
 
@@ -151,6 +152,10 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
   const today = toISODate(new Date());
   const [notes, setNotes] = useState(expense?.notes ?? '');
   const [photoUri, setPhotoUri] = useState<string | null>(expense?.photoUri ?? null);
+  // The photo's copy in the cloud. A new photo, or none, does not have one.
+  const [storagePath, setStoragePath] = useState<string | null>(expense?.storagePath ?? null);
+  const photo = usePhotoSource({ uri: photoUri, storagePath });
+  const hasPhoto = !!(photoUri || storagePath);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoProblem, setPhotoProblem] = useState<PhotoProblem | null>(null);
   const [saving, setSaving] = useState(false);
@@ -224,13 +229,18 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
   const toggleCover = (personId: string) =>
     setCovers(covered.includes(personId) ? covered.filter((p) => p !== personId) : [...covered, personId]);
 
+  const changePhoto = (uri: string | null) => {
+    setPhotoUri(uri);
+    setStoragePath(null);
+  };
+
   const addPhoto = async (from: 'camera' | 'gallery') => {
     setPhotoBusy(true);
     setPhotoProblem(null);
     const result = from === 'camera' ? await takePhoto({ locate: false }) : await pickPhoto();
     setPhotoBusy(false);
     if (!result.ok) setPhotoProblem(result.reason);
-    else setPhotoUri('photo' in result ? result.photo.uri : result.uri);
+    else changePhoto('photo' in result ? result.photo.uri : result.uri);
   };
 
   const save = async () => {
@@ -260,7 +270,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
       photoUri: keptPhoto,
       notes: notes.trim() || null,
     };
-    if (expense) updateExpense({ id: expense.id, ...fields });
+    if (expense) updateExpense({ id: expense.id, storagePath, ...fields });
     else createExpense({ tripId: trip.id, ...fields });
     // The old photo was replaced or removed: delete it if it was the app's own copy.
     if (expense?.photoUri && expense.photoUri !== keptPhoto) dropPhoto(expense.photoUri);
@@ -598,9 +608,9 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
 
           <View className="gap-[9px]">
             <Text variant="label">Photo · optional</Text>
-            {photoUri ? (
+            {hasPhoto ? (
               <Image
-                source={{ uri: photoUri }}
+                source={photo}
                 style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 16, backgroundColor: '#EFEDE6' }}
                 contentFit="cover"
               />
@@ -620,8 +630,8 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
                 onPress={() => addPhoto('gallery')}
                 disabled={photoBusy}
               />
-              {photoUri ? (
-                <PhotoButton icon="close" label="Remove" onPress={() => setPhotoUri(null)} />
+              {hasPhoto ? (
+                <PhotoButton icon="close" label="Remove" onPress={() => changePhoto(null)} />
               ) : null}
             </View>
             {photoProblem && PHOTO_PROBLEM[photoProblem] ? (

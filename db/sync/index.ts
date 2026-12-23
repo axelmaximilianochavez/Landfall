@@ -2,11 +2,13 @@ import { addDatabaseChangeListener } from 'expo-sqlite';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import { photoStorage } from '@/lib/photo-storage';
 import { supabase } from '@/lib/supabase';
 
 import { backupDatabase } from '../backup';
 import { db } from '../client';
 import { sync } from './engine';
+import { emptyPhotoTrash, uploadPhotos } from './photo-files';
 import { supabaseRemote } from './remote';
 import { getSyncStatus, setSyncStatus, type SyncStatus } from './status';
 import { SYNC_TABLES } from './tables';
@@ -63,15 +65,41 @@ async function runSync(pull: boolean) {
       backup: () => backupDatabase('before-sync'),
     });
     setSyncStatus({
+      ...getSyncStatus(),
       state: 'idle',
       lastSyncedAt: Date.now(),
       refused: result.failed,
       reason: result.reason,
     });
+    syncPhotos();
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     setSyncStatus({ ...getSyncStatus(), state: 'error', error: message });
   }
+}
+
+let photosRunning = false;
+
+/**
+ * Uploads new photos and deletes old files, after the rows. Not part of the
+ * sync, so slow uploads do not hold it back. Each upload changes a row, and
+ * that change syncs like any edit.
+ */
+async function syncPhotos() {
+  if (photosRunning) return;
+  photosRunning = true;
+  let photoError: string | undefined;
+  try {
+    await emptyPhotoTrash(db, photoStorage);
+    await uploadPhotos(db, photoStorage, (photosLeft) => {
+      if (photosLeft !== getSyncStatus().photosLeft) setSyncStatus({ ...getSyncStatus(), photosLeft });
+    });
+  } catch (error) {
+    photoError = error instanceof Error ? error.message : String(error);
+  } finally {
+    photosRunning = false;
+  }
+  if (photoError !== getSyncStatus().photoError) setSyncStatus({ ...getSyncStatus(), photoError });
 }
 
 /**

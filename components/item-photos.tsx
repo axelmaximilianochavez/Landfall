@@ -24,6 +24,7 @@ import {
   type CaptureResult,
 } from '@/lib/photo-capture';
 import { MORE_PHOTOS_TIP, photoLimitNote } from '@/lib/photo-limit';
+import { usePhotoSource } from '@/lib/photo-source';
 import { mapsUrlFor } from '@/lib/places';
 import { formatDayLabel } from '@/lib/timeline';
 
@@ -32,7 +33,8 @@ const MUTED = '#8A8D95';
 /**
  * Photos of a stay or a place: a camera button, and the shots in a grid.
  * There is a limit for each (lib/photo-limit.ts).
- * The images live in the phone's Landfall album; see db/schema/photos.ts.
+ * The images live in the phone's Landfall album, with a copy in the cloud for
+ * the friends on the trip; see db/schema/photos.ts.
  */
 export function ItemPhotos({ tripId, itemId, kind }: { tripId: string; itemId: string; kind: ItemKind }) {
   const { photos } = useItemPhotos(itemId);
@@ -129,10 +131,11 @@ export function ItemPhotos({ tripId, itemId, kind }: { tripId: string; itemId: s
 }
 
 function PhotoTile({ photo, onPress }: { photo: Photo; onPress: () => void }) {
+  const source = usePhotoSource(photo);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" className="w-[48%] gap-[6px] active:opacity-80">
       <Image
-        source={{ uri: photo.uri }}
+        source={source}
         style={{ width: '100%', aspectRatio: 1, borderRadius: 12, backgroundColor: '#EFEDE6' }}
         contentFit="cover"
         recyclingKey={photo.id}
@@ -159,6 +162,7 @@ function clockOf(date: Date) {
 /** The photo large, with its title, where and when, and a way to take it off. */
 function PhotoSheet({ photo, onClose }: { photo: Photo; onClose: () => void }) {
   const [title, setTitle] = useState(photo.title ?? '');
+  const source = usePhotoSource(photo);
   const located = photo.lat != null && photo.lng != null;
 
   const save = () => {
@@ -181,7 +185,7 @@ function PhotoSheet({ photo, onClose }: { photo: Photo; onClose: () => void }) {
           <View className="bg-input h-1 w-[38px] self-center rounded-full" />
 
           <Image
-            source={{ uri: photo.uri }}
+            source={source}
             style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 16, backgroundColor: '#EFEDE6' }}
             contentFit="contain"
           />

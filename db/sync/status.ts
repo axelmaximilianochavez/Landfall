@@ -10,6 +10,9 @@ export type SyncStatus = {
   refused?: number;
   /** Why the first of them was refused, in the server's words. */
   reason?: string;
+  /** Photos still to upload, and what stopped them. */
+  photosLeft?: number;
+  photoError?: string;
   error?: string;
 };
 
@@ -44,6 +47,8 @@ export function describeSync(status: SyncStatus): string {
   if (status.refused) {
     return `${status.refused} change${status.refused === 1 ? '' : 's'} could not be sent. Landfall will try again. (${status.reason})`;
   }
+  if (status.photoError) return `Photos could not be uploaded: ${status.photoError}`;
+  if (status.photosLeft) return `Uploading photos… ${status.photosLeft} left.`;
   if (status.lastSyncedAt) return `Up to date. Synced ${formatRelativeTime(new Date(status.lastSyncedAt))}.`;
   return 'Not synced yet.';
 }

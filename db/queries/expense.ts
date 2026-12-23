@@ -9,6 +9,7 @@ import { splitEqually, type Share } from '@/lib/split';
 
 import { db, type Tx } from '../client';
 import { expenseShares, expenses, type SplitMode } from '../schema';
+import { trashPhotos } from './trash';
 
 export type NewExpenseInput = {
   tripId: string;
@@ -137,7 +138,11 @@ function writeShares(tx: Tx, expenseId: string, shares: Share[]) {
   }
 }
 
-export type ExpenseChanges = Omit<NewExpenseInput, 'tripId'> & { id: string };
+export type ExpenseChanges = Omit<NewExpenseInput, 'tripId'> & {
+  id: string;
+  /** The photo's copy in the cloud, if the photo did not change. */
+  storagePath: string | null;
+};
 
 /**
  * Saves edits to an expense. The shares are worked out again, so a new
@@ -157,10 +162,13 @@ export function updateExpense({
   rateToBaseMicros = 1_000_000,
   itemId = null,
   photoUri = null,
+  storagePath,
   notes = null,
 }: ExpenseChanges): void {
   const shares = resolveShares(amountMinor, coveredPersonIds, splitMode, exactShares);
   db.transaction((tx) => {
+    const before = tx.select().from(expenses).where(eq(expenses.id, id)).all();
+    trashPhotos(tx, before.filter((row) => row.storagePath !== storagePath));
     tx.update(expenses)
       .set({
         description,
@@ -173,6 +181,7 @@ export function updateExpense({
         spentAt,
         itemId,
         photoUri,
+        storagePath,
         notes,
       })
       .where(eq(expenses.id, id))
@@ -183,7 +192,10 @@ export function updateExpense({
 
 /** Soft-deletes an expense, so a future sync can propagate the removal. */
 export function deleteExpense(expenseId: string): void {
-  db.update(expenses).set({ deletedAt: new Date() }).where(eq(expenses.id, expenseId)).run();
+  db.transaction((tx) => {
+    tx.update(expenses).set({ deletedAt: new Date() }).where(eq(expenses.id, expenseId)).run();
+    trashPhotos(tx, tx.select().from(expenses).where(eq(expenses.id, expenseId)).all());
+  });
 }
 
 /** Saves the rate for an expense that was logged without one. */

@@ -30,7 +30,7 @@ export function createExpense(_input: NewExpenseInput): string {
   return unavailable();
 }
 
-export type ExpenseChanges = Omit<NewExpenseInput, 'tripId'> & { id: string };
+export type ExpenseChanges = Omit<NewExpenseInput, 'tripId'> & { id: string; storagePath: string | null };
 
 export function updateExpense(_changes: ExpenseChanges): void {
   unavailable();

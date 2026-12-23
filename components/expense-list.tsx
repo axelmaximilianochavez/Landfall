@@ -255,7 +255,7 @@ export function ExpenseList({
                         >
                           {expense.description}
                         </Text>
-                        {expense.photoUri ? (
+                        {expense.photoUri || expense.storagePath ? (
                           <MaterialCommunityIcons name="image-outline" size={14} color="#8A8D95" />
                         ) : null}
                         {expense.notes ? (

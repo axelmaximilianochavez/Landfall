@@ -52,7 +52,7 @@ It is **local first**. Every trip is saved in SQLite on the phone, so the app wo
 - **Flight map.** The route between two airports, drawn along the great circle the plane really flies.
 - **Weather.** The forecast for each stay or place on the day you are there.
 - **Place details.** A small map of the place and a link to open it in Google Maps.
-- **Photos.** Take photos of a stay or place in the app. They are saved to a "Landfall" album on the phone, with the location where each one was taken.
+- **Photos.** Take photos of a stay or place in the app. They are saved to a "Landfall" album on the phone, with the location where each one was taken. A small copy goes to a private Supabase Storage bucket, so the friends on the trip see them too.
 
 ### Share the costs
 

@@ -4,7 +4,8 @@ import { newId } from '@/lib/id';
 
 import { db } from '../client';
 import { useLiveTables } from '../live';
-import { people, segments, trips, type Person, type Trip } from '../schema';
+import { expenses, people, photos, segments, trips, type Person, type Trip } from '../schema';
+import { trashPhotos } from './trash';
 
 export type TripWithPeople = Trip & { people: Person[] };
 export type TripsResult = { data: TripWithPeople[]; error?: Error };
@@ -110,7 +111,8 @@ export function createTrip({
 /**
  * Soft-deletes a trip, taking everything inside it out of the app with it.
  *
- * Only the trip row is touched: every read of items, people, segments and
+ * Only the trip row is touched (and its uploaded photos are noted, to delete
+ * them from the cloud): every read of items, people, segments and
  * expenses goes through the trip, so once it is out of `useTrips` and
  * `useTrip` none of them are reachable. That is also the only way this can be
  * one statement — the child tables are `ON DELETE RESTRICT`, so a hard delete
@@ -119,5 +121,9 @@ export function createTrip({
  * exactly as `deleteItem` leaves them.
  */
 export function deleteTrip(tripId: string): void {
-  db.update(trips).set({ deletedAt: new Date() }).where(eq(trips.id, tripId)).run();
+  db.transaction((tx) => {
+    tx.update(trips).set({ deletedAt: new Date() }).where(eq(trips.id, tripId)).run();
+    trashPhotos(tx, tx.select().from(photos).where(eq(photos.tripId, tripId)).all());
+    trashPhotos(tx, tx.select().from(expenses).where(eq(expenses.tripId, tripId)).all());
+  });
 }

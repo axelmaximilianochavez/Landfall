@@ -70,6 +70,8 @@ const PAGE = 500;
 // not when it was saved. So each download looks back a little.
 const OVERLAP_MS = 2 * 60_000;
 const ZERO_ID = '00000000-0000-0000-0000-000000000000';
+/** Every synced column, to notice when an app update adds one. */
+const COLUMNS = SYNC_TABLES.map((spec) => `${spec.name}:${spec.columns.map((c) => c.name)}`).join(';');
 const START: Cursor = { at: '1970-01-01T00:00:00+00:00', id: ZERO_ID };
 
 /**
@@ -213,7 +215,9 @@ export async function pull(db: Db, remote: Remote, userId: string): Promise<numb
   // A trip this phone has never seen (joined here or on another phone) has
   // rows older than the saved cursors, so download everything once more.
   const known = new Set(db.all<{ id: string }>(sql`SELECT id FROM trips`).map((row) => row.id));
-  const fresh = (await remote.myTripIds()).some((id) => !known.has(id));
+  // Also after an app update that syncs new columns: the old app left them out.
+  const updated = getState(db, 'columns') !== COLUMNS;
+  const fresh = updated || (await remote.myTripIds()).some((id) => !known.has(id));
 
   let pulled = 0;
   for (const spec of SYNC_TABLES) {
@@ -223,7 +227,7 @@ export async function pull(db: Db, remote: Remote, userId: string): Promise<numb
     let complete = true;
     for (;;) {
       const rows = await remote.changes(spec.name, after, PAGE);
-      const result = save(db, spec, rows, userId);
+      const result = save(db, spec, rows, userId, updated);
       pulled += result.saved;
       complete &&= result.complete;
       if (rows.length) {
@@ -237,14 +241,22 @@ export async function pull(db: Db, remote: Remote, userId: string): Promise<numb
     // old cursor, so the next sync tries it again.
     if (complete && newest) writeCursor(db, spec.name, newest);
   }
+  if (updated) setState(db, 'columns', COLUMNS);
   return pulled;
 }
 
 /**
  * Saves downloaded rows. Last write wins: a row is only taken if it is newer
  * than the phone's copy, and then the phone's own pending change is dropped.
+ * `again` also takes rows that are equally new.
  */
-function save(db: Db, spec: TableSpec, rows: Row[], userId: string): { saved: number; complete: boolean } {
+function save(
+  db: Db,
+  spec: TableSpec,
+  rows: Row[],
+  userId: string,
+  again: boolean
+): { saved: number; complete: boolean } {
   if (!rows.length) return { saved: 0, complete: true };
   const table = sql.identifier(spec.name);
   let saved = 0;
@@ -260,10 +272,15 @@ function save(db: Db, spec: TableSpec, rows: Row[], userId: string): { saved: nu
 
     for (const row of rows) {
       const phoneUpdatedAt = mine.get(row.id as string);
-      if (phoneUpdatedAt !== undefined && phoneUpdatedAt >= (row.updated_at as number)) continue;
+      const age = phoneUpdatedAt === undefined ? 1 : (row.updated_at as number) - phoneUpdatedAt;
+      if (age < 0 || (age === 0 && !again)) continue;
 
       const values = toPhone(spec, row);
       if (spec.name === 'people') values.is_self = row.user_id === userId ? 1 : 0;
+      // Required on the phone, but not sent: keep this phone's own file.
+      if (spec.name === 'photos') {
+        values.uri = sql`coalesce((SELECT uri FROM photos WHERE id = ${row.id}), '')`;
+      }
       try {
         // A savepoint: if the row fails, only this row is undone.
         tx.transaction((one) => {

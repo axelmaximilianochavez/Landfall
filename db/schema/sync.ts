@@ -25,4 +25,9 @@ export const syncState = sqliteTable('sync_state', {
   value: text('value'),
 });
 
+/** Uploaded photo files to delete from the cloud, see db/sync/photo-files.ts. */
+export const photoTrash = sqliteTable('photo_trash', {
+  path: text('path').primaryKey(),
+});
+
 export type SyncOutboxEntry = typeof syncOutbox.$inferSelect;
