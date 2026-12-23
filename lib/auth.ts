@@ -11,6 +11,7 @@ import {
   type OneTapUser,
 } from 'react-native-nitro-google-signin';
 
+import { setFriendAlerts } from './friend-alerts';
 import { supabase } from './supabase';
 
 const KEY = 'landfall.auth.v1';
@@ -85,6 +86,8 @@ export async function signInWithGoogle(): Promise<AuthUser | null> {
 /** Forgets the account on this phone, then tells Supabase and Google. */
 export async function signOut(): Promise<void> {
   await AsyncStorage.removeItem(KEY).catch(() => {});
+  // First, while the server still knows who this is.
+  await setFriendAlerts(false).catch(() => {});
   try {
     // 'local' ends only this phone's session, not the user's other phones.
     await supabase().auth.signOut({ scope: 'local' });

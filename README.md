@@ -65,6 +65,7 @@ It is **local first**. Every trip is saved in SQLite on the phone, so the app wo
 
 ### Get reminded
 
+- **Friends' changes.** When someone changes a shared trip, the others get one small notification, like "Ana updated Lisbon". At most one per person and trip in 5 minutes, and never to the person who made the change. Settings has a switch.
 - **Automatic reminders.** Local notifications made from the itinerary: 3 hours before a flight or transport, 1 hour before a stay or activity. Change the plan and the reminders update.
 
 ## Tech stack
@@ -177,6 +178,15 @@ The Settings tab shows which version a phone has, like `1.0.0 (build 7)`. EAS ra
 
 Keys for builds live in the EAS environment for each profile, not in `.env`.
 
+Notifications from the server need Firebase (free), once:
+
+| File from Firebase | Where it goes | Secret? |
+|---|---|---|
+| `google-services.json` | EAS file variable `GOOGLE_SERVICES_JSON`. On your computer: the project folder (git-ignored) | No, but keep it out of git |
+| Service account key (FCM V1) | expo.dev → Credentials → Android | **Yes.** Never in the repo |
+
+Without them the app still builds, and only the friends' changes notifications are missing.
+
 ## Project structure
 
 ```text
@@ -217,6 +227,7 @@ Landfall/
 │   ├── supabase.ts           # Supabase client
 │   ├── split.ts, money.ts    # Expense splits, money in minor units
 │   ├── reminders.ts          # Which reminders should exist
+│   ├── friend-alerts.ts      # Turns "Ana updated Lisbon" on or off for this phone
 │   ├── route.ts, geo.ts      # Stops and legs for the route map
 │   └── timeline.ts           # Group items by destination and day
 ├── assets/                   # App icons, splash, world map outline

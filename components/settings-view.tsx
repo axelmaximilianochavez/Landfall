@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useState, type ComponentProps, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, Switch, View } from 'react-native';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { AppState, KeyboardAvoidingView, Linking, Pressable, ScrollView, Switch, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { CurrencyList } from '@/components/currency-picker';
@@ -12,6 +12,7 @@ import { TilePicker, type Tile } from '@/components/ui/tile-picker';
 import { useSyncStatus } from '@/db/sync';
 import { appVersion } from '@/lib/app-version';
 import { formatRelativeTime } from '@/lib/date';
+import { notificationsSupported, setFriendAlerts } from '@/lib/friend-alerts';
 import { currencyName } from '@/lib/money';
 import { useProfile } from '@/lib/profile';
 import { cn } from '@/lib/utils';
@@ -130,22 +131,21 @@ export function SettingsView() {
           </Rows>
         </Section>
 
-        <Section title="Notifications" soon>
+        <Section title="Notifications">
           <Rows>
             <Row
               icon="bell-outline"
               tint="transit"
               label="Trip reminders"
               caption="Before a flight, train, stay or place"
-              right={<Toggle on />}
+              value="On"
             />
-            <Row
-              icon="account-multiple-outline"
-              tint="transit"
-              label="Friends' changes"
-              caption="When someone edits a shared trip"
-              right={<Toggle on={false} />}
-            />
+            {profile ? (
+              <FriendAlertsRow
+                on={profile.friendAlerts}
+                onChange={(friendAlerts) => saveProfile({ ...profile, friendAlerts })}
+              />
+            ) : null}
           </Rows>
         </Section>
 
@@ -170,6 +170,53 @@ export function SettingsView() {
         </Section>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** The switch for "Ana updated Lisbon". Tap the row when Android blocks it. */
+function FriendAlertsRow({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const [blocked, setBlocked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  // Also when coming back from Android's settings.
+  useEffect(() => {
+    if (!notificationsSupported) return;
+    const check = () =>
+      import('@/lib/notify')
+        .then((notify) => notify.notificationsBlocked())
+        .then(setBlocked)
+        .catch(() => {});
+    check();
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
+    });
+    return () => listener.remove();
+  }, []);
+
+  const change = (next: boolean) => {
+    onChange(next);
+    setBusy(true);
+    setFailed(false);
+    setFriendAlerts(next)
+      .then((result) => setBlocked(result === 'blocked'))
+      .catch(() => setFailed(true))
+      .finally(() => setBusy(false));
+  };
+
+  let caption = 'When someone changes a trip you share';
+  if (on && blocked) caption = 'Your phone blocks these. Tap to open its settings';
+  else if (failed) caption = `Could not turn this ${on ? 'on' : 'off'} yet. Landfall will try again`;
+
+  return (
+    <Row
+      icon="account-multiple-outline"
+      tint="transit"
+      label="Friends' changes"
+      caption={caption}
+      onPress={on && blocked ? () => Linking.openSettings() : undefined}
+      right={<Toggle on={on && !blocked} disabled={busy} onChange={change} />}
+    />
   );
 }
 
@@ -247,14 +294,22 @@ function Soon() {
   return <Badge label="Soon" variant="transit" className="self-center px-[8px] py-[3px]" />;
 }
 
-function Toggle({ on }: { on: boolean }) {
+function Toggle({
+  on,
+  disabled,
+  onChange,
+}: {
+  on: boolean;
+  disabled: boolean;
+  onChange: (on: boolean) => void;
+}) {
   return (
     <Switch
       value={on}
-      disabled
+      disabled={disabled}
+      onValueChange={onChange}
       trackColor={{ true: '#4A8EE0', false: '#D8D4C9' }}
       thumbColor="#FFFFFF"
-      className="opacity-60"
     />
   );
 }

@@ -36,7 +36,9 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 16 | 1 | Edit an expense, a stay or a place, and save. | A warning asks first. Phone 2 gets the change after **Save changes**. |
 | 17 | 2 | Add an expense with a name that is already on the trip. | It cannot be saved. A free name is offered, like "Clothing 2". |
 | 18 | 1 | Settings → **Default currency** → euro. Make a new trip, add an expense in yen, and invite phone 2. | New trip starts with EUR. Both phones show the same totals in euros. |
-| 19 | 1 | People → **New link**. On phone 2, tap the **old** link. | "This invite link is not valid any more". |
+| 19 | 2 | Close the app on phone 1. On phone 2 add 3 photos to a place. | Phone 1 gets **one** notification, "<name> updated <trip>". Phone 2 gets none. A tap opens the trip. |
+| 20 | 1 | Settings → turn **Friends' changes** off. Wait 5 minutes, then change something on phone 2. | No notification on phone 1. The change still syncs. |
+| 21 | 1 | People → **New link**. On phone 2, tap the **old** link. | "This invite link is not valid any more". |
 
 ## If something fails
 

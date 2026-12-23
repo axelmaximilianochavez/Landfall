@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { FriendAlerts } from '@/components/friend-alerts';
 import { Reminders } from '@/components/reminders';
 import { Text } from '@/components/ui/text';
 import { useDatabaseInspector, useDatabaseMigrations } from '@/db';
@@ -68,6 +69,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       {/* After migrations, since it reads the itinerary. */}
       <Reminders />
+      <FriendAlerts />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FAFAF7' } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />

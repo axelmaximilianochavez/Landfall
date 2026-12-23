@@ -128,7 +128,8 @@ export function useSync(enabled: boolean) {
     let auth: { unsubscribe(): void } | undefined;
     try {
       auth = supabase().auth.onAuthStateChange((event) => {
-        if (event === 'SIGNED_IN') requestSync();
+        // Signed out too: the status must say so before the next sign-in.
+        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') requestSync();
       }).data.subscription;
     } catch {
       // No Supabase settings in this build: runSync shows the error.

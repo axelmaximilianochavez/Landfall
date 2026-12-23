@@ -8,7 +8,7 @@ other.
 |---|---|---|
 | Ask someone to pay (Settle up → Ask) | WhatsApp: opens WhatsApp with the message, you pick the chat | App notification to their phone |
 | Phone numbers | Yes, in Account, saved on this phone only | Save on the server and verify by SMS |
-| App notifications (push) | Only local reminders | Push from the server to other people |
+| App notifications (push) | Reminders, and "Ana updated Lisbon" from Supabase (needs the Firebase keys, see README) | Payment requests |
 | WhatsApp straight to the right chat | No, you pick the chat | Needs the person's phone number |
 | Invites and shared trips | Link is shown, opens nothing | Real tokens, join, sync |
 
@@ -40,16 +40,12 @@ other.
 
 ## 4. App notifications (push)
 
-- `expo-notifications` is already in the app (for reminders), but push from a
-  server needs more setup:
-  - Android: Firebase Cloud Messaging key, uploaded to EAS.
-  - iOS: Apple push key (APNs), when we ship on iPhone.
-  - Then a new native build.
-- On sign in, get the Expo push token and save it on the server for the user
-  (one user can have many phones).
-- The server sends the request with the Expo Push API. Tapping it opens
+- Done for changes to a shared trip: each phone saves its address
+  (`lib/friend-alerts.ts`), and the database sends the message
+  (`supabase/migrations/*_friend_alerts.sql`).
+- Left: iOS needs an Apple push key (APNs), when we ship on iPhone.
+- Left: payment requests can use the same way. Tapping one opens
   `landfall://trip/<id>/settle`.
-- The user must allow notifications. Ask at a good moment, not on first launch.
 
 ## 5. WhatsApp
 

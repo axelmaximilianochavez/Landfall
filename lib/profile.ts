@@ -8,7 +8,8 @@ const KEY = 'landfall.profile.v1';
 /**
  * The person using this device. `photo` is a URL from Google sign-in.
  * `phone` is international, like '+819012345678'; only on this phone for now.
- * `currency` is what a new trip starts with.
+ * `currency` is what a new trip starts with. `friendAlerts` is the
+ * "Friends' changes" switch in Settings.
  */
 export type Profile = {
   name: string;
@@ -16,9 +17,17 @@ export type Profile = {
   photo: string | null;
   phone: string | null;
   currency: string;
+  friendAlerts: boolean;
 };
 
-const EMPTY: Profile = { name: '', email: '', photo: null, phone: null, currency: DEFAULT_CURRENCY };
+const EMPTY: Profile = {
+  name: '',
+  email: '',
+  photo: null,
+  phone: null,
+  currency: DEFAULT_CURRENCY,
+  friendAlerts: true,
+};
 
 /** Reads the stored profile. A bad or unreadable record reads as blank. */
 export async function loadProfile(): Promise<Profile> {

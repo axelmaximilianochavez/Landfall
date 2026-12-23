@@ -1,0 +1,8 @@
+// Stands in for AsyncStorage: a map in memory.
+const values = new Map<string, string>();
+
+export default {
+  getItem: async (key: string) => values.get(key) ?? null,
+  setItem: async (key: string, value: string) => void values.set(key, value),
+  removeItem: async (key: string) => void values.delete(key),
+};

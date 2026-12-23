@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
@@ -5,14 +6,26 @@ import { REMINDER_PREFIX, type Reminder } from '@/lib/reminders';
 
 /**
  * Everything that touches expo-notifications, in one file that is only ever
- * loaded on demand (components/reminders.tsx).
+ * loaded on demand (components/reminders.tsx, lib/friend-alerts.ts).
  *
  * Expo Go on Android throws the moment expo-notifications is imported, local
  * notifications or not, so a static import anywhere in the tree would take the
  * whole app down there.
  */
 
-const CHANNEL = 'trip-reminders';
+/** The two kinds in Android's own settings, where each can be silenced. */
+const CHANNELS = {
+  'trip-reminders': {
+    name: 'Trip reminders',
+    description: 'Before a flight, a train, a check-in or a planned place.',
+  },
+  // The server sends to this name (supabase/migrations/*_friend_alerts.sql).
+  'friend-alerts': {
+    name: "Friends' changes",
+    description: 'When someone changes a trip you share.',
+  },
+};
+type Channel = keyof typeof CHANNELS;
 
 // A reminder that comes due while the app is open still shows as a banner.
 Notifications.setNotificationHandler({
@@ -29,16 +42,15 @@ function fingerprint(reminder: Reminder): string {
   return `${reminder.fireAt.getTime()}|${reminder.title}|${reminder.body}`;
 }
 
-let channelReady = false;
+const channelsReady = new Set<Channel>();
 
-async function ensureChannel() {
-  if (Platform.OS !== 'android' || channelReady) return;
-  await Notifications.setNotificationChannelAsync(CHANNEL, {
-    name: 'Trip reminders',
-    description: 'Before a flight, a train, a check-in or a planned place.',
+async function ensureChannel(channel: Channel) {
+  if (Platform.OS !== 'android' || channelsReady.has(channel)) return;
+  await Notifications.setNotificationChannelAsync(channel, {
+    ...CHANNELS[channel],
     importance: Notifications.AndroidImportance.HIGH,
   });
-  channelReady = true;
+  channelsReady.add(channel);
 }
 
 /** Asks once, and only when there is actually something to remind about. */
@@ -49,6 +61,20 @@ async function ensurePermission(): Promise<boolean> {
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
+/** True when the user said no, so only Android's settings can turn them on. */
+export async function notificationsBlocked(): Promise<boolean> {
+  const current = await Notifications.getPermissionsAsync();
+  return !current.granted && !current.canAskAgain;
+}
+
+/** This phone's address for messages from the server. Null when not allowed. */
+export async function pushToken(): Promise<string | null> {
+  await ensureChannel('friend-alerts');
+  if (!(await ensurePermission())) return null;
+  const projectId = Constants.expoConfig?.extra?.eas?.projectId;
+  return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+}
+
 /**
  * Brings the phone's scheduled reminders in line with the plan.
  *
@@ -56,7 +82,7 @@ async function ensurePermission(): Promise<boolean> {
  * left exactly as it is, and only what changed is cancelled or added.
  */
 async function reconcile(plan: Reminder[]) {
-  await ensureChannel();
+  await ensureChannel('trip-reminders');
   const wanted = new Map(plan.map((reminder) => [reminder.identifier, reminder]));
   const scheduled = (await Notifications.getAllScheduledNotificationsAsync()).filter((n) =>
     n.identifier.startsWith(REMINDER_PREFIX)
@@ -86,7 +112,7 @@ async function reconcile(plan: Reminder[]) {
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: reminder.fireAt,
-        channelId: CHANNEL,
+        channelId: 'trip-reminders' satisfies Channel,
       },
     });
   }
@@ -100,19 +126,29 @@ export function syncReminders(plan: Reminder[]) {
 }
 
 
-export type ReminderTap = { tripId: string; itemId: string };
+/** A reminder opens its item. A friend's change opens the trip (no itemId). */
+export type NotificationTap = { tripId: string; itemId?: string };
 
-function tapOf(response: Notifications.NotificationResponse | null): ReminderTap | null {
+function tapOf(response: Notifications.NotificationResponse | null): NotificationTap | null {
   if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return null;
   const { tripId, itemId } = response.notification.request.content.data ?? {};
-  return typeof tripId === 'string' && typeof itemId === 'string' ? { tripId, itemId } : null;
+  if (typeof tripId !== 'string') return null;
+  return typeof itemId === 'string' ? { tripId, itemId } : { tripId };
+}
+
+/** Calls `onAlert` when a friend's change arrives while the app is open. */
+export function listenForFriendAlerts(onAlert: () => void): () => void {
+  const subscription = Notifications.addNotificationReceivedListener(({ request }) => {
+    if (request.content.data?.type === 'trip-change') onAlert();
+  });
+  return () => subscription.remove();
 }
 
 /**
  * Calls `onTap` for the tap that launched the app, then for every tap after.
  * Returns the unsubscribe.
  */
-export function listenForTaps(onTap: (tap: ReminderTap) => void): () => void {
+export function listenForTaps(onTap: (tap: NotificationTap) => void): () => void {
   const launch = Notifications.getLastNotificationResponse();
   const first = tapOf(launch);
   if (first) {

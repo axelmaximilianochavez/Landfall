@@ -1,19 +1,13 @@
-import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 
 import { useReminderSources } from '@/db/queries/reminders';
+import { notificationsSupported } from '@/lib/friend-alerts';
 import { planReminders } from '@/lib/reminders';
 
 /**
- * Expo Go cannot load expo-notifications on Android at all (it throws on
- * import), so reminders only run in a real build — the APK. lib/notify.ts is
- * imported dynamically, never statically, so Expo Go never evaluates it.
- */
-const supported = Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
-
-/**
- * Keeps trip reminders scheduled, and opens the item when one is tapped.
+ * Keeps trip reminders scheduled, and opens the item or trip when a
+ * notification is tapped.
  * Renders nothing; mounted once the database is ready (app/_layout.tsx).
  *
  * Flights and trains: 3 hours before. Stays and places: 1 hour before.
@@ -23,7 +17,7 @@ export function Reminders() {
   const sources = useReminderSources();
 
   useEffect(() => {
-    if (!supported || !sources) return;
+    if (!notificationsSupported || !sources) return;
     // Typing through a form fires several writes; reconcile once they settle.
     const timer = setTimeout(() => {
       import('@/lib/notify').then((notify) => notify.syncReminders(planReminders(sources))).catch(() => {});
@@ -32,14 +26,16 @@ export function Reminders() {
   }, [sources]);
 
   useEffect(() => {
-    if (!supported) return;
+    if (!notificationsSupported) return;
     let unsubscribe: (() => void) | undefined;
     let active = true;
     import('@/lib/notify')
       .then((notify) => {
         if (!active) return;
         unsubscribe = notify.listenForTaps(({ tripId, itemId }) =>
-          router.push({ pathname: '/trip/[id]/item/[itemId]', params: { id: tripId, itemId } })
+          itemId
+            ? router.push({ pathname: '/trip/[id]/item/[itemId]', params: { id: tripId, itemId } })
+            : router.push({ pathname: '/trip/[id]', params: { id: tripId } })
         );
       })
       .catch(() => {});
