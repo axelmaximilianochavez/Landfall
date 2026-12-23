@@ -29,6 +29,10 @@ export function updatePhotoTitle(_photoId: string, _title: string | null): void 
   unavailable();
 }
 
+export function setPhotoFile(_kind: 'photos' | 'expenses', _id: string, _uri: string): void {
+  unavailable();
+}
+
 export function removePhoto(_photoId: string): void {
   unavailable();
 }

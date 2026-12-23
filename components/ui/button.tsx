@@ -86,7 +86,9 @@ type ButtonProps = React.ComponentProps<typeof Pressable> &
 
 function Button({ className, variant, size, ...props }: ButtonProps) {
   return (
-    <TextClassContext.Provider value={buttonTextVariants({ variant, size })}>
+    <TextClassContext.Provider
+      value={cn(buttonTextVariants({ variant, size }), props.disabled && 'text-subtle')}
+    >
       <Pressable
         className={cn(
           // Disabled state from the design sheet: well fill, day-400 label.

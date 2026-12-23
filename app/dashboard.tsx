@@ -8,7 +8,7 @@ import { AccountView } from '@/components/account-view';
 import { HomeTabBar, type HomeTab } from '@/components/home-tab-bar';
 import { AvatarStack } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { TripConfirm } from '@/components/trip-confirm';
 import { LandfallLogo } from '@/components/landfall-logo';
 import { Text } from '@/components/ui/text';
 import { deleteTrip, useTrips, type TripWithPeople } from '@/db/queries/trips';
@@ -136,10 +136,11 @@ export default function Dashboard() {
 
       <HomeTabBar active={tab} onChange={setTab} />
 
-      <ConfirmDialog
+      <TripConfirm
         visible={!!pendingDelete}
+        people={pendingDelete?.people ?? []}
         title={`Delete ${pendingDelete?.title ?? 'this trip'}?`}
-        message="Every flight, stay, place and expense in it goes too, for everyone on the trip. This cannot be undone."
+        message="Every flight, stay, place, expense and photo in it goes too. This cannot be undone."
         confirmLabel="Delete trip"
         cancelLabel="Keep it"
         onCancel={() => setPendingDelete(null)}

@@ -6,9 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AddressField } from '@/components/address-field';
 import { DestinationSheet } from '@/components/destination-sheet';
+import { SaveChangesDialog, TripConfirm } from '@/components/trip-confirm';
 import { PersonAvatar, initialOf } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -35,6 +35,7 @@ import {
 } from '@/lib/item-form';
 import type { PickedPlace } from '@/lib/places';
 import { segmentForDate } from '@/lib/timeline';
+import { friendsOn } from '@/lib/trip-friends';
 import { cn } from '@/lib/utils';
 
 const KIND_OPTIONS: { value: FormKind; label: string }[] = [
@@ -106,7 +107,8 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
   const [endTime, setEndTime] = useState<string | null>(initial.endTime);
   const [riders, setRiders] = useState<string[] | null>(initial.personIds);
   const [pickedSegment, setPickedSegment] = useState<string | null>(initial.segmentId);
-  const [confirming, setConfirming] = useState(false);
+  // The pop-up that is open, if any.
+  const [asking, setAsking] = useState<'save' | 'delete' | null>(null);
   // An existing item already has its destination decided; do not let the date
   // silently move it on open.
   const [segmentTouched, setSegmentTouched] = useState(editing);
@@ -237,12 +239,24 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
     setChoices(result.flights);
   };
 
-  const save = () => {
+  // Transit items have no address; leave their place alone. Otherwise the pin
+  // is kept only while the field still shows the address it came from.
+  const pinned = isTransit ? undefined : place && place.address === address.trim() ? place : null;
+  const shared = { ...payload, segmentId, personIds: selected, place: pinned };
+  // What the form holds now, to notice when an edit changed nothing.
+  const draft = JSON.stringify(shared);
+  const [firstDraft] = useState(draft);
+
+  // An edit reaches every friend on the trip, so it asks first.
+  const pressSave = () => {
     if (!canSave) return;
-    // Transit items have no address; leave their place alone. Otherwise the pin
-    // is kept only while the field still shows the address it came from.
-    const pinned = isTransit ? undefined : place && place.address === address.trim() ? place : null;
-    const shared = { ...payload, segmentId, personIds: selected, place: pinned };
+    if (item && draft === firstDraft) router.back();
+    else if (item && friendsOn(people).length) setAsking('save');
+    else save();
+  };
+
+  const save = () => {
+    setAsking(null);
     if (item) updateItem({ id: item.id, ...shared });
     else createItem({ tripId: trip.id, ...shared });
     router.back();
@@ -250,7 +264,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
 
   const remove = () => {
     if (!item) return;
-    setConfirming(false);
+    setAsking(null);
     deleteItem(item.id);
     router.back();
   };
@@ -662,11 +676,11 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
 
         <View className="border-border bg-background/95 gap-[10px] border-t px-5 pb-4 pt-3">
           {editing ? (
-            <Button variant="destructive" size="block" onPress={() => setConfirming(true)}>
+            <Button variant="destructive" size="block" onPress={() => setAsking('delete')}>
               <Text>Remove from trip</Text>
             </Button>
           ) : null}
-          <Button size="block" onPress={save} disabled={!canSave}>
+          <Button size="block" onPress={pressSave} disabled={!canSave}>
             <Text>{editing ? 'Save changes' : 'Add to trip'}</Text>
           </Button>
         </View>
@@ -682,15 +696,24 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
       />
 
       {item ? (
-        <ConfirmDialog
-          visible={confirming}
-          title={`Remove ${item.title}?`}
-          message="It leaves the timeline for everyone on this trip."
-          confirmLabel="Remove from trip"
-          cancelLabel="Keep it"
-          onConfirm={remove}
-          onCancel={() => setConfirming(false)}
-        />
+        <>
+          <SaveChangesDialog
+            visible={asking === 'save'}
+            name={item.title}
+            people={people}
+            onConfirm={save}
+            onCancel={() => setAsking(null)}
+          />
+          <TripConfirm
+            visible={asking === 'delete'}
+            title={`Remove ${item.title}?`}
+            message={`It leaves the timeline${isTransitKind(initial.kind) ? '' : ', with its photos'}. This cannot be undone.`}
+            confirmLabel="Remove from trip"
+            people={people}
+            onConfirm={remove}
+            onCancel={() => setAsking(null)}
+          />
+        </>
       ) : null}
     </SafeAreaView>
   );

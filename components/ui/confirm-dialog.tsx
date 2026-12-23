@@ -1,38 +1,50 @@
-import { AntDesign } from '@expo/vector-icons';
+import { AntDesign, MaterialCommunityIcons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
-import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Keyboard, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
+
+/** 'delete' takes something away (red). 'change' saves an edit (blue). */
+export type ConfirmAction = 'delete' | 'change';
 
 /**
  * In-app confirmation, in place of the system Alert so it carries the app's
  * own type and colour.
  *
- * The destructive action sits above the safe one and is the only coloured
- * thing on the card, so the eye lands on what the button will actually do.
+ * The action sits above the safe choice and is the only coloured thing on the
+ * card, so the eye lands on what the button will actually do.
  */
 export function ConfirmDialog({
   visible,
+  action = 'delete',
   title,
   message,
+  note,
   confirmLabel,
   cancelLabel = 'Keep it',
   onConfirm,
   onCancel,
 }: {
   visible: boolean;
+  action?: ConfirmAction;
   title: string;
   message?: string;
+  /** Who else this affects, in its own box. See TripConfirm. */
+  note?: string | null;
   confirmLabel: string;
   cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const deleting = action === 'delete';
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
+      // Else the keyboard comes back when this closes, and moves the buttons.
+      onShow={() => Keyboard.dismiss()}
       // Android's hardware back must dismiss, not fall through to the screen.
       onRequestClose={onCancel}
       statusBarTranslucent
@@ -62,8 +74,17 @@ export function ConfirmDialog({
           }}
         >
           <View className="items-center gap-3 px-6 pb-5 pt-7">
-            <View className="bg-owed-muted h-[62px] w-[62px] items-center justify-center rounded-full">
-              <AntDesign name="delete" size={26} color="#C93B3B" />
+            <View
+              className={cn(
+                'h-[62px] w-[62px] items-center justify-center rounded-full',
+                deleting ? 'bg-owed-muted' : 'bg-transit-muted'
+              )}
+            >
+              <AntDesign
+                name={deleting ? 'delete' : 'edit'}
+                size={26}
+                color={deleting ? '#C93B3B' : '#2F6FBD'}
+              />
             </View>
             <Text variant="h2" className="text-center text-[23px] leading-[27px]">
               {title}
@@ -73,11 +94,26 @@ export function ConfirmDialog({
                 {message}
               </Text>
             ) : null}
+            {note ? (
+              <View className="bg-well w-full flex-row items-center gap-3 rounded-lg px-4 py-3">
+                <MaterialCommunityIcons name="account-group-outline" size={20} color="#14161A" />
+                <Text variant="bodySm" className="flex-1">
+                  {note}
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           <View className="border-border border-t" />
           <Pressable onPress={onConfirm} accessibilityRole="button" className="items-center py-[15px] active:opacity-60">
-            <Text className="font-body-semibold text-owed-strong text-[17px]">{confirmLabel}</Text>
+            <Text
+              className={cn(
+                'font-body-semibold text-[17px]',
+                deleting ? 'text-owed-strong' : 'text-transit-strong'
+              )}
+            >
+              {confirmLabel}
+            </Text>
           </Pressable>
 
           <View className="border-border border-t" />

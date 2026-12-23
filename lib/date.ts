@@ -100,3 +100,12 @@ export function formatDuration(fromDate: Date, toDate: Date): string | null {
   if (minutes === 0) return `${hours}H`;
   return `${hours}H ${minutes}M`;
 }
+
+/** A photo's own date, '2026:12:20 14:33:02' in EXIF, in local time. null if missing or broken. */
+export function exifDate(value: unknown): Date | null {
+  const parts = typeof value === 'string' && /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(value);
+  if (!parts) return null;
+  const [year, month, day, hour, minute, second] = parts.slice(1).map(Number);
+  // Cameras without a clock write zeros.
+  return year && month && day ? new Date(year, month - 1, day, hour, minute, second) : null;
+}

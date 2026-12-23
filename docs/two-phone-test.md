@@ -30,7 +30,12 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 10 | 2 | Airplane mode on. Edit an item title. Then on phone 1 edit the same title. Airplane mode off on phone 2. | Phone 1's edit wins on both phones: it was made last, even though phone 2 sends later. |
 | 11 | 1 | Take someone off an item. | Gone on phone 2 too. |
 | 12 | 1, 2 | Phone 1: People → **Show QR**. Phone 2: Trips → **Join**, and scan it. | "You're already on this trip", without the browser. **Open trip** opens it. |
-| 13 | 1 | People → **New link**. On phone 2, tap the **old** link. | "This invite link is not valid any more". |
+| 13 | 2 | Open a place with a photo from phone 1. Tap the photo → **Save to my phone**. | It says "Saved on this phone", and the picture is in the gallery. |
+| 14 | 2 | Same photo → **Remove photo**. | A warning names the friends on the trip. After **Remove photo** it is gone on phone 1 too, and from `trip-photos` in Supabase. |
+| 15 | 2 | Remove the photo of an expense that phone 1 made. Sync both, twice. | It stays gone on both. Phone 1 does not bring it back. |
+| 16 | 1 | Edit an expense, a stay or a place, and save. | A warning asks first. Phone 2 gets the change after **Save changes**. |
+| 17 | 2 | Add an expense with a name that is already on the trip. | It cannot be saved. A free name is offered, like "Clothing 2". |
+| 18 | 1 | People → **New link**. On phone 2, tap the **old** link. | "This invite link is not valid any more". |
 
 ## If something fails
 

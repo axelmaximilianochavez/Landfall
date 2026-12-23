@@ -138,11 +138,8 @@ function writeShares(tx: Tx, expenseId: string, shares: Share[]) {
   }
 }
 
-export type ExpenseChanges = Omit<NewExpenseInput, 'tripId'> & {
-  id: string;
-  /** The photo's copy in the cloud, if the photo did not change. */
-  storagePath: string | null;
-};
+/** Leave `photoUri` out to keep the photo. null removes it, a new one replaces it. */
+export type ExpenseChanges = Omit<NewExpenseInput, 'tripId'> & { id: string };
 
 /**
  * Saves edits to an expense. The shares are worked out again, so a new
@@ -161,14 +158,12 @@ export function updateExpense({
   exactShares = [],
   rateToBaseMicros = 1_000_000,
   itemId = null,
-  photoUri = null,
-  storagePath,
+  photoUri,
   notes = null,
 }: ExpenseChanges): void {
   const shares = resolveShares(amountMinor, coveredPersonIds, splitMode, exactShares);
   db.transaction((tx) => {
-    const before = tx.select().from(expenses).where(eq(expenses.id, id)).all();
-    trashPhotos(tx, before.filter((row) => row.storagePath !== storagePath));
+    if (photoUri !== undefined) setPhoto(tx, id, photoUri);
     tx.update(expenses)
       .set({
         description,
@@ -180,14 +175,23 @@ export function updateExpense({
         splitMode,
         spentAt,
         itemId,
-        photoUri,
-        storagePath,
         notes,
       })
       .where(eq(expenses.id, id))
       .run();
     writeShares(tx, id, shares);
   });
+}
+
+/** Takes the photo off an expense, for everyone. */
+export function removeExpensePhoto(expenseId: string): void {
+  db.transaction((tx) => setPhoto(tx, expenseId, null));
+}
+
+/** Changes the photo. storage_path '' tells the other phones to forget the old one. */
+function setPhoto(tx: Tx, expenseId: string, photoUri: string | null) {
+  trashPhotos(tx, tx.select().from(expenses).where(eq(expenses.id, expenseId)).all());
+  tx.update(expenses).set({ photoUri, storagePath: '' }).where(eq(expenses.id, expenseId)).run();
 }
 
 /** Soft-deletes an expense, so a future sync can propagate the removal. */

@@ -54,7 +54,8 @@ export const expenses = sqliteTable(
     // copy in the app's own files). The column kept its first name.
     // Only on the phone that added it.
     photoUri: text('receipt_uri'),
-    // The copy in the cloud, once uploaded (db/sync/photo-files.ts).
+    // The copy in the cloud, once uploaded (db/sync/photo-files.ts). '' means
+    // the last photo was removed or changed, so other phones forget it too.
     storagePath: text('storage_path'),
 
     /** A free memo, e.g. "paid with the hotel card, tip included". */

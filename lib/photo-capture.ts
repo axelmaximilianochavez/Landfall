@@ -1,8 +1,10 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Directory, File, Paths } from 'expo-file-system';
+import type { ImageSource } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 
+import { exifDate } from '@/lib/date';
 import { newId } from '@/lib/id';
 
 type MediaLibrary = typeof import('expo-media-library');
@@ -21,7 +23,8 @@ export const ALBUM_NAME = 'Landfall';
 export const photosSupported = requireOptionalNativeModule('ExpoMediaLibraryNext') != null;
 
 export type CapturedPhoto = {
-  assetId: string;
+  /** Its id in the phone's library. null for one picked from the gallery. */
+  assetId: string | null;
   uri: string;
   takenAt: Date;
   lat: number | null;
@@ -29,12 +32,12 @@ export type CapturedPhoto = {
   locationLabel: string | null;
 };
 
-type Problem = 'unsupported' | 'canceled' | 'camera-denied' | 'library-denied' | 'failed';
+export type PhotoProblem = 'unsupported' | 'canceled' | 'camera-denied' | 'library-denied' | 'failed';
 
-export type CaptureResult = { ok: true; photo: CapturedPhoto } | { ok: false; reason: Problem };
+export type CaptureResult = { ok: true; photo: CapturedPhoto } | { ok: false; reason: PhotoProblem };
 
 /** What to tell the user when a photo did not work. null: say nothing. */
-export const PHOTO_PROBLEM: Record<Problem, string | null> = {
+export const PHOTO_PROBLEM: Record<PhotoProblem, string | null> = {
   unsupported: 'Photos need the installed Landfall app — Expo Go cannot save to an album.',
   canceled: null,
   'camera-denied': 'Landfall needs the camera to take a photo. Allow it in Settings.',
@@ -142,20 +145,59 @@ async function labelFor({ lat, lng }: Position): Promise<string | null> {
   }
 }
 
-export type PickResult = { ok: true; uri: string } | { ok: false; reason: 'canceled' | 'failed' };
-
 /**
  * Picks one picture from the gallery. No permission needed: the system
  * picker hands over only the chosen file. The uri is a temporary copy, so
- * call keepPhoto() before saving it.
+ * call keepPhoto() before saving it. There is no location: the phone is not
+ * where the picture was taken.
  */
-export async function pickPhoto(): Promise<PickResult> {
+export async function pickPhoto(): Promise<CaptureResult> {
   try {
-    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
-    if (picked.canceled || !picked.assets?.[0]) return { ok: false, reason: 'canceled' };
-    return { ok: true, uri: picked.assets[0].uri };
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.85,
+      exif: true,
+    });
+    const file = picked.assets?.[0];
+    if (picked.canceled || !file) return { ok: false, reason: 'canceled' };
+    return {
+      ok: true,
+      photo: {
+        assetId: null,
+        uri: file.uri,
+        takenAt: exifDate(file.exif?.DateTimeOriginal) ?? new Date(),
+        lat: null,
+        lng: null,
+        locationLabel: null,
+      },
+    };
   } catch {
     return { ok: false, reason: 'failed' };
+  }
+}
+
+/**
+ * Saves a friend's photo, which is only in the cloud, to this phone's
+ * Landfall album. Returns the file's address on this phone.
+ */
+export async function savePhotoToPhone({
+  uri,
+  headers,
+}: Pick<ImageSource, 'uri' | 'headers'>): Promise<{ ok: true; uri: string } | { ok: false; reason: PhotoProblem }> {
+  if (!photosSupported) return { ok: false, reason: 'unsupported' };
+  const media: MediaLibrary = await import('expo-media-library');
+  const library = await media.requestPermissionsAsync(false, ['photo']);
+  if (!library.granted) return { ok: false, reason: 'library-denied' };
+
+  const file = new File(Paths.cache, `${newId()}.jpg`);
+  try {
+    await File.downloadFileAsync(uri!, file, { headers });
+    const asset = await saveToAlbum(media, file.uri);
+    return { ok: true, uri: await asset.getUri() };
+  } catch {
+    return { ok: false, reason: 'failed' };
+  } finally {
+    if (file.exists) file.delete();
   }
 }
 

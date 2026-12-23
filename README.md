@@ -52,14 +52,15 @@ It is **local first**. Every trip is saved in SQLite on the phone, so the app wo
 - **Flight map.** The route between two airports, drawn along the great circle the plane really flies.
 - **Weather.** The forecast for each stay or place on the day you are there.
 - **Place details.** A small map of the place and a link to open it in Google Maps.
-- **Photos.** Take photos of a stay or place in the app. They are saved to a "Landfall" album on the phone, with the location where each one was taken. A small copy goes to a private Supabase Storage bucket, so the friends on the trip see them too.
+- **Photos.** Take photos of a stay or place in the app, or pick them from the gallery. New ones are saved to a "Landfall" album on the phone, with the location where each one was taken. A small copy goes to a private Supabase Storage bucket, so the friends on the trip see them too, and can save them to their own phone.
 
 ### Share the costs
 
 - **People.** Add who is on the trip, and share an invite link. Your friend signs in with Google and joins. If you already typed their name, they pick it, and what was logged for it becomes theirs. The link goes to a small page on axelchavez.com/landfall/join (in the portfolio repo) that opens the app.
-- **Expenses.** Log what each person paid and split it equally.
+- **Expenses.** Log what each person paid and split it equally. Two expenses on one trip cannot have the same name.
 - **Exact splits.** ¥1,000 between 3 people is ¥334 / ¥333 / ¥333. The split is worked out once and saved, so the balances always add up.
 - **Balances.** See who owes what on each trip. The Account tab shows what you paid and your share across all trips.
+- **Shared edits.** Before an edit or a delete, the app says which friends it affects.
 
 ### Get reminded
 

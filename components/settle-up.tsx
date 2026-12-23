@@ -6,6 +6,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RequestSheet } from '@/components/request-sheet';
+import { TripConfirm } from '@/components/trip-confirm';
 import { PersonAvatar } from '@/components/ui/avatar-stack';
 import { Text } from '@/components/ui/text';
 import { deleteSettlement, recordSettlement } from '@/db/queries/settlement';
@@ -34,6 +35,8 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
   const selfId = people.find((p) => p.isSelf)?.id;
   // The payment you are asking for, while the request sheet is open.
   const [asking, setAsking] = useState<Transfer | null>(null);
+  // The payment to undo, while its pop-up is open.
+  const [undoing, setUndoing] = useState<FullTrip['settlements'][number] | null>(null);
   const askingIndex = people.findIndex((p) => p.id === asking?.fromPersonId);
 
   const markPaid = (transfer: Transfer) => {
@@ -133,7 +136,7 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
                     amount={formatMoney(settlement.amountMinor, settlement.currency)}
                   >
                     <Pressable
-                      onPress={() => deleteSettlement(settlement.id)}
+                      onPress={() => setUndoing(settlement)}
                       accessibilityRole="button"
                       accessibilityLabel={`Undo ${from}'s payment`}
                       hitSlop={8}
@@ -165,6 +168,23 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
         amount={asking ? formatMoney(asking.amountMinor, base) : ''}
         tripTitle={trip.title}
         onClose={() => setAsking(null)}
+      />
+
+      <TripConfirm
+        visible={!!undoing}
+        title="Undo this payment?"
+        message={
+          undoing
+            ? `${nameOf(undoing.fromPersonId)} paid ${nameOf(undoing.toPersonId)} ${formatMoney(undoing.amountMinor, undoing.currency)}. It will count as not paid again.`
+            : undefined
+        }
+        confirmLabel="Undo payment"
+        people={people}
+        onConfirm={() => {
+          if (undoing) deleteSettlement(undoing.id);
+          setUndoing(null);
+        }}
+        onCancel={() => setUndoing(null)}
       />
     </SafeAreaView>
   );

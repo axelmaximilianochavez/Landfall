@@ -552,7 +552,7 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
 
           {/* Stays and places are somewhere you stand and take pictures; a
               flight or a train leg is not. */}
-          {!transit ? <ItemPhotos tripId={trip.id} itemId={item.id} kind={item.kind} /> : null}
+          {!transit ? <ItemPhotos tripId={trip.id} itemId={item.id} kind={item.kind} people={trip.people} /> : null}
         </View>
       </ScrollView>
     </View>

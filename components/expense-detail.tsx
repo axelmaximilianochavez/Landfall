@@ -2,14 +2,17 @@ import { AntDesign } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PhotoSheet } from '@/components/photo-sheet';
 import { PersonAvatar } from '@/components/ui/avatar-stack';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { DetailRow } from '@/components/ui/detail-row';
 import { Text } from '@/components/ui/text';
+import { removeExpensePhoto } from '@/db/queries/expense';
+import { setPhotoFile } from '@/db/queries/photos';
 import type { FullTrip, TripExpense } from '@/db/queries/trip';
 import { toISODate } from '@/lib/date';
 import {
@@ -23,6 +26,7 @@ import {
   toBaseMinor,
 } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
+import { dropPhoto } from '@/lib/photo-capture';
 import { usePhotoSource } from '@/lib/photo-source';
 import { formatDayLabel } from '@/lib/timeline';
 import { cn } from '@/lib/utils';
@@ -180,22 +184,22 @@ export function ExpenseDetail({ trip, expense }: { trip: FullTrip; expense: Trip
         </View>
       </ScrollView>
 
-      {hasPhoto ? (
-        <Modal
-          visible={viewingPhoto}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setViewingPhoto(false)}
-          statusBarTranslucent
+      {hasPhoto && viewingPhoto ? (
+        <PhotoSheet
+          photo={{ uri: expense.photoUri, storagePath: expense.storagePath }}
+          people={trip.people}
+          onSaved={(uri) => setPhotoFile('expenses', expense.id, uri)}
+          onRemove={() => {
+            removeExpensePhoto(expense.id);
+            dropPhoto(expense.photoUri);
+            setViewingPhoto(false);
+          }}
+          onClose={() => setViewingPhoto(false)}
         >
-          <Pressable
-            onPress={() => setViewingPhoto(false)}
-            accessibilityLabel="Close the photo"
-            className="flex-1 bg-black"
-          >
-            <Image source={photo} style={{ flex: 1 }} contentFit="contain" />
-          </Pressable>
-        </Modal>
+          <Text variant="body" className="font-body-medium" numberOfLines={2}>
+            {expense.description}
+          </Text>
+        </PhotoSheet>
       ) : null}
     </View>
   );

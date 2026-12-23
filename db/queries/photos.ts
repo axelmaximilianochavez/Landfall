@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableName, isNull } from 'drizzle-orm';
+import { and, asc, eq, getTableName, isNull, sql } from 'drizzle-orm';
 
 import { newId } from '@/lib/id';
 
@@ -46,8 +46,17 @@ export function updatePhotoTitle(photoId: string, title: string | null): void {
 }
 
 /**
- * Takes the photo off the item. The picture stays in the phone's Landfall
- * album: it is the user's photo, and deleting from their library is a
+ * Remembers where this phone keeps a photo saved from the cloud. Only this
+ * phone needs to know, so updated_at stays: it is not a change for the trip.
+ */
+export function setPhotoFile(kind: 'photos' | 'expenses', id: string, uri: string): void {
+  const column = sql.identifier(kind === 'photos' ? 'uri' : 'receipt_uri');
+  db.run(sql`UPDATE ${sql.identifier(kind)} SET ${column} = ${uri} WHERE id = ${id}`);
+}
+
+/**
+ * Takes the photo off the item, for everyone. The picture stays in the phone's
+ * Landfall album: it is the user's photo, and deleting from their library is a
  * decision for the Photos app, not a side effect of tidying a trip.
  */
 export function removePhoto(photoId: string): void {

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { createExpense, deleteExpense, updateExpense } from '../db/queries/expense';
-import { addPhoto, removePhoto } from '../db/queries/photos';
+import { createExpense, deleteExpense, removeExpensePhoto, updateExpense } from '../db/queries/expense';
+import { addPhoto, removePhoto, setPhotoFile } from '../db/queries/photos';
 import { createItem, deleteItem } from '../db/queries/trip';
 import { createTrip, deleteTrip } from '../db/queries/trips';
 import { sync } from '../db/sync/engine';
@@ -124,13 +124,12 @@ test('a photo removed during its upload leaves the cloud too', async () => {
 
 test('editing an expense keeps its photo; a new photo replaces the old file', async () => {
   const first = expensePath(phoneA, receipt)!;
-  // Like the friend's phone: no file here, only the copy in the cloud.
-  updateExpense({ id: receipt, ...lunch, amountMinor: 1500, storagePath: first });
+  updateExpense({ id: receipt, ...lunch, amountMinor: 1500 });
   await syncAllA();
   assert.equal(expensePath(phoneA, receipt), first);
   assert.ok(cloud.has(first));
 
-  updateExpense({ id: receipt, ...lunch, photoUri: 'file:///a/new.jpg', storagePath: null });
+  updateExpense({ id: receipt, ...lunch, photoUri: 'file:///a/new.jpg' });
   await syncAllA();
   const second = expensePath(phoneA, receipt)!;
   assert.notEqual(second, first);
@@ -139,6 +138,99 @@ test('editing an expense keeps its photo; a new photo replaces the old file', as
   deleteExpense(receipt);
   await syncAllA();
   assert.equal(cloud.has(second), false);
+});
+
+/** What a friend's phone does: the same screens, so the same SQL as removeExpensePhoto and updateExpense. */
+function friendEdits(expenseId: string, set: Record<string, string | null>) {
+  if (set.storage_path === '') cloud.delete(expensePath(phoneB, expenseId)!); // their phone deletes the file
+  const names = Object.keys(set);
+  phoneB.raw
+    .prepare(`UPDATE expenses SET ${names.map((name) => `${name} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
+    .run(...names.map((name) => set[name]), Date.now() + 5, expenseId);
+}
+const receiptOn = (phone: typeof phoneA, id: string) => ({
+  ...(phone.raw.prepare('SELECT receipt_uri, storage_path FROM expenses WHERE id = ?').get(id) as object),
+});
+
+test('a photo a friend removed from an expense does not come back', async () => {
+  const id = createExpense({ tripId, ...lunch, description: 'Museum', photoUri: 'file:///a/museum.jpg' });
+  await syncAllA();
+  await syncB();
+  const path = expensePath(phoneB, id);
+  friendEdits(id, { storage_path: '' });
+  await syncB();
+  await syncAllA();
+  assert.deepEqual(receiptOn(phoneA, id), { receipt_uri: null, storage_path: '' });
+  assert.equal(server.table('expenses').get(id)?.storage_path, '');
+  assert.ok(path && !cloud.has(path));
+});
+
+test("a friend's new photo replaces mine on my phone too", async () => {
+  const id = createExpense({ tripId, ...lunch, description: 'Boat', photoUri: 'file:///a/boat.jpg' });
+  await syncAllA();
+  await syncB();
+  // The row goes first, then the file, then its path.
+  friendEdits(id, { storage_path: '' });
+  await syncB();
+  await syncAllA();
+  friendEdits(id, { storage_path: `${tripId}/new.jpg` });
+  await syncB();
+  await syncAllA();
+  assert.deepEqual(receiptOn(phoneA, id), { receipt_uri: null, storage_path: `${tripId}/new.jpg` });
+  deleteExpense(id);
+});
+
+test("a friend's other edits keep my photo, also while it waits to go up", async () => {
+  const id = createExpense({ tripId, ...lunch, description: 'Taxi', photoUri: 'file:///a/taxi.jpg' });
+  await syncA();
+  await syncB();
+  friendEdits(id, { notes: 'With tip' });
+  await syncB();
+  await syncAllA();
+  const path = expensePath(phoneA, id);
+  assert.ok(path && cloud.has(path));
+  await syncB();
+  friendEdits(id, { notes: 'With a big tip' });
+  await syncB();
+  await syncAllA();
+  assert.deepEqual(receiptOn(phoneA, id), { receipt_uri: 'file:///a/taxi.jpg', storage_path: path });
+  deleteExpense(id);
+});
+
+test('my new photo goes up after I remove the old one', async () => {
+  const id = createExpense({ tripId, ...lunch, description: 'Tram', photoUri: 'file:///a/tram.jpg' });
+  await syncAllA();
+  const first = expensePath(phoneA, id)!;
+  removeExpensePhoto(id);
+  await syncAllA();
+  assert.deepEqual([cloud.has(first), receiptOn(phoneA, id)], [false, { receipt_uri: null, storage_path: '' }]);
+  updateExpense({ id, ...lunch, description: 'Tram', photoUri: 'file:///a/tram-2.jpg' });
+  await syncAllA();
+  await syncAllA();
+  const second = expensePath(phoneA, id)!;
+  assert.ok(second && cloud.has(second));
+  assert.deepEqual(receiptOn(phoneA, id), { receipt_uri: 'file:///a/tram-2.jpg', storage_path: second });
+  deleteExpense(id);
+});
+
+test("a friend's photo saved on this phone is not an edit, and is not uploaded again", async () => {
+  const id = photo('keep');
+  await syncAllA();
+  await syncB();
+  const at = () => phoneB.raw.prepare('SELECT updated_at FROM photos WHERE id = ?').get(id)?.updated_at;
+  const before = at();
+  // setPhotoFile, on the friend's phone.
+  phoneB.raw.prepare('UPDATE photos SET uri = ? WHERE id = ?').run('file:///b/saved.jpg', id);
+  const refuse: PhotoFiles = { ...filesB, isOnPhone: () => true, upload: () => assert.fail('already in the cloud') };
+  await uploadPhotos(phoneB.db, refuse, nothing);
+  await syncB();
+  assert.deepEqual([at(), photoOn(phoneB, id)?.uri], [before, 'file:///b/saved.jpg']);
+
+  const mine = phoneA.raw.prepare('SELECT updated_at FROM photos WHERE id = ?').get(id)?.updated_at;
+  setPhotoFile('photos', id, 'file:///a/saved.jpg');
+  const row = phoneA.raw.prepare('SELECT uri, updated_at FROM photos WHERE id = ?').get(id);
+  assert.deepEqual({ ...row }, { uri: 'file:///a/saved.jpg', updated_at: mine });
+  removePhoto(id);
 });
 
 test('a phone that gets the new app later still gets the photos', async () => {

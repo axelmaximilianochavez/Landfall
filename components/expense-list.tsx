@@ -8,7 +8,7 @@ import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
-import { DeleteExpenseDialog } from '@/components/delete-expense-dialog';
+import { DeleteExpenseDialog } from '@/components/trip-confirm';
 import { Text } from '@/components/ui/text';
 import { deleteExpense } from '@/db/queries/expense';
 import type { TripExpense } from '@/db/queries/trip';
@@ -304,7 +304,9 @@ export function ExpenseList({
       ) : null}
 
       <DeleteExpenseDialog
-        expense={pendingDelete}
+        visible={!!pendingDelete}
+        name={pendingDelete?.description ?? 'this expense'}
+        people={people}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
           if (pendingDelete) deleteExpense(pendingDelete.id);

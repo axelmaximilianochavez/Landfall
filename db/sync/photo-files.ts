@@ -40,7 +40,7 @@ export async function uploadPhotos(db: Db, files: PhotoFiles, onLeft: (left: num
       SELECT 'photos' AS kind, photos.id, photos.trip_id, photos.uri FROM ${PHOTOS} AND photos.storage_path IS NULL
       UNION ALL
       SELECT 'expenses', expenses.id, expenses.trip_id, expenses.receipt_uri FROM ${EXPENSES}
-        AND expenses.storage_path IS NULL AND expenses.receipt_uri IS NOT NULL`
+        AND coalesce(expenses.storage_path, '') = '' AND expenses.receipt_uri IS NOT NULL`
     )
     .filter((row) => files.isOnPhone(row.uri));
 
@@ -51,8 +51,9 @@ export async function uploadPhotos(db: Db, files: PhotoFiles, onLeft: (left: num
     if (!(await files.upload(uri, path))) continue;
 
     const column = sql.identifier(kind === 'photos' ? 'uri' : 'receipt_uri');
+    // Always newer than the row, also when a friend's clock is ahead.
     const { changes } = db.run(sql`
-      UPDATE ${sql.identifier(kind)} SET storage_path = ${path}, updated_at = ${Date.now()}
+      UPDATE ${sql.identifier(kind)} SET storage_path = ${path}, updated_at = max(${Date.now()}, updated_at + 1)
       WHERE id = ${id} AND ${column} = ${uri} AND deleted_at IS NULL`);
     // Removed or changed during the upload: nobody needs the file.
     if (!changes) db.run(sql`INSERT OR IGNORE INTO photo_trash (path) VALUES (${path})`);

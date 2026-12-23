@@ -1,10 +1,8 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,8 +11,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AddPhoto, PhotoButton, PhotoProblemNote } from '@/components/add-photo';
 import { CurrencyPicker } from '@/components/currency-picker';
-import { DeleteExpenseDialog } from '@/components/delete-expense-dialog';
+import { DeleteExpenseDialog, RemovePhotoDialog, SaveChangesDialog } from '@/components/trip-confirm';
 import { PersonAvatar } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -26,6 +25,7 @@ import { createExpense, deleteExpense, updateExpense } from '@/db/queries/expens
 import type { FullTrip, TripExpense } from '@/db/queries/trip';
 import type { ItemKind } from '@/db/schema';
 import { fromISODate, toISODate } from '@/lib/date';
+import { freeName, sameNameExpense } from '@/lib/expense-name';
 import { getRate } from '@/lib/fx';
 import {
   CATEGORY_LABEL,
@@ -45,17 +45,10 @@ import {
   type ExpenseCategory,
 } from '@/lib/money';
 import { displayNameOf, initialOfPerson } from '@/lib/person';
-import {
-  PHOTO_PROBLEM,
-  dropPhoto,
-  keepPhoto,
-  pickPhoto,
-  takePhoto,
-  type CaptureResult,
-  type PickResult,
-} from '@/lib/photo-capture';
+import { dropPhoto, keepPhoto, type PhotoProblem } from '@/lib/photo-capture';
 import { usePhotoSource } from '@/lib/photo-source';
 import { splitEqually } from '@/lib/split';
+import { friendsOn } from '@/lib/trip-friends';
 import { cn } from '@/lib/utils';
 
 /** Longest amount the field accepts. Separators do not count. */
@@ -91,29 +84,6 @@ function onDay(day: string, time: Date): Date {
   return date;
 }
 
-type PhotoProblem = Extract<CaptureResult | PickResult, { ok: false }>['reason'];
-
-function PhotoButton({
-  icon,
-  label,
-  onPress,
-  disabled,
-}: {
-  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <Button variant="outline" size="chip" onPress={onPress} disabled={disabled}>
-      <View className="flex-row items-center gap-[6px]">
-        <MaterialCommunityIcons name={icon} size={16} color="#14161A" />
-        <Text className="text-[13px]">{label}</Text>
-      </View>
-    </Button>
-  );
-}
-
 /**
  * The add-expense form, and the edit form when `expense` is given.
  * The route resolves the trip and renders this.
@@ -145,18 +115,20 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
   const [paidBy, setPaidBy] = useState<string | null>(expense?.paidByPersonId ?? null);
   const [pickingPayer, setPickingPayer] = useState(false);
   const [itemId, setItemId] = useState<string | null>(expense?.itemId ?? null);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // The pop-up that is open, if any.
+  const [asking, setAsking] = useState<'save' | 'delete' | null>(null);
+  const [removingPhoto, setRemovingPhoto] = useState(false);
   const amountRef = useRef<TextInput>(null);
   // The day it was spent: today for a new one. Foreign money uses that day's rate.
   const [day, setDay] = useState(() => toISODate(expense?.spentAt ?? new Date()));
   const today = toISODate(new Date());
   const [notes, setNotes] = useState(expense?.notes ?? '');
-  const [photoUri, setPhotoUri] = useState<string | null>(expense?.photoUri ?? null);
-  // The photo's copy in the cloud. A new photo, or none, does not have one.
-  const [storagePath, setStoragePath] = useState<string | null>(expense?.storagePath ?? null);
+  // A photo added here, or null for removed. undefined: still the saved one.
+  const [newPhoto, setNewPhoto] = useState<string | null>();
+  const photoUri = newPhoto === undefined ? (expense?.photoUri ?? null) : newPhoto;
+  const storagePath = newPhoto === undefined ? (expense?.storagePath ?? null) : null;
   const photo = usePhotoSource({ uri: photoUri, storagePath });
   const hasPhoto = !!(photoUri || storagePath);
-  const [photoBusy, setPhotoBusy] = useState(false);
   const [photoProblem, setPhotoProblem] = useState<PhotoProblem | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -223,32 +195,58 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
   const splitReady =
     splitMode === 'equal' ? coveredIds.length > 0 : exactShares.length > 0 && leftMinor === 0;
 
+  // Two expenses with one name are easy to mix up, or the same thing added twice.
+  const twin = sameNameExpense(trip.expenses, description, expense);
+  const twinPayer = people.find((p) => p.id === twin?.paidByPersonId);
+
   const canSave =
-    !!amountMinor && amountMinor > 0 && description.trim().length > 0 && splitReady && !!payerId;
+    !!amountMinor &&
+    amountMinor > 0 &&
+    description.trim().length > 0 &&
+    !twin &&
+    splitReady &&
+    !!payerId;
+
+  // What the form holds now, to notice when an edit changed nothing.
+  const draft = JSON.stringify([
+    description.trim(),
+    category,
+    amountMinor,
+    currency,
+    payerId,
+    splitMode,
+    splitMode === 'exact' ? exactShares : coveredIds,
+    itemId,
+    day,
+    notes.trim(),
+    // In an object, so a removed photo (null) differs from an unchanged one (undefined).
+    { newPhoto },
+  ]);
+  const [firstDraft] = useState(draft);
 
   const toggleCover = (personId: string) =>
     setCovers(covered.includes(personId) ? covered.filter((p) => p !== personId) : [...covered, personId]);
 
   const changePhoto = (uri: string | null) => {
-    setPhotoUri(uri);
-    setStoragePath(null);
+    setNewPhoto(uri);
+    setPhotoProblem(null);
   };
 
-  const addPhoto = async (from: 'camera' | 'gallery') => {
-    setPhotoBusy(true);
-    setPhotoProblem(null);
-    const result = from === 'camera' ? await takePhoto({ locate: false }) : await pickPhoto();
-    setPhotoBusy(false);
-    if (!result.ok) setPhotoProblem(result.reason);
-    else changePhoto('photo' in result ? result.photo.uri : result.uri);
+  // An edit reaches every friend on the trip, so it asks first.
+  const pressSave = () => {
+    if (!canSave) return;
+    if (expense && draft === firstDraft) router.back();
+    else if (expense && friendsOn(people).length) setAsking('save');
+    else save();
   };
 
   const save = async () => {
+    setAsking(null);
     if (!canSave || saving || !amountMinor || !payerId) return;
     setSaving(true);
-    let keptPhoto: string | null;
+    let keptPhoto: string | null | undefined;
     try {
-      keptPhoto = photoUri ? await keepPhoto(photoUri) : null;
+      keptPhoto = newPhoto ? await keepPhoto(newPhoto) : newPhoto;
     } catch {
       setSaving(false);
       setPhotoProblem('failed');
@@ -270,16 +268,16 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
       photoUri: keptPhoto,
       notes: notes.trim() || null,
     };
-    if (expense) updateExpense({ id: expense.id, storagePath, ...fields });
+    if (expense) updateExpense({ id: expense.id, ...fields });
     else createExpense({ tripId: trip.id, ...fields });
     // The old photo was replaced or removed: delete it if it was the app's own copy.
-    if (expense?.photoUri && expense.photoUri !== keptPhoto) dropPhoto(expense.photoUri);
+    if (newPhoto !== undefined) dropPhoto(expense?.photoUri);
     router.back();
   };
 
   const remove = () => {
     if (!expense) return;
-    setConfirmingDelete(false);
+    setAsking(null);
     deleteExpense(expense.id);
     router.back();
   };
@@ -404,7 +402,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
               onChangeText={changeAmount}
               keyboardType="decimal-pad"
               inputMode="decimal"
-              autoFocus
+              autoFocus={!editing}
               caretHidden
               accessibilityLabel={`Amount in ${currency}`}
               style={StyleSheet.absoluteFill}
@@ -417,6 +415,24 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
           <View className="gap-[7px]">
             <Text variant="label">What for</Text>
             <Input value={description} onChangeText={setDescription} placeholder="Ichiran Ueno" />
+            {twin ? (
+              <View className="gap-1">
+                <Text variant="caption" className="text-owed-strong">
+                  {`“${twin.description}” is already on this trip: ${
+                    !twinPayer ? 'someone' : twinPayer.isSelf ? 'you' : displayNameOf(twinPayer)
+                  } paid ${formatMoney(twin.amountMinor, twin.currency)}. Edit that one, or use another name.`}
+                </Text>
+                <Pressable
+                  onPress={() => setDescription(freeName(trip.expenses, description))}
+                  accessibilityRole="button"
+                  hitSlop={8}
+                >
+                  <Text variant="caption" className="text-foreground underline">
+                    {`Use “${freeName(trip.expenses, description)}”`}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
 
           <View className="flex-row">
@@ -609,45 +625,30 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
           <View className="gap-[9px]">
             <Text variant="label">Photo · optional</Text>
             {hasPhoto ? (
-              <Image
-                source={photo}
-                style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 16, backgroundColor: '#EFEDE6' }}
-                contentFit="cover"
-              />
+              <>
+                <Image
+                  source={photo}
+                  style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 16, backgroundColor: '#EFEDE6' }}
+                  contentFit="cover"
+                />
+                {/* To change a photo, remove it first, so nobody loses one by accident. */}
+                <View className="flex-row">
+                  <PhotoButton
+                    icon="trash-can-outline"
+                    label="Remove photo"
+                    destructive
+                    // Only a saved photo is seen by friends, so only that one asks.
+                    onPress={() => (newPhoto ? changePhoto(null) : setRemovingPhoto(true))}
+                  />
+                </View>
+              </>
             ) : (
-              <Text variant="caption">A receipt, the meal, the ticket. Shown when you open the expense.</Text>
+              <>
+                <Text variant="caption">A receipt, the meal, the ticket. Shown when you open the expense.</Text>
+                <AddPhoto onAdd={(added) => changePhoto(added.uri)} locate={false} />
+              </>
             )}
-            <View className="flex-row flex-wrap gap-2">
-              <PhotoButton
-                icon="camera-outline"
-                label={photoBusy ? 'Opening…' : 'Take photo'}
-                onPress={() => addPhoto('camera')}
-                disabled={photoBusy}
-              />
-              <PhotoButton
-                icon="image-outline"
-                label="From gallery"
-                onPress={() => addPhoto('gallery')}
-                disabled={photoBusy}
-              />
-              {hasPhoto ? (
-                <PhotoButton icon="close" label="Remove" onPress={() => changePhoto(null)} />
-              ) : null}
-            </View>
-            {photoProblem && PHOTO_PROBLEM[photoProblem] ? (
-              <View className="gap-1">
-                <Text variant="caption" className="text-owed-strong">
-                  {PHOTO_PROBLEM[photoProblem]}
-                </Text>
-                {photoProblem.endsWith('-denied') ? (
-                  <Pressable onPress={() => Linking.openSettings()} accessibilityRole="link">
-                    <Text variant="caption" className="text-foreground underline">
-                      Open Settings
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
+            <PhotoProblemNote problem={photoProblem} />
           </View>
 
           <View className="gap-[7px]">
@@ -665,22 +666,43 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
 
         <View className="border-border bg-background/95 gap-[10px] border-t px-5 pb-4 pt-3">
           {editing ? (
-            <Button variant="destructive" size="block" onPress={() => setConfirmingDelete(true)}>
+            <Button variant="destructive" size="block" onPress={() => setAsking('delete')}>
               <Text>Delete expense</Text>
             </Button>
           ) : null}
-          <Button size="block" onPress={save} disabled={!canSave || saving}>
+          <Button size="block" onPress={pressSave} disabled={!canSave || saving}>
             <Text>{saving ? 'Saving…' : editing ? 'Save changes' : 'Save expense'}</Text>
           </Button>
         </View>
       </KeyboardAvoidingView>
 
       {expense ? (
-        <DeleteExpenseDialog
-          expense={confirmingDelete ? expense : null}
-          onConfirm={remove}
-          onCancel={() => setConfirmingDelete(false)}
-        />
+        <>
+          <SaveChangesDialog
+            visible={asking === 'save'}
+            name={expense.description}
+            people={people}
+            onConfirm={save}
+            onCancel={() => setAsking(null)}
+          />
+          <DeleteExpenseDialog
+            visible={asking === 'delete'}
+            name={expense.description}
+            people={people}
+            onConfirm={remove}
+            onCancel={() => setAsking(null)}
+          />
+          <RemovePhotoDialog
+            visible={removingPhoto}
+            later
+            people={people}
+            onConfirm={() => {
+              setRemovingPhoto(false);
+              changePhoto(null);
+            }}
+            onCancel={() => setRemovingPhoto(false)}
+          />
+        </>
       ) : null}
     </SafeAreaView>
   );

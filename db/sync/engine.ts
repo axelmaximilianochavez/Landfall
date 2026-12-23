@@ -281,6 +281,12 @@ function save(
       if (spec.name === 'photos') {
         values.uri = sql`coalesce((SELECT uri FROM photos WHERE id = ${row.id}), '')`;
       }
+      // A friend removed or changed the photo: forget the old file on this
+      // phone, or it would show here and be uploaded again.
+      if (spec.name === 'expenses' && age > 0 && row.storage_path != null) {
+        values.receipt_uri = sql`(
+          SELECT receipt_uri FROM expenses WHERE id = ${row.id} AND storage_path = ${row.storage_path})`;
+      }
       try {
         // A savepoint: if the row fails, only this row is undone.
         tx.transaction((one) => {
