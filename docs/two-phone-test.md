@@ -37,7 +37,7 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 17 | 2 | Add an expense with a name that is already in the event. | It cannot be saved. A free name is offered, like "Clothing 2". |
 | 18 | 1 | Settings → **Default currency** → euro. Make a new event, add an expense in yen, and invite phone 2. | New event starts with EUR. Both phones show the same totals in euros. |
 | 19 | 2 | Close the app on phone 1. On phone 2 add 3 photos to a place. | Phone 1 gets **one** notification, "<name> updated <event>". Phone 2 gets none. A tap opens the event. |
-| 20 | 1 | Settings → turn **Friends' changes** off. Wait 5 minutes, then change something on phone 2. | No notification on phone 1. The change still syncs. |
+| 20 | 1 | Settings → turn **Friends' changes** off. Then change something on phone 2. | No notification on phone 1. The change still syncs. |
 | 21 | 1 | People → **New link**. On phone 2, tap the **old** link. | "This invite link is not valid any more". |
 | 22 | 1 | On phone 2 add 3 photos to one place and add an expense. Open phone 1, but not the event. | The event card shows **2**. Inside: Timeline 1, Money 1, and a dot on each. Opening them clears the dots and numbers. Phone 2 shows no numbers. |
 | 23 | 2 | Settle up → **Mark paid** on a payment from phone 2 to phone 1. | Phone 1 gets "<name> paid you". A tap opens Settle up, and Done goes back to the event. |
@@ -57,7 +57,8 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 37 | 1 | Open a trip from before this version, one with photos. | Everything is still there, and all the switches are on. |
 | 38 | both | Phone 1: make an event and add your friend's name in People. Phone 2: open the invite. | **Join event** is off until you pick a name or **I'm not on this list**. Pick the second one and keep a name like the one on the list: it asks "Are you <name>?". **Yes, that's me** joins, and People has no second copy. |
 | 39 | both | Phone 1: make an event with nobody else in it. Phone 2: open the invite. | No list. Type your name and **Join event**. |
-| 40 | both | Close the app on phone 2. On phone 1 add an expense, and lock the phone right after **Save expense**. | Phone 2 still gets "<name> updated <event>", without opening phone 1 again. Wait 5 minutes since the last message for this event, or none comes. |
+| 40 | both | Close the app on phone 2. On phone 1 add an expense, and lock the phone right after **Save expense**. | Phone 2 still gets "<name> updated <event>", without opening phone 1 again. |
+| 41 | both | Close the app on phone 1. Phone 2: join an event phone 1 created, then add an expense right away. Wait 15 seconds and edit it. | Phone 1 gets three notifications: "<name> joined <event>", then "<name> updated <event>" twice. The second one takes the place of the first in the list. |
 
 ## If something fails
 

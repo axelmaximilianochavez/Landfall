@@ -72,7 +72,7 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 
 ### Get reminded
 
-- **Friends' changes.** When someone changes a shared event, the others get one small notification, like "Ana updated Lisbon". At most one per person and event in 5 minutes, and never to the person who made the change. A new photo album always gets its own, "Ana added a photo album to Lisbon". Settings has a switch.
+- **Friends' changes.** When someone changes a shared event, the others get one small notification, like "Ana updated Lisbon". Changes within 10 seconds are one message, and it never goes to the person who made the change. A new photo album always gets its own, "Ana added a photo album to Lisbon". Settings has a switch.
 - **Payments.** "Ana paid you" when a payment is marked as paid, and "Ana asks you to pay" from Settle up (once a day per person). A tap opens Settle up.
 - **What is new.** A number on the event and its tabs counts friends' changes you have not opened yet, and a dot marks each one. Opening it clears it. Kept on the phone only.
 - **Automatic reminders.** Local notifications made from the itinerary: 3 hours before a flight or transport, 1 hour before a stay or activity. Change the plan and the reminders update.

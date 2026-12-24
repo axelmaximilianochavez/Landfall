@@ -6,7 +6,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(52);
 
 -- What would be sent, oldest first.
 create view pg_temp.sent as
@@ -71,12 +71,78 @@ reset role;
 select is((select message ->> 'title' from pg_temp.sent), 'Ben joined Lisbon', 'A hears that B joined');
 select is((select message -> 'to' from pg_temp.sent), '["ExponentPushToken[phone-a]"]'::jsonb, 'only A, not B');
 
+-- Right after joining, B adds an expense: A, who created the trip, hears it.
+delete from net.http_request_queue;
+set local role authenticated;
+insert into public.expenses (id, trip_id, description, amount_minor, currency, paid_by_person_id, spent_at) values
+  (gen_random_uuid(), '11111111-1111-4111-8111-111111111111', 'Taxi', 500, 'JPY', '33333333-3333-4333-8333-333333333333', 1000);
+reset role;
+select is(
+  (select array_agg((message ->> 'title') || ' ' || (message -> 'to' ->> 0)) from pg_temp.sent),
+  array['Ben updated Lisbon ExponentPushToken[phone-a]'],
+  'the creator hears the first change of someone who just joined'
+);
+
 -- C joins, then is taken off the trip.
 set local role authenticated;
 select pg_temp.act_as('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
 select public.join_trip('99999999-9999-4999-8999-999999999999', '44444444-4444-4444-8444-444444444444', 'Cy');
 reset role;
 update public.people set deleted_at = 1 where id = '44444444-4444-4444-8444-444444444444';
+delete from net.http_request_queue;
+
+
+-- Every kind of change is told ------------------------------------------------------
+
+-- An error in the trigger is only a warning, so try each table on its own.
+-- Runs `change` as B, and gives who heard it.
+create function pg_temp.heard(change text) returns text language plpgsql as $$
+begin
+  update private.trip_notices set sent_at = now() - interval '11 seconds';
+  delete from net.http_request_queue;
+  perform pg_temp.act_as('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+  perform set_config('role', 'authenticated', true);
+  execute change;
+  perform set_config('role', 'none', true);
+  return (select string_agg(message -> 'to' ->> 0, ', ') from pg_temp.sent);
+end;
+$$;
+
+create table pg_temp.rows (step int, name text, columns text, vals text);
+insert into pg_temp.rows values
+  (1, 'segments', 'trip_id, name', $$'11111111-1111-4111-8111-111111111111', 'Alfama'$$),
+  (2, 'places', 'trip_id, name', $$'11111111-1111-4111-8111-111111111111', 'Cafe'$$),
+  (3, 'items', 'trip_id, kind, title', $$'11111111-1111-4111-8111-111111111111', 'activity', 'Walk'$$),
+  (4, 'item_people', 'item_id, person_id', $$'77777777-0000-4000-8000-000000000003', '33333333-3333-4333-8333-333333333333'$$),
+  (5, 'expenses', 'trip_id, description, amount_minor, currency, paid_by_person_id, spent_at',
+      $$'11111111-1111-4111-8111-111111111111', 'Tea', 300, 'JPY', '33333333-3333-4333-8333-333333333333', 1000$$),
+  (6, 'expense_shares', 'expense_id, person_id, share_amount_minor',
+      $$'77777777-0000-4000-8000-000000000005', '33333333-3333-4333-8333-333333333333', 300$$),
+  (7, 'photos', 'trip_id, item_id, uri, taken_at',
+      $$'11111111-1111-4111-8111-111111111111', '77777777-0000-4000-8000-000000000003', 'x', 1000$$),
+  (8, 'settlements', 'trip_id, from_person_id, to_person_id, amount_minor, currency, paid_at',
+      $$'11111111-1111-4111-8111-111111111111', '33333333-3333-4333-8333-333333333333', '22222222-2222-4222-8222-222222222222', 100, 'JPY', 1000$$),
+  (9, 'people', 'trip_id, display_name', $$'11111111-1111-4111-8111-111111111111', 'Dee'$$);
+
+select is(
+  pg_temp.heard(format('insert into public.%I (id, %s) values (%L, %s)', name, columns,
+    '77777777-0000-4000-8000-00000000000' || step, vals)),
+  'ExponentPushToken[phone-a]', 'the creator hears: added in ' || name
+) from pg_temp.rows order by step;
+select is(
+  pg_temp.heard(format('update public.%I set %s, updated_at = updated_at + 1 where id = %L', name, change,
+    '77777777-0000-4000-8000-00000000000' || step)),
+  'ExponentPushToken[phone-a]', 'the creator hears: edited in ' || name
+) from pg_temp.rows join (values
+  ('segments', $$name = 'Belem'$$), ('places', $$name = 'Bar'$$), ('items', $$title = 'Run'$$),
+  ('expenses', 'amount_minor = 400'), ('expense_shares', 'share_amount_minor = 400'), ('settlements', 'amount_minor = 200')
+) edits(name, change) using (name) order by step;
+-- Children first, as a deleted parent may hide them.
+select is(
+  pg_temp.heard(format('update public.%I set deleted_at = 5, updated_at = updated_at + 1 where id = %L', name,
+    '77777777-0000-4000-8000-00000000000' || step)),
+  'ExponentPushToken[phone-a]', 'the creator hears: deleted in ' || name
+) from pg_temp.rows order by step desc;
 delete from net.http_request_queue;
 
 
@@ -106,16 +172,29 @@ select is(
   'a tap can open the trip'
 );
 
--- Quiet for 5 minutes, then news again.
-update private.trip_notices set sent_at = now() - interval '6 minutes';
+-- A photo that finished uploading is not a second message.
+update private.trip_notices set sent_at = now() - interval '11 seconds';
+delete from net.http_request_queue;
+set local role authenticated;
+update public.photos set storage_path = '11111111-1111-4111-8111-111111111111/x.jpg', updated_at = updated_at + 1;
+reset role;
+select is((select count(*) from pg_temp.sent), 0::bigint, 'a finished upload is not news');
+
+-- Quiet for 10 seconds, then news again.
+update private.trip_notices set sent_at = now() - interval '9 seconds';
+set local role authenticated;
+update public.trips set notes = 'soon', updated_at = updated_at + 1 where id = '11111111-1111-4111-8111-111111111111';
+reset role;
+select is((select count(*) from pg_temp.sent), 0::bigint, 'changes within 10 seconds are one message');
+update private.trip_notices set sent_at = now() - interval '11 seconds';
 delete from net.http_request_queue;
 set local role authenticated;
 update public.trips set title = 'Lisbon 2027', updated_at = updated_at + 1 where id = '11111111-1111-4111-8111-111111111111';
 update public.people set display_name = 'Ana C', updated_at = updated_at + 1 where id = '22222222-2222-4222-8222-222222222222';
 reset role;
-select is((select count(*) from pg_temp.sent), 1::bigint, 'after 5 minutes there is a message again');
+select is((select count(*) from pg_temp.sent), 1::bigint, 'after 10 seconds there is a message again');
 
-update private.trip_notices set sent_at = now() - interval '6 minutes';
+update private.trip_notices set sent_at = now() - interval '11 seconds';
 delete from net.http_request_queue;
 set local role authenticated;
 update public.people set display_name = 'Ana D', updated_at = updated_at + 1 where id = '22222222-2222-4222-8222-222222222222';
@@ -140,7 +219,7 @@ select is(
   'its tap opens the page with the album'
 );
 
-update private.trip_notices set sent_at = now() - interval '6 minutes';
+update private.trip_notices set sent_at = now() - interval '11 seconds';
 delete from net.http_request_queue;
 set local role authenticated;
 update public.trips set album_url = 'https://photos.app.goo.gl/two', updated_at = updated_at + 1
@@ -154,7 +233,7 @@ update public.trips set notes = 'y', updated_at = updated_at + 1 where id = '111
 reset role;
 select is((select count(*) from pg_temp.sent), 0::bigint, 'the same album again is not news');
 
-update private.trip_notices set sent_at = now() - interval '6 minutes';
+update private.trip_notices set sent_at = now() - interval '11 seconds';
 set local role authenticated;
 update public.trips set album_url = null, updated_at = updated_at + 1 where id = '11111111-1111-4111-8111-111111111111';
 reset role;
@@ -180,7 +259,7 @@ alter table private.trip_notices_gone rename to trip_notices;
 set local role authenticated;
 update public.trips set deleted_at = 5, updated_at = updated_at + 1 where id = '11111111-1111-4111-8111-111111111111';
 reset role;
-update private.trip_notices set sent_at = now() - interval '6 minutes';
+update private.trip_notices set sent_at = now() - interval '11 seconds';
 set local role authenticated;
 update public.expenses set deleted_at = 5, updated_at = updated_at + 1 where trip_id = '11111111-1111-4111-8111-111111111111';
 reset role;

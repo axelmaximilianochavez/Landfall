@@ -81,7 +81,7 @@ select is(
 );
 delete from net.http_request_queue;
 
--- Right after another change: "paid you" does not wait 5 minutes.
+-- Right after another change: "paid you" does not wait 10 seconds.
 set local role authenticated;
 select pg_temp.pay('aaaaaaaa-0000-4000-8000-000000000000', 'cccccccc-0000-4000-8000-000000000000');
 reset role;
