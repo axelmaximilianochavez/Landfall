@@ -1,11 +1,12 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { PersonAvatar } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SendOption, WHATSAPP_GREEN } from '@/components/ui/send-option';
+import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import type { Person } from '@/db/schema';
 import { askToPay, type AskResult } from '@/lib/friend-alerts';
@@ -95,11 +96,9 @@ export function RequestSheet({
   };
 
   return (
-    <Modal
+    <Sheet
       visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
       // Reset on open, so the last person's message never shows.
       onShow={() => {
         setMessage(draft);
@@ -108,97 +107,84 @@ export function RequestSheet({
         setProblem(null);
         setSent(false);
       }}
-      statusBarTranslucent
     >
-      <Pressable onPress={onClose} className="flex-1 justify-end">
-        <View style={StyleSheet.absoluteFill} className="bg-scrim/40" />
-        <KeyboardAvoidingView behavior="padding">
-          <Pressable
-            onPress={() => {}}
-            className="bg-background gap-4 rounded-t-4xl px-5 pb-8 pt-3"
-          >
-            <View className="bg-input h-1 w-[38px] self-center rounded-full" />
+      <View className="flex-row items-center gap-3">
+        <PersonAvatar
+          index={personIndex}
+          initial={person ? initialOfPerson(person) : '?'}
+          photo={person?.avatarUri}
+          size={44}
+          fontSize={17}
+        />
+        <View className="flex-1 gap-[2px]">
+          <Text variant="h2" className="text-[21px]" numberOfLines={1}>
+            {t('Ask {name} for {amount}', { name, amount })}
+          </Text>
+          <Text variant="bodySm" className="text-muted-foreground" numberOfLines={1}>
+            {tripTitle}
+          </Text>
+        </View>
+      </View>
 
-            <View className="flex-row items-center gap-3">
-              <PersonAvatar
-                index={personIndex}
-                initial={person ? initialOfPerson(person) : '?'}
-                photo={person?.avatarUri}
-                size={44}
-                fontSize={17}
-              />
-              <View className="flex-1 gap-[2px]">
-                <Text variant="h2" className="text-[21px]" numberOfLines={1}>
-                  {t('Ask {name} for {amount}', { name, amount })}
-                </Text>
-                <Text variant="bodySm" className="text-muted-foreground" numberOfLines={1}>
-                  {tripTitle}
-                </Text>
-              </View>
-            </View>
+      <View className="gap-[7px]">
+        <Text variant="label">{t('Message')}</Text>
+        <Input
+          value={message}
+          onChangeText={setMessage}
+          multiline
+          maxLength={300}
+          editable={!sent}
+          className="min-h-[88px] py-3"
+          textAlignVertical="top"
+        />
+      </View>
 
-            <View className="gap-[7px]">
-              <Text variant="label">{t('Message')}</Text>
-              <Input
-                value={message}
-                onChangeText={setMessage}
-                multiline
-                maxLength={300}
-                editable={!sent}
-                className="min-h-[88px] py-3"
-                textAlignVertical="top"
-              />
-            </View>
+      <View className="gap-[7px]">
+        <Text variant="label">{t('Send with')}</Text>
+        <View className="bg-card overflow-hidden rounded-lg">
+          <SendOption
+            icon={
+              <MaterialCommunityIcons name="bell-ring-outline" size={19} color={colors.foreground} />
+            }
+            iconClassName="bg-well"
+            title={t('Landfall notification')}
+            caption={
+              sent
+                ? t('Sent to {name}.', { name })
+                : joined
+                  ? t('{name} gets it on their phone.', { name })
+                  : t('{name} has not joined with the app yet.', { name })
+            }
+            checked={notify}
+            locked={!joined || sent}
+            onPress={() => setNotify((on) => !on)}
+          />
+          <SendOption
+            icon={<MaterialCommunityIcons name="whatsapp" size={21} color={WHATSAPP_GREEN} />}
+            iconClassName="bg-settled-muted"
+            title="WhatsApp"
+            caption={t('Opens WhatsApp with this message. You pick the chat.')}
+            checked={whatsApp}
+            onPress={() => setWhatsApp((on) => !on)}
+            divider
+          />
+        </View>
+        {problem ? (
+          <Text variant="caption" className="text-owed-strong">
+            {problem}
+          </Text>
+        ) : null}
+      </View>
 
-            <View className="gap-[7px]">
-              <Text variant="label">{t('Send with')}</Text>
-              <View className="bg-card overflow-hidden rounded-lg">
-                <SendOption
-                  icon={
-                    <MaterialCommunityIcons name="bell-ring-outline" size={19} color={colors.foreground} />
-                  }
-                  iconClassName="bg-well"
-                  title={t('Landfall notification')}
-                  caption={
-                    sent
-                      ? t('Sent to {name}.', { name })
-                      : joined
-                        ? t('{name} gets it on their phone.', { name })
-                        : t('{name} has not joined with the app yet.', { name })
-                  }
-                  checked={notify}
-                  locked={!joined || sent}
-                  onPress={() => setNotify((on) => !on)}
-                />
-                <SendOption
-                  icon={<MaterialCommunityIcons name="whatsapp" size={21} color={WHATSAPP_GREEN} />}
-                  iconClassName="bg-settled-muted"
-                  title="WhatsApp"
-                  caption={t('Opens WhatsApp with this message. You pick the chat.')}
-                  checked={whatsApp}
-                  onPress={() => setWhatsApp((on) => !on)}
-                  divider
-                />
-              </View>
-              {problem ? (
-                <Text variant="caption" className="text-owed-strong">
-                  {problem}
-                </Text>
-              ) : null}
-            </View>
-
-            {sent && !whatsApp ? (
-              <Button size="block" onPress={onClose}>
-                <Text>{t('Done')}</Text>
-              </Button>
-            ) : (
-              <Button size="block" disabled={!canSend} onPress={send}>
-                <Text>{sending ? t('Sending…') : t('Send request')}</Text>
-              </Button>
-            )}
-          </Pressable>
-        </KeyboardAvoidingView>
-      </Pressable>
-    </Modal>
+      {sent && !whatsApp ? (
+        <Button size="block" onPress={onClose}>
+          <Text>{t('Done')}</Text>
+        </Button>
+      ) : (
+        <Button size="block" disabled={!canSend} onPress={send}>
+          <Text>{sending ? t('Sending…') : t('Send request')}</Text>
+        </Button>
+      )}
+    </Sheet>
   );
 }

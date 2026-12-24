@@ -11,6 +11,7 @@ const shims = {
   'expo-crypto': 'test/shims/expo-crypto.ts',
   'expo-linking': 'test/shims/expo-linking.ts',
   'expo-constants': 'test/shims/expo-constants.ts',
+  'expo-application': 'test/shims/expo-application.ts',
   'expo-notifications': 'test/shims/expo-notifications.ts',
   'react-native': 'test/shims/react-native.ts',
   'react-native-url-polyfill/auto': 'test/shims/empty.ts',

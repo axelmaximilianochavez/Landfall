@@ -3,6 +3,7 @@ import { AppState, KeyboardAvoidingView, Linking, ScrollView, View } from 'react
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { CurrencyList } from '@/components/currency-picker';
+import { FeedbackSheet } from '@/components/feedback-sheet';
 import { Postcard } from '@/components/postcard';
 import { Badge } from '@/components/ui/badge';
 import { Row, Rows, Toggle } from '@/components/ui/rows';
@@ -88,6 +89,7 @@ export function SettingsView() {
   const theme = useTheme();
   const { profile, saveProfile } = useProfile();
   const [pickingCurrency, setPickingCurrency] = useState(false);
+  const [writing, setWriting] = useState(false);
 
   return (
     // The padding keeps the currency list above the keyboard, as on Account.
@@ -175,12 +177,19 @@ export function SettingsView() {
 
         <Section title={t('About')}>
           <Rows>
-            <Row icon="message-outline" tint="place" label={t('Send feedback')} right={<Soon />} />
+            <Row
+              icon="message-outline"
+              tint="place"
+              label={t('Send feedback')}
+              caption={t('A problem, an idea, or something you like')}
+              onPress={() => setWriting(true)}
+            />
             <Row icon="shield-check-outline" tint="place" label={t('Privacy policy')} right={<Soon />} />
             <Row icon="information-outline" tint="place" label={t('Version')} value={appVersion()} />
           </Rows>
         </Section>
       </ScrollView>
+      <FeedbackSheet visible={writing} onClose={() => setWriting(false)} />
     </KeyboardAvoidingView>
   );
 }

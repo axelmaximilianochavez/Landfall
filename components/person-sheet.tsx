@@ -1,10 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SendOption, WHATSAPP_GREEN } from '@/components/ui/send-option';
+import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import type { Person } from '@/db/schema';
 import { getInvite } from '@/db/sync/invites';
@@ -78,11 +79,9 @@ export function PersonSheet({
   };
 
   return (
-    <Modal
+    <Sheet
       visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onCancel}
+      onClose={onCancel}
       // Reset on open rather than in an effect, so the previous person's
       // details never flash and the React Compiler stays happy.
       onShow={() => {
@@ -91,78 +90,68 @@ export function PersonSheet({
         setBusy(false);
         setProblem(null);
       }}
-      statusBarTranslucent
     >
-      <Pressable onPress={onCancel} className="flex-1 justify-end">
-        <View style={StyleSheet.absoluteFill} className="bg-scrim/40" />
-        <KeyboardAvoidingView behavior="padding">
-          <Pressable onPress={() => {}} className="bg-background gap-4 rounded-t-4xl px-5 pb-8 pt-3">
-            <View className="bg-input h-1 w-[38px] self-center rounded-full" />
+      <View className="gap-[4px]">
+        <Text variant="h2" className="text-[22px]">
+          {t('Invite {name}', { name })}
+        </Text>
+        <Text variant="bodySm" className="text-muted-foreground">
+          {t('They get a link to join this event.')}
+        </Text>
+      </View>
 
-            <View className="gap-[4px]">
-              <Text variant="h2" className="text-[22px]">
-                {t('Invite {name}', { name })}
-              </Text>
-              <Text variant="bodySm" className="text-muted-foreground">
-                {t('They get a link to join this event.')}
-              </Text>
-            </View>
+      <View className="gap-[7px]">
+        <Text variant="label">{t('Send with')}</Text>
+        <View className="bg-card overflow-hidden rounded-lg">
+          <SendOption
+            icon={<MaterialCommunityIcons name="whatsapp" size={21} color={WHATSAPP_GREEN} />}
+            iconClassName="bg-settled-muted"
+            title="WhatsApp"
+            caption={t('Opens WhatsApp with the link. You pick the chat.')}
+            checked={via === 'whatsapp'}
+            radio
+            onPress={() => setVia('whatsapp')}
+          />
+          <SendOption
+            icon={<MaterialCommunityIcons name="email-outline" size={20} color={colors.foreground} />}
+            iconClassName="bg-well"
+            title={t('Email')}
+            caption={t('Opens your email app with the link.')}
+            checked={via === 'email'}
+            radio
+            onPress={() => setVia('email')}
+            divider
+          />
+        </View>
+      </View>
 
-            <View className="gap-[7px]">
-              <Text variant="label">{t('Send with')}</Text>
-              <View className="bg-card overflow-hidden rounded-lg">
-                <SendOption
-                  icon={<MaterialCommunityIcons name="whatsapp" size={21} color={WHATSAPP_GREEN} />}
-                  iconClassName="bg-settled-muted"
-                  title="WhatsApp"
-                  caption={t('Opens WhatsApp with the link. You pick the chat.')}
-                  checked={via === 'whatsapp'}
-                  radio
-                  onPress={() => setVia('whatsapp')}
-                />
-                <SendOption
-                  icon={<MaterialCommunityIcons name="email-outline" size={20} color={colors.foreground} />}
-                  iconClassName="bg-well"
-                  title={t('Email')}
-                  caption={t('Opens your email app with the link.')}
-                  checked={via === 'email'}
-                  radio
-                  onPress={() => setVia('email')}
-                  divider
-                />
-              </View>
-            </View>
+      {via === 'email' ? (
+        <View className="gap-[7px]">
+          <Text variant="label">{t('Email')}</Text>
+          <Input
+            value={email}
+            onChangeText={setEmail}
+            placeholder="yuki@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            returnKeyType="done"
+            onSubmitEditing={() => canSend && send()}
+          />
+        </View>
+      ) : null}
 
-            {via === 'email' ? (
-              <View className="gap-[7px]">
-                <Text variant="label">{t('Email')}</Text>
-                <Input
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="yuki@example.com"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  returnKeyType="done"
-                  onSubmitEditing={() => canSend && send()}
-                />
-              </View>
-            ) : null}
+      {problem ? (
+        <Text variant="caption" className="text-owed-strong">
+          {problem}
+        </Text>
+      ) : null}
 
-            {problem ? (
-              <Text variant="caption" className="text-owed-strong">
-                {problem}
-              </Text>
-            ) : null}
-
-            <Button size="block" disabled={!canSend} onPress={send}>
-              <Text>
-                {busy ? t('Getting the link…') : via === 'whatsapp' ? t('Open WhatsApp') : t('Open email')}
-              </Text>
-            </Button>
-          </Pressable>
-        </KeyboardAvoidingView>
-      </Pressable>
-    </Modal>
+      <Button size="block" disabled={!canSend} onPress={send}>
+        <Text>
+          {busy ? t('Getting the link…') : via === 'whatsapp' ? t('Open WhatsApp') : t('Open email')}
+        </Text>
+      </Button>
+    </Sheet>
   );
 }

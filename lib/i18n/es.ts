@@ -625,6 +625,11 @@ export const es = {
   '{n} photos in your events': '{n} fotos en tus eventos',
   About: 'Acerca de',
   'Send feedback': 'Enviar comentarios',
+  'A problem, an idea, or something you like': 'Un problema, una idea o algo que te gusta',
+  'Your email, phone model and app version go with it, so we can help and reply.': 'Se envía con tu correo, el modelo de tu teléfono y la versión de la app, para poder ayudarte y responderte.',
+  'What happened, or what would you like?': '¿Qué pasó, o qué te gustaría?',
+  'Thank you! We got your message.': '¡Gracias! Recibimos tu mensaje.',
+  'You sent a lot of messages today. Please try again tomorrow.': 'Enviaste muchos mensajes hoy. Inténtalo de nuevo mañana.',
   'Privacy policy': 'Política de privacidad',
   Version: 'Versión',
 

@@ -627,6 +627,11 @@ export const ja: Record<Key, string> = {
   '{n} photos in your events': 'イベントの写真{n}枚',
   About: 'このアプリについて',
   'Send feedback': 'ご意見を送る',
+  'A problem, an idea, or something you like': '困ったこと、アイデア、気に入ったところ',
+  'Your email, phone model and app version go with it, so we can help and reply.': 'サポートとお返事のため、メールアドレス、スマホの機種、アプリのバージョンも一緒に送られます。',
+  'What happened, or what would you like?': 'どんなことがありましたか？ご要望もどうぞ',
+  'Thank you! We got your message.': 'ありがとうございます！メッセージを受け取りました。',
+  'You sent a lot of messages today. Please try again tomorrow.': '今日はたくさん送信されています。明日もう一度お試しください。',
   'Privacy policy': 'プライバシーポリシー',
   Version: 'バージョン',
 

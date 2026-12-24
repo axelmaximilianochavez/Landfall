@@ -85,6 +85,10 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 
 - **Light, Dark or Auto.** Pick one in Settings. Dark is a warm brown with cream text, and the maps change too. Auto follows the phone, and is the default.
 
+### Talk to us
+
+- **Send feedback.** A message box in Settings. It is saved in the database with the person's email, phone model and app version, up to 10 a day. Read them in the Supabase dashboard: Table Editor, schema `private`, table `feedback`.
+
 ## Tech stack
 
 | Area | Tools |
