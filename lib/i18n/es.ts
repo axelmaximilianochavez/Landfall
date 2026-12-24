@@ -180,6 +180,7 @@ export const es = {
   'Remove destination': 'Quitar destino',
   "Who's coming": 'Quién viene',
   'Add someone': 'Agregar a alguien',
+  '“{name}” is not added yet. Tap Add, or clear the box.': '“{name}” aún no está en la lista. Toca Agregar o borra el texto.',
   'Create event': 'Crear evento',
   'Show totals in': 'Mostrar totales en',
   'For everyone in this event. You can still add expenses in any currency, but this cannot be changed later.': 'Para todos en este evento. Puedes agregar gastos en cualquier moneda, pero esto no se puede cambiar después.',

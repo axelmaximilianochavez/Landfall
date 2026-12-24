@@ -40,15 +40,16 @@ export default function NewEvent() {
   const day = startDate ?? (kind === 'costs' ? null : toISODate(new Date()));
   const withDestinations = kind === 'trip' && features.includes('timeline');
 
-  const canSave = isDatabaseAvailable && title.trim().length > 0;
+  // A typed name that is not added yet would be lost, so it blocks Create.
+  const waitingName = companionDraft.trim();
+  const canSave = isDatabaseAvailable && title.trim().length > 0 && !waitingName;
 
   const patchDestination = (index: number, patch: Partial<NewDestination>) =>
     setDestinations((prev) => prev.map((d, i) => (i === index ? { ...d, ...patch } : d)));
 
   const addCompanion = () => {
-    const name = companionDraft.trim();
-    if (!name) return;
-    setCompanions((prev) => [...prev, name]);
+    if (!waitingName) return;
+    setCompanions((prev) => [...prev, waitingName]);
     setCompanionDraft('');
   };
 
@@ -202,7 +203,7 @@ export default function NewEvent() {
                 returnKeyType="done"
                 onSubmitEditing={addCompanion}
               />
-              <Button variant="outline" onPress={addCompanion} disabled={!companionDraft.trim()}>
+              <Button variant="outline" onPress={addCompanion} disabled={!waitingName}>
                 <Text>{t('Add')}</Text>
               </Button>
             </View>
@@ -229,7 +230,12 @@ export default function NewEvent() {
           ) : null}
         </ScrollView>
 
-        <View className="border-border bg-background/95 border-t px-5 pb-4 pt-3">
+        <View className="border-border bg-background/95 gap-2 border-t px-5 pb-4 pt-3">
+          {waitingName ? (
+            <Text variant="caption" className="text-center">
+              {t('“{name}” is not added yet. Tap Add, or clear the box.', { name: waitingName })}
+            </Text>
+          ) : null}
           <Button size="block" onPress={save} disabled={!canSave}>
             <Text>{t('Create event')}</Text>
           </Button>

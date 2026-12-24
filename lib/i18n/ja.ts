@@ -182,6 +182,7 @@ export const ja: Record<Key, string> = {
   'Remove destination': '目的地を外す',
   "Who's coming": '参加する人',
   'Add someone': '人を追加',
+  '“{name}” is not added yet. Tap Add, or clear the box.': '「{name}」はまだ追加されていません。「追加」を押すか、入力を消してください。',
   'Create event': 'イベントを作成',
   'Show totals in': '合計を表示する通貨',
   'For everyone in this event. You can still add expenses in any currency, but this cannot be changed later.': 'このイベントの全員に共通です。支出はどの通貨でも追加できますが、この設定は後から変更できません。',
