@@ -10,11 +10,13 @@ import { iconStroke } from '@/components/ui/tab-bar';
 import { Text } from '@/components/ui/text';
 import { TilePicker, type Tile } from '@/components/ui/tile-picker';
 import { useSyncStatus } from '@/db/sync';
+import { usePhotoSpace } from '@/db/sync/photo-space';
 import { appVersion } from '@/lib/app-version';
 import { formatRelativeTime } from '@/lib/date';
 import { notificationsSupported, setFriendAlerts } from '@/lib/friend-alerts';
-import { setLanguage, useT, type Label, type Language } from '@/lib/i18n';
+import { plural, setLanguage, useT, type Label, type Language } from '@/lib/i18n';
 import { currencyName } from '@/lib/money';
+import { formatSpace } from '@/lib/photo-limit';
 import { useProfile } from '@/lib/profile';
 import { setTheme, useTheme, type Theme } from '@/lib/theme';
 
@@ -82,6 +84,7 @@ const THEMES: (Tile<Theme> & { label: Label })[] = [
 export function SettingsView() {
   const t = useT();
   const { lastSyncedAt } = useSyncStatus();
+  const photoSpace = usePhotoSpace();
   const theme = useTheme();
   const { profile, saveProfile } = useProfile();
   const [pickingCurrency, setPickingCurrency] = useState(false);
@@ -156,7 +159,17 @@ export function SettingsView() {
               label={t('Last sync')}
               value={lastSyncedAt ? formatRelativeTime(t, new Date(lastSyncedAt)) : t('Not yet')}
             />
-            <Row icon="image-outline" tint="stay" label={t('Photo space used')} right={<Soon />} />
+            <Row
+              icon="image-outline"
+              tint="stay"
+              label={t('Photo space used')}
+              caption={
+                photoSpace
+                  ? plural(t, photoSpace.photos, '1 photo in your events', '{n} photos in your events')
+                  : undefined
+              }
+              value={photoSpace ? formatSpace(photoSpace.bytes) : '–'}
+            />
           </Rows>
         </Section>
 

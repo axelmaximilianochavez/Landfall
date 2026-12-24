@@ -621,6 +621,8 @@ export const es = {
   'Last sync': 'Última sincronización',
   'Not yet': 'Todavía no',
   'Photo space used': 'Espacio usado en fotos',
+  '1 photo in your events': '1 foto en tus eventos',
+  '{n} photos in your events': '{n} fotos en tus eventos',
   About: 'Acerca de',
   'Send feedback': 'Enviar comentarios',
   'Privacy policy': 'Política de privacidad',

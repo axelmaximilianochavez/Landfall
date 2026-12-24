@@ -57,7 +57,7 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 - **Flight map.** The route between two airports, drawn along the great circle the plane really flies.
 - **Weather.** The forecast for each stay or place on the day you are there.
 - **Place details.** A small map of the place and a link to open it in Google Maps.
-- **Photos.** Take photos of a stay or place in the app (or of the event itself, when it has no timeline), or pick them from the gallery. New ones are saved to a "Landfall" album on the phone, with the location where each one was taken. A small copy goes to a private Supabase Storage bucket, so the friends in the event see them too, and can save them to their own phone.
+- **Photos.** Take photos of a stay or place in the app (or of the event itself, when it has no timeline), or pick them from the gallery. New ones are saved to a "Landfall" album on the phone, with the location where each one was taken. A small copy goes to a private Supabase Storage bucket, so the friends in the event see them too, and can save them to their own phone. Settings shows how many photos your events have, and the space they take.
 - **Event details.** Tap the event's name to see it as a boarding pass, with the stops, the people and the group's shared Google Photos album. Landfall keeps only the link of the album ([`lib/album.ts`](lib/album.ts)).
 - **Locking the plan.** Everyone in an event can change it. The person who created it can lock the plan: flights, stays, places, destinations and the album then stay as they are, for everyone. Expenses, payments and photos still work. The server checks it too ([`*_trip_lock.sql`](supabase/migrations/20261223223000_trip_lock.sql)).
 

@@ -623,6 +623,8 @@ export const ja: Record<Key, string> = {
   'Last sync': '最後の同期',
   'Not yet': 'まだ',
   'Photo space used': '写真の使用容量',
+  '1 photo in your events': 'イベントの写真1枚',
+  '{n} photos in your events': 'イベントの写真{n}枚',
   About: 'このアプリについて',
   'Send feedback': 'ご意見を送る',
   'Privacy policy': 'プライバシーポリシー',
