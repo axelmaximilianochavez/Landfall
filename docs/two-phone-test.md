@@ -57,6 +57,7 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 37 | 1 | Open a trip from before this version, one with photos. | Everything is still there, and all the switches are on. |
 | 38 | both | Phone 1: make an event and add your friend's name in People. Phone 2: open the invite. | **Join event** is off until you pick a name or **I'm not on this list**. Pick the second one and keep a name like the one on the list: it asks "Are you <name>?". **Yes, that's me** joins, and People has no second copy. |
 | 39 | both | Phone 1: make an event with nobody else in it. Phone 2: open the invite. | No list. Type your name and **Join event**. |
+| 40 | both | Close the app on phone 2. On phone 1 add an expense, and lock the phone right after **Save expense**. | Phone 2 still gets "<name> updated <event>", without opening phone 1 again. Wait 5 minutes since the last message for this event, or none comes. |
 
 ## If something fails
 

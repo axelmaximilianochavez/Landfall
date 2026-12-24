@@ -9,6 +9,7 @@ import { backupDatabase } from '../backup';
 import { db } from '../client';
 import { sync } from './engine';
 import { emptyPhotoTrash, uploadPhotos } from './photo-files';
+import { pushSoon } from './push-soon';
 import { supabaseRemote } from './remote';
 import { getSyncStatus, setSyncStatus, type SyncStatus } from './status';
 import { SYNC_TABLES } from './tables';
@@ -17,8 +18,6 @@ export { describeSync, useSyncStatus, type SyncStatus } from './status';
 
 // How often to look for friends' changes while the app is open.
 const PULL_EVERY_MS = 60_000;
-// After an edit, wait this long, so a burst of edits goes up in one upload.
-const PUSH_AFTER_MS = 2_000;
 
 const SYNCED = new Set(SYNC_TABLES.map((table) => table.name));
 
@@ -104,7 +103,7 @@ async function syncPhotos() {
 
 /**
  * Keeps this phone in sync while the app is open: at start, on sign-in, when
- * the app comes back, every minute, and shortly after each edit.
+ * the app comes back, every minute, and shortly after each edit (push-soon.ts).
  * Call once, at the root, after the migrations ran.
  */
 export function useSync(enabled: boolean) {
@@ -112,14 +111,16 @@ export function useSync(enabled: boolean) {
     if (!enabled) return;
     requestSync();
 
-    let pushTimer: ReturnType<typeof setTimeout> | undefined;
+    const upload = pushSoon(
+      () => requestSync(false),
+      () => AppState.currentState === 'background'
+    );
     const edits = addDatabaseChangeListener(({ tableName }) => {
-      if (!SYNCED.has(tableName)) return;
-      clearTimeout(pushTimer);
-      pushTimer = setTimeout(() => requestSync(false), PUSH_AFTER_MS);
+      if (SYNCED.has(tableName)) upload.edited();
     });
-    const foreground = AppState.addEventListener('change', (state) => {
+    const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') requestSync();
+      else upload.left();
     });
     const timer = setInterval(() => {
       if (AppState.currentState === 'active') requestSync();
@@ -136,9 +137,9 @@ export function useSync(enabled: boolean) {
     }
 
     return () => {
-      clearTimeout(pushTimer);
+      upload.stop();
       edits.remove();
-      foreground.remove();
+      appState.remove();
       clearInterval(timer);
       auth?.unsubscribe();
     };
