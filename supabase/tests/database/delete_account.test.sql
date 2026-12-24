@@ -6,7 +6,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(25);
 
 create function pg_temp.act_as(who text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', who, 'role', 'authenticated')::text, true)
@@ -67,6 +67,11 @@ select pg_temp.act_as('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 select public.save_push_phone('ExponentPushToken[phone-a]');
 select public.send_feedback('Hello', '1.0.0', 'Pixel');
 reset role;
+delete from private.inbox;
+insert into private.inbox (user_id, trip_id, by_user, what, message) values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '22222222-2222-4222-8222-222222222222', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'joined', null),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '22222222-2222-4222-8222-222222222222', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'asks', 'Pay me'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '22222222-2222-4222-8222-222222222222', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'stops_changed', null);
 delete from net.http_request_queue;
 
 
@@ -146,6 +151,10 @@ select is(
   'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, 'B''s own event is still B''s'
 );
 select is((select count(*) from net.http_request_queue), 0::bigint, 'nobody gets a message about it');
+select is(
+  (select array_agg(what) from private.inbox), array['stops_changed'],
+  'A''s list is gone, and what A did is gone from B''s. B''s line about C stays'
+);
 
 
 -- After it ---------------------------------------------------------------------

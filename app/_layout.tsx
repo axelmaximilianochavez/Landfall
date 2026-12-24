@@ -95,6 +95,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
         <Stack.Screen name="dashboard" options={{ animation: 'fade' }} />
+        <Stack.Screen name="inbox" />
         <Stack.Screen name="trip/[id]/index" />
         <Stack.Screen name="trip/[id]/details" />
         <Stack.Screen name="trip/[id]/destinations" />

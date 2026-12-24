@@ -32,6 +32,16 @@ export function Rows({ children }: { children: ReactNode }) {
   return <View className="gap-[3px] overflow-hidden rounded-3xl">{children}</View>;
 }
 
+/** A small title above rows. */
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View className="gap-[9px]">
+      <Text variant="label">{title}</Text>
+      {children}
+    </View>
+  );
+}
+
 export function Row({
   icon,
   tint,

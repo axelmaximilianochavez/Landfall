@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccountView } from '@/components/account-view';
 import { HomeTabBar, type HomeTab } from '@/components/home-tab-bar';
+import { InboxButton } from '@/components/inbox-button';
 import { AvatarStack } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
 import { TripConfirm } from '@/components/trip-confirm';
@@ -98,10 +99,15 @@ function TripsList({
       contentContainerClassName="gap-[18px] px-5 pb-7 pt-6"
       ListHeaderComponent={
         <View className="mb-[18px] flex-row items-center justify-between gap-4">
-          <Text variant="display">{t('Your events')}</Text>
-          <Button size="sm" className="rounded-[12px]" onPress={() => router.push('/trip/new')}>
-            <Text className="text-[14px]">{t('New event')}</Text>
-          </Button>
+          <Text variant="display" className="shrink">
+            {t('Your events')}
+          </Text>
+          <View className="flex-row items-center gap-3">
+            <InboxButton />
+            <Button size="sm" className="rounded-[12px]" onPress={() => router.push('/trip/new')}>
+              <Text className="text-[14px]">{t('New event')}</Text>
+            </Button>
+          </View>
         </View>
       }
       ListEmptyComponent={

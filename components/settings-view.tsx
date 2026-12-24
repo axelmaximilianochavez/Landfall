@@ -1,12 +1,12 @@
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, KeyboardAvoidingView, Linking, ScrollView, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, KeyboardAvoidingView, Linking, ScrollView } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { CurrencyList } from '@/components/currency-picker';
 import { FeedbackSheet } from '@/components/feedback-sheet';
 import { Postcard } from '@/components/postcard';
-import { Row, Rows, Toggle } from '@/components/ui/rows';
+import { Row, Rows, Section, Toggle } from '@/components/ui/rows';
 import { iconStroke } from '@/components/ui/tab-bar';
 import { Text } from '@/components/ui/text';
 import { TilePicker, type Tile } from '@/components/ui/tile-picker';
@@ -250,14 +250,5 @@ function FriendAlertsRow({ on, onChange }: { on: boolean; onChange: (on: boolean
       onPress={on && blocked ? () => Linking.openSettings() : undefined}
       right={<Toggle on={on && !blocked} disabled={busy} onChange={change} />}
     />
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View className="gap-[9px]">
-      <Text variant="label">{title}</Text>
-      {children}
-    </View>
   );
 }

@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { backupDatabase } from '../backup';
 import { db } from '../client';
 import { sync } from './engine';
+import { emptyInbox, loadInbox } from './inbox';
 import { emptyPhotoTrash, uploadPhotos, type PhotoFiles } from './photo-files';
 import { pushSoon } from './push-soon';
 import { supabaseRemote } from './remote';
@@ -71,6 +72,7 @@ async function runSync(pull: boolean) {
     const user = data.session?.user;
     if (!user) {
       setSyncStatus({ state: 'signed-out' });
+      emptyInbox();
       return;
     }
     setSyncStatus({ ...getSyncStatus(), state: 'syncing' });
@@ -86,6 +88,8 @@ async function runSync(pull: boolean) {
       reason: result.reason,
     });
     photosRunning ??= syncPhotos().finally(() => (photosRunning = null));
+    // Everything is synced, so a problem here is not worth a message.
+    if (pull) await loadInbox().catch(() => {});
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     setSyncStatus({ ...getSyncStatus(), state: 'error', error: message });

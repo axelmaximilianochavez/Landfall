@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
 import { useEffect } from 'react';
 
 import { useReminderSources } from '@/db/queries/reminders';
 import { notificationsSupported } from '@/lib/friend-alerts';
 import { useT } from '@/lib/i18n';
+import { openTrip } from '@/lib/open-trip';
 import { planReminders } from '@/lib/reminders';
 
 /**
@@ -34,15 +34,7 @@ export function Reminders() {
     import('@/lib/notify')
       .then((notify) => {
         if (!active) return;
-        unsubscribe = notify.listenForTaps(({ tripId, itemId, screen }) => {
-          if (itemId) {
-            router.push({ pathname: '/trip/[id]/item/[itemId]', params: { id: tripId, itemId } });
-            return;
-          }
-          router.push({ pathname: '/trip/[id]', params: { id: tripId } });
-          // On top of the trip, so Done or Back goes to it.
-          if (screen) router.push({ pathname: `/trip/[id]/${screen}`, params: { id: tripId } });
-        });
+        unsubscribe = notify.listenForTaps(openTrip);
       })
       .catch(() => {});
     return () => {

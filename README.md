@@ -74,6 +74,7 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 
 - **Friends' changes.** When someone changes a shared event, the others get one small notification, like "Ana updated Lisbon". Changes within 10 seconds are one message, and it never goes to the person who made the change. A new photo album always gets its own, "Ana added a photo album to Lisbon". Settings has a switch.
 - **Payments.** "Ana paid you" when a payment is marked as paid, and "Ana asks you to pay" from Settle up (once a day per person). A tap opens Settle up.
+- **Inbox.** The bell on the Events page keeps a list of what friends did, like "Ana added 2 expenses: Taxi, Tea", for 30 days. It says more than the notification, fills up also when notifications are off, and a tap opens the expense or the place. The server saves only who, what and when, and reads the names from the events ([`*_inbox.sql`](supabase/migrations/20261224200000_inbox.sql)).
 - **What is new.** A number on the event and its tabs counts friends' changes you have not opened yet, and a dot marks each one. Opening it clears it. Kept on the phone only.
 - **Automatic reminders.** Local notifications made from the itinerary: 3 hours before a flight or transport, 1 hour before a stay or activity. Change the plan and the reminders update.
 
@@ -219,6 +220,7 @@ Landfall/
 │   ├── index.tsx             # Sign-in screen (no accounts yet)
 │   ├── onboarding.tsx        # Three intro cards, shown once
 │   ├── dashboard.tsx         # Home: Events, Account and Settings tabs
+│   ├── inbox.tsx             # Notifications: what friends did, from the bell on Events
 │   ├── j/[code].tsx          # Where an invite link opens: sign in, see the event, join
 │   └── trip/
 │       ├── new.tsx           # New event: what it is, what it uses, dates, people

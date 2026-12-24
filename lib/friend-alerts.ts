@@ -17,8 +17,8 @@ export const notificationsSupported =
 // The address the server has for this phone, so it can be taken back.
 const KEY = 'landfall.push-token.v1';
 
-/** Takes a trip's "Ana updated Lisbon" off the phone, once the trip is open. */
-export async function clearFriendAlerts(tripId: string): Promise<void> {
+/** Takes "Ana updated Lisbon" off the phone, once the trip or the inbox is open. */
+export async function clearFriendAlerts(tripId?: string): Promise<void> {
   if (!notificationsSupported) return;
   const { dismissFriendAlerts } = await import('./notify');
   await dismissFriendAlerts(tripId);

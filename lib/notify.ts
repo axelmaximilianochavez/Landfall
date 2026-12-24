@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { getT, type Label } from '@/lib/i18n';
+import type { TripTarget } from '@/lib/open-trip';
 import { REMINDER_PREFIX, type Reminder } from '@/lib/reminders';
 
 /**
@@ -137,9 +138,7 @@ export async function clearNotifications(): Promise<void> {
 }
 
 /** A reminder opens its item, a payment Settle up, an album the details, any other change the trip. */
-export type NotificationTap = { tripId: string; itemId?: string; screen?: 'settle' | 'details' };
-
-function tapOf(response: Notifications.NotificationResponse | null): NotificationTap | null {
+function tapOf(response: Notifications.NotificationResponse | null): TripTarget | null {
   if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return null;
   const { tripId, itemId, screen } = response.notification.request.content.data ?? {};
   if (typeof tripId !== 'string') return null;
@@ -147,11 +146,11 @@ function tapOf(response: Notifications.NotificationResponse | null): Notificatio
   return screen === 'settle' || screen === 'details' ? { tripId, screen } : { tripId };
 }
 
-/** Removes the messages about this trip from the phone's list. */
-export async function dismissFriendAlerts(tripId: string): Promise<void> {
+/** Removes the messages about this trip, or about all, from the phone's list. */
+export async function dismissFriendAlerts(tripId?: string): Promise<void> {
   for (const { request } of await Notifications.getPresentedNotificationsAsync()) {
     const data = request.content.data;
-    if (data?.type === 'trip-change' && data.tripId === tripId) {
+    if (data?.type === 'trip-change' && (!tripId || data.tripId === tripId)) {
       await Notifications.dismissNotificationAsync(request.identifier);
     }
   }
@@ -169,7 +168,7 @@ export function listenForFriendAlerts(onAlert: () => void): () => void {
  * Calls `onTap` for the tap that launched the app, then for every tap after.
  * Returns the unsubscribe.
  */
-export function listenForTaps(onTap: (tap: NotificationTap) => void): () => void {
+export function listenForTaps(onTap: (tap: TripTarget) => void): () => void {
   const launch = Notifications.getLastNotificationResponse();
   const first = tapOf(launch);
   if (first) {

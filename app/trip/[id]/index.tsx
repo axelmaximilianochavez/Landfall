@@ -25,6 +25,7 @@ import { useFillPendingRates } from '@/db/queries/expense';
 import { invitePerson, markInvited, useTrip, type FullTrip } from '@/db/queries/trip';
 import { useSeen, useUnread } from '@/db/queries/unread';
 import type { UnreadKind } from '@/db/schema';
+import { useInboxSeen } from '@/db/sync/inbox';
 import { formatTripDates } from '@/lib/date';
 import { featureOn } from '@/lib/features';
 import { clearFriendAlerts } from '@/lib/friend-alerts';
@@ -83,6 +84,7 @@ export default function TripDetail() {
   useEffect(() => {
     clearFriendAlerts(id).catch(() => {});
   }, [id, unread.length]);
+  useInboxSeen(id);
 
   if (error || !trip) {
     return (
