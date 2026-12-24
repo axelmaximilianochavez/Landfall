@@ -1,6 +1,9 @@
 import { addDatabaseChangeListener } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 
+/** The last result of the queries that have a `keep` name. */
+const kept = new Map<string, unknown>();
+
 type LiveResult<T> = { data: T | undefined; error?: Error; updatedAt?: Date };
 
 /**
@@ -14,13 +17,19 @@ type LiveResult<T> = { data: T | undefined; error?: Error; updatedAt?: Date };
  *
  * Pass table names via getTableName(schema.x) rather than string literals, so
  * a rename cannot silently stop the updates.
+ *
+ * With a `keep` name, the last result shows at once the next time the screen
+ * opens, while the query runs again.
  */
 export function useLiveTables<T>(
   runQuery: () => PromiseLike<T>,
   tables: string[],
-  deps: unknown[] = []
+  deps: unknown[] = [],
+  keep?: string
 ): LiveResult<T> {
-  const [result, setResult] = useState<LiveResult<T>>({ data: undefined });
+  const [result, setResult] = useState<LiveResult<T>>(() => ({
+    data: keep ? (kept.get(keep) as T | undefined) : undefined,
+  }));
 
   useEffect(() => {
     let active = true;
@@ -29,6 +38,7 @@ export function useLiveTables<T>(
     const run = () => {
       Promise.resolve(runQuery()).then(
         (data) => {
+          if (keep) kept.set(keep, data);
           if (active) setResult({ data, updatedAt: new Date() });
         },
         (error: Error) => {

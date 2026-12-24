@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 import { DEFAULT_CURRENCY } from './money';
 
@@ -29,17 +29,37 @@ const EMPTY: Profile = {
   friendAlerts: true,
 };
 
-/** Reads the stored profile. A bad or unreadable record reads as blank. */
+// Read from storage once, then kept here, so every screen has it at once.
+let current: Profile | undefined;
+const listeners = new Set<() => void>();
+const get = () => current;
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
+function keep(next: Profile) {
+  current = next;
+  listeners.forEach((listener) => listener());
+}
+
+/** The stored profile. A bad or unreadable record reads as blank. */
 export async function loadProfile(): Promise<Profile> {
+  if (current) return current;
+  let stored = EMPTY;
   try {
     const raw = await AsyncStorage.getItem(KEY);
-    return raw ? { ...EMPTY, ...(JSON.parse(raw) as Partial<Profile>) } : EMPTY;
+    if (raw) stored = { ...EMPTY, ...(JSON.parse(raw) as Partial<Profile>) };
   } catch {
-    return EMPTY;
+    // Blank.
   }
+  // Saved while this was reading: that one is newer.
+  if (!current) keep(stored);
+  return current ?? stored;
 }
 
 export async function storeProfile(next: Profile): Promise<void> {
+  keep(next);
   await AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
 }
 
@@ -51,25 +71,12 @@ export async function storeProfile(next: Profile): Promise<void> {
  * Each trip still has its own `isSelf` person row — saving a name here is
  * what keeps those in step (see renameSelf in db/queries/account.ts).
  *
- * `profile` is undefined until the read resolves.
+ * `profile` is undefined only until the first read, when the app starts.
  */
 export function useProfile() {
-  const [profile, setProfile] = useState<Profile | undefined>(undefined);
-
+  const profile = useSyncExternalStore(subscribe, get, get);
   useEffect(() => {
-    let active = true;
-    loadProfile().then((stored) => {
-      if (active) setProfile(stored);
-    });
-    return () => {
-      active = false;
-    };
+    loadProfile();
   }, []);
-
-  const saveProfile = useCallback(async (next: Profile) => {
-    setProfile(next);
-    await storeProfile(next);
-  }, []);
-
-  return { profile, saveProfile };
+  return { profile, saveProfile: storeProfile };
 }

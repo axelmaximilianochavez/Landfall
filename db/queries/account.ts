@@ -49,7 +49,8 @@ export function useAccountSummary(today: string): { summary: AccountSummary | un
         },
       }),
     ACCOUNT_TABLES,
-    [today]
+    [today],
+    'account'
   );
 
   if (!data) return { summary: undefined, error };

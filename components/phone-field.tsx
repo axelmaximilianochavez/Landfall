@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import { COUNTRIES } from '@/lib/countries';
 import { useT } from '@/lib/i18n';
 import {
+  countriesByName,
   countryName,
   dialCode,
   flagOf,
@@ -19,10 +20,31 @@ import {
 import { useColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-/**
- * Country first, then the number. The country button opens a list you can
- * search; where the phone is goes on top.
- */
+/** Every country, in a list you can search. Where the phone is goes on top. */
+function CountryList({ value, onPick }: { value: CountryCode; onPick: (code: CountryCode) => void }) {
+  const t = useT();
+  const english = new Map(COUNTRIES.map((c) => [c.code, c.name]));
+  const codes = [...new Set([value, guessCountry(), ...countriesByName(t)])];
+  return (
+    <SearchList
+      items={codes.map((code) => ({
+        key: code,
+        lead: flagOf(code),
+        label: countryName(t, code),
+        trail: dialCode(code),
+        // The English name too, whatever the language.
+        terms: `${code} ${dialCode(code)} ${english.get(code) ?? ''}`,
+      }))}
+      selected={value}
+      onPick={(code) => onPick(code as CountryCode)}
+      placeholder={t('Search: Japan, Mexico, +82…')}
+      noMatch={(query) => t('No country matches “{query}”.', { query })}
+      leadClassName="w-[28px] text-[20px] leading-[24px]"
+    />
+  );
+}
+
+/** Country first, then the number. The country button opens the list. */
 export function PhoneField({
   country,
   onCountry,
@@ -38,16 +60,7 @@ export function PhoneField({
   const colors = useColors();
   const [open, setOpen] = useState(false);
 
-  const here = guessCountry();
-  const top = [...new Set([country, here])];
-  const english = new Map(COUNTRIES.map((c) => [c.code, c.name]));
-  const rest = COUNTRIES.filter((c) => !top.includes(c.code))
-    .map(({ code }) => ({ code, name: countryName(t, code) }))
-    .sort((a, b) => a.name.localeCompare(b.name, t.language));
-  const ordered = [...top.map((code) => ({ code, name: countryName(t, code) })), ...rest];
-
-  const pick = (code: string) => {
-    const next = code as CountryCode;
+  const pick = (next: CountryCode) => {
     onCountry(next);
     onText(formatTyping(text, next));
     setOpen(false);
@@ -85,23 +98,7 @@ export function PhoneField({
         />
       </View>
 
-      {open ? (
-        <SearchList
-          items={ordered.map((c) => ({
-            key: c.code,
-            lead: flagOf(c.code),
-            label: c.name,
-            trail: dialCode(c.code),
-            // The English name too, whatever the language.
-            terms: `${c.code} ${dialCode(c.code)} ${english.get(c.code) ?? ''}`,
-          }))}
-          selected={country}
-          onPick={pick}
-          placeholder={t('Search: Japan, Mexico, +82…')}
-          noMatch={(query) => t('No country matches “{query}”.', { query })}
-          leadClassName="w-[28px] text-[20px] leading-[24px]"
-        />
-      ) : null}
+      {open ? <CountryList value={country} onPick={pick} /> : null}
     </View>
   );
 }

@@ -22,6 +22,7 @@ import { Text } from '@/components/ui/text';
 import { useDatabaseInspector, useDatabaseMigrations } from '@/db';
 import { useSync } from '@/db/sync';
 import { useSavedLanguage, useT } from '@/lib/i18n';
+import { loadProfile } from '@/lib/profile';
 import { useColors, useSavedTheme } from '@/lib/theme';
 
 // Hold the splash screen until both the fonts and the schema are ready, so the
@@ -47,6 +48,11 @@ export default function RootLayout() {
     JetBrainsMono_500Medium,
     Caveat_500Medium,
   });
+
+  // Read it now, so the Account tab has your details the moment it opens.
+  useEffect(() => {
+    loadProfile();
+  }, []);
 
   const languageReady = useSavedLanguage();
   const themeReady = useSavedTheme();

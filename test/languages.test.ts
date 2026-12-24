@@ -11,7 +11,7 @@ import { es } from '../lib/i18n/es';
 import { ja } from '../lib/i18n/ja';
 import { CURRENCIES, currencyName } from '../lib/money';
 import { COUNTRIES } from '../lib/countries';
-import { countryName } from '../lib/phone';
+import { countriesByName, countryName } from '../lib/phone';
 import { planReminders } from '../lib/reminders';
 import { formatDayLabel } from '../lib/timeline';
 
@@ -63,6 +63,15 @@ test('currencies and countries have a name in every language', () => {
   for (const t of [JA, ES]) {
     for (const { code } of CURRENCIES) assert.notEqual(currencyName(t, code), code);
     for (const { code } of COUNTRIES) assert.notEqual(countryName(t, code), code);
+  }
+});
+
+test('the country lists are saved in A to Z order, so the phone never sorts them', () => {
+  for (const t of [EN, JA, ES]) {
+    const codes = countriesByName(t);
+    assert.deepEqual([...codes].sort(), COUNTRIES.map((c) => c.code).sort());
+    const names = codes.map((code) => countryName(t, code));
+    assert.deepEqual(names, [...names].sort(new Intl.Collator(t.language).compare));
   }
 });
 

@@ -28,6 +28,12 @@ export function countryName(t: T, country: CountryCode): string {
   return COUNTRIES.find((c) => c.code === country)?.name ?? country;
 }
 
+/** Every country, A to Z in the app's language. The lists are already in order. */
+export function countriesByName(t: T): CountryCode[] {
+  if (t.language === 'en') return COUNTRIES.map((c) => c.code);
+  return Object.keys(COUNTRY_NAMES[t.language]) as CountryCode[];
+}
+
 /**
  * Where the phone probably is. The time zone follows the network, so it moves
  * with you without asking for location. Then the language region, then US.

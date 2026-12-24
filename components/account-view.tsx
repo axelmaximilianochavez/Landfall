@@ -33,20 +33,20 @@ export function AccountView() {
       <ScrollView contentContainerClassName="gap-[22px] px-5 pb-7 pt-6" keyboardShouldPersistTaps="handled">
         <Text variant="display">{t('Account')}</Text>
 
-        {/* Mounted only once the stored profile is in, so the fields start from
-            it rather than syncing it in through an effect. */}
+        {/* The fields start from the stored profile, so it must be in. It is
+            read when the app starts (app/_layout.tsx). */}
         {profile ? <ProfileCard profile={profile} onSave={saveProfile} /> : null}
 
         <View className="flex-row gap-3">
-          <StatTile label={t('EVENTS')} value={summary?.tripCount ?? 0} />
-          <StatTile label={t('UPCOMING')} value={summary?.upcomingCount ?? 0} />
+          <StatTile label={t('EVENTS')} value={summary?.tripCount} />
+          <StatTile label={t('UPCOMING')} value={summary?.upcomingCount} />
         </View>
 
         <View className="gap-[9px]">
           <Text variant="label">{t('Your money')}</Text>
           {summary?.money.length ? (
             summary.money.map((totals) => <MoneyCard key={totals.currency} totals={totals} />)
-          ) : (
+          ) : !summary ? null : (
             <View className="bg-paper rounded-xl p-4">
               <Text variant="bodySm" className="text-muted-foreground">
                 {t('No expenses yet. Once you log some, what you paid and what you owe shows up here.')}
@@ -102,23 +102,21 @@ function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Pro
   const [phoneText, setPhoneText] = useState(
     () => (profile.phone && splitE164(profile.phone)?.national) || ''
   );
-  // What was last saved, so the button only wakes up for a real change.
-  const [saved, setSaved] = useState(profile);
 
   // An empty field removes the number; a half-typed one can't be saved.
   const phone = phoneText.trim() ? toE164(phoneText, country) : null;
   const phoneUnfinished = phoneText.trim() !== '' && phone === null;
 
   // The email comes from Google sign-in, so only the name and phone are editable.
-  const trimmed = { ...saved, name: name.trim(), phone };
-  const dirty = !phoneUnfinished && (trimmed.name !== saved.name || trimmed.phone !== saved.phone);
+  const trimmed = { ...profile, name: name.trim(), phone };
+  // The button only wakes up for a real change.
+  const dirty = !phoneUnfinished && (trimmed.name !== profile.name || trimmed.phone !== profile.phone);
 
   const save = () => {
     if (!dirty) return;
     onSave(trimmed);
     // An empty name would leave "" on every trip; "Me" is the existing default.
-    if (trimmed.name !== saved.name) renameSelf(trimmed.name || t('Me'));
-    setSaved(trimmed);
+    if (trimmed.name !== profile.name) renameSelf(trimmed.name || t('Me'));
   };
 
   return (
@@ -126,19 +124,19 @@ function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Pro
       <View className="flex-row items-center gap-4">
         <PersonAvatar
           index={0}
-          initial={initialOf(saved.name || t('Me'))}
-          photo={saved.photo}
+          initial={initialOf(profile.name || t('Me'))}
+          photo={profile.photo}
           size={56}
           fontSize={24}
           textClassName="font-display"
         />
         <View className="flex-1 gap-[3px]">
-          <Text variant="h3">{saved.name || t('Add your name')}</Text>
+          <Text variant="h3">{profile.name || t('Add your name')}</Text>
           <Text variant="bodySm" className="text-muted-foreground" numberOfLines={1}>
-            {saved.email || t('No email yet')}
+            {profile.email || t('No email yet')}
           </Text>
           <Text variant="caption">
-            {saved.email ? t('Signed in with Google') : t('Not signed in with Google')}
+            {profile.email ? t('Signed in with Google') : t('Not signed in with Google')}
           </Text>
         </View>
       </View>
@@ -171,7 +169,8 @@ function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Pro
   );
 }
 
-function StatTile({ label, value }: { label: string; value: number }) {
+/** `value` is empty for a moment, the first time it is counted. */
+function StatTile({ label, value = '–' }: { label: string; value?: number | string }) {
   return (
     <View className="bg-card flex-1 gap-[6px] rounded-xl p-4">
       <Text variant="monoSm">{label}</Text>
