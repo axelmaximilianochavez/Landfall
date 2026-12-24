@@ -103,6 +103,12 @@ export async function signOut(): Promise<void> {
   }
 }
 
+/** Takes Landfall off the person's Google account, after the account is deleted. */
+export async function disconnectGoogle(email: string): Promise<void> {
+  configure();
+  await GoogleOneTapSignIn.revokeAccess(email);
+}
+
 /** The stored user: undefined while reading, null when signed out. */
 export function useAuthUser(): AuthUser | null | undefined {
   const [user, setUser] = useState<AuthUser | null | undefined>(undefined);

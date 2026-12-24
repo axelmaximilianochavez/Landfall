@@ -1,4 +1,5 @@
-import { backupDatabaseSync, openDatabaseSync } from 'expo-sqlite';
+import { Directory, File } from 'expo-file-system';
+import { backupDatabaseSync, defaultDatabaseDirectory, openDatabaseSync } from 'expo-sqlite';
 
 import { DATABASE_NAME, sqliteDb } from './client';
 
@@ -16,4 +17,13 @@ export function backupDatabase(label: string): string {
     copy.closeSync();
   }
   return name;
+}
+
+/** Deletes every copy made by backupDatabase. */
+export function deleteBackups(): void {
+  const start = DATABASE_NAME.replace(/\.db$/, '-');
+  // The folder comes without file://, and Directory needs it.
+  for (const item of new Directory(`file://${defaultDatabaseDirectory}`).list()) {
+    if (item instanceof File && item.name.startsWith(start)) item.delete();
+  }
 }

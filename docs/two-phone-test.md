@@ -62,6 +62,7 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 42 | both | Open Settings on both phones and look at **Photo space used**. On phone 1 add a photo to a shared event and wait a minute. Then turn on airplane mode on phone 1, close the app and open Settings again. | Both phones count one more photo. Without internet, the last number is still there. |
 | 43 | 1 | Settings → **Send feedback**. Write a few words, tap outside, and open it again. Then **Send**. Try once more in airplane mode. | Your text is still there. After **Send** it says thank you, and the message is in Supabase: Table Editor, schema `private`, table `feedback`. In airplane mode it says it could not send, and keeps your text. |
 | 44 | 1 | Settings → **Privacy policy**. Go back, change the language, and open it again. | The page opens inside the app, in the language of the app. |
+| 45 | both | **Do this last, with a Google account you do not need.** Phone 2: make an event alone, and one that phone 1 joins, with an expense in it. Then Account → **Delete account**, tick the box and confirm. | Phone 2 starts again like a new app. Phone 1 keeps the shared event with the name and the expense, gets no message, and can now lock it. Signing in again on phone 2 shows no events. |
 
 ## If something fails
 

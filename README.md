@@ -89,6 +89,7 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 
 - **Send feedback.** A message box in Settings. It is saved in the database with the person's email, phone model and app version, up to 10 a day. Read them in the Supabase dashboard: Table Editor, schema `private`, table `feedback`.
 - **Privacy policy.** Settings opens a page on axelchavez.com, in the app's language ([`lib/privacy.ts`](lib/privacy.ts)). The text is in the portfolio repo, in `public/landfall/`. Change it when the app starts to save or send something new.
+- **Delete account.** At the bottom of the Account tab. Events nobody else joined are erased, with their photos. Shared events stay for the friends, with the person's name but without the account, and the friend who joined first takes over the ones they created. Then the phone is emptied ([`lib/delete-account.ts`](lib/delete-account.ts), [`*_delete_account.sql`](supabase/migrations/20261224180000_delete_account.sql)). For someone who writes to us, run `select private.erase_account('<user id>')` in the SQL editor: it returns photo files to remove in the dashboard first, then run it again. Do not use "Delete user" in the dashboard: it leaves their events behind.
 
 ## Tech stack
 

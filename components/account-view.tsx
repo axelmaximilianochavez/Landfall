@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
+import { DeleteAccountSheet } from '@/components/delete-account-sheet';
 import { PhoneField } from '@/components/phone-field';
 import { initialOf, PersonAvatar } from '@/components/ui/avatar-stack';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,7 @@ export function AccountView() {
   const t = useT();
   const { profile, saveProfile } = useProfile();
   const { summary } = useAccountSummary(toISODate(new Date()));
+  const [deleting, setDeleting] = useState(false);
 
   return (
     // Android draws edge-to-edge, so the keyboard covers the screen instead of
@@ -67,7 +69,11 @@ export function AccountView() {
         >
           <Text>{t('Log out')}</Text>
         </Button>
+        <Button variant="ghost" size="block" className="-mt-3" onPress={() => setDeleting(true)}>
+          <Text className="text-owed-strong">{t('Delete account')}</Text>
+        </Button>
       </ScrollView>
+      <DeleteAccountSheet visible={deleting} onClose={() => setDeleting(false)} />
     </KeyboardAvoidingView>
   );
 }

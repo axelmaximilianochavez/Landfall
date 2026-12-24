@@ -13,6 +13,7 @@ const TINT = {
   transit: { box: 'bg-transit-muted', icon: 'transitStrong' },
   stay: { box: 'bg-stay-muted', icon: 'stay' },
   place: { box: 'bg-place-muted', icon: 'placeStrong' },
+  owed: { box: 'bg-owed-muted', icon: 'owedStrong' },
 } as const;
 export type Tint = keyof typeof TINT;
 

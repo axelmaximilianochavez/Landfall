@@ -36,6 +36,7 @@ const PLAN = new Set(['segments', 'places', 'items', 'item_people']);
 export class FakeServer {
   private tables = new Map<string, Map<string, Row>>();
   private members = new Map<string, Set<string>>();
+  private deleted = new Set<string>();
   private clock = Date.UTC(2026, 11, 21) * 1000; // microseconds
   /** Runs before each download page, to change the server in the middle of a sync. */
   beforeChanges?: (table: string) => void;
@@ -78,6 +79,26 @@ export class FakeServer {
     this.write(userId, 'people', [{ ...old, user_id: userId, updated_at: updatedAt }]);
   }
 
+  /** Like delete_my_account: shared trips stay and get a new owner, the person loses the account. */
+  deleteAccount(userId: string) {
+    this.deleted.add(userId);
+    const change = (table: string, row: Row, values: Row) => {
+      this.clock += 1234;
+      const updated_at = Math.max(Date.now(), (row.updated_at as number) + 1);
+      this.table(table).set(row.id as string, { ...row, ...values, updated_at, server_updated_at: stamp(this.clock) });
+    };
+    for (const [tripId, users] of this.members) {
+      if (!users.delete(userId)) continue;
+      const [next] = users;
+      const trip = this.table('trips').get(tripId)!;
+      if (!next) this.table('trips').delete(tripId);
+      else if (trip.owner_user_id === userId) change('trips', trip, { owner_user_id: next });
+    }
+    for (const person of [...this.table('people').values()]) {
+      if (person.user_id === userId) change('people', person, { user_id: null, email: null, avatar_uri: null });
+    }
+  }
+
   /** Saves rows as `userId`. All or nothing, like one SQL statement. */
   write(userId: string, table: string, rows: Row[]) {
     for (const row of rows) {
@@ -91,6 +112,7 @@ export class FakeServer {
       }
       if (table === 'trips' && !this.table('trips').has(row.id as string)) {
         if (row.owner_user_id !== userId) throw new RejectedError('violates row-level security policy', '42501');
+        if (this.deleted.has(userId)) throw new RejectedError('violates foreign key constraint', '23503');
         continue;
       }
       // A new person is a typed name (no account) or yourself.

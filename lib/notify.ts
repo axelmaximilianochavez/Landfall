@@ -130,6 +130,11 @@ export function syncReminders(plan: Reminder[]) {
   queue = queue.then(() => reconcile(plan)).catch(() => {});
 }
 
+/** Takes back every reminder, and every message still on the phone's list. */
+export async function clearNotifications(): Promise<void> {
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  await Notifications.dismissAllNotificationsAsync();
+}
 
 /** A reminder opens its item, a payment Settle up, an album the details, any other change the trip. */
 export type NotificationTap = { tripId: string; itemId?: string; screen?: 'settle' | 'details' };

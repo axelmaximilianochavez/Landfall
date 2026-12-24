@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { backupDatabase } from '../backup';
 import { db } from '../client';
 import { sync } from './engine';
-import { emptyPhotoTrash, uploadPhotos } from './photo-files';
+import { emptyPhotoTrash, uploadPhotos, type PhotoFiles } from './photo-files';
 import { pushSoon } from './push-soon';
 import { supabaseRemote } from './remote';
 import { getSyncStatus, setSyncStatus, type SyncStatus } from './status';
@@ -21,6 +21,7 @@ const PULL_EVERY_MS = 60_000;
 
 const SYNCED = new Set(SYNC_TABLES.map((table) => table.name));
 
+let stopped = false;
 let running: Promise<SyncStatus> | null = null;
 let queued: { pull: boolean; done: Promise<SyncStatus>; finish: (status: SyncStatus) => void } | null = null;
 
@@ -50,7 +51,21 @@ export function requestSync(pull = true): Promise<SyncStatus> {
   return done;
 }
 
+/** Sends your last changes, then runs `work` with no sync at the same time. */
+export async function withoutSync(work: () => Promise<void>): Promise<void> {
+  await requestSync(false);
+  stopped = true;
+  try {
+    await running;
+    await photosRunning;
+    await work();
+  } finally {
+    stopped = false;
+  }
+}
+
 async function runSync(pull: boolean) {
+  if (stopped) return;
   try {
     const { data } = await supabase().auth.getSession();
     const user = data.session?.user;
@@ -70,14 +85,23 @@ async function runSync(pull: boolean) {
       refused: result.failed,
       reason: result.reason,
     });
-    syncPhotos();
+    photosRunning ??= syncPhotos().finally(() => (photosRunning = null));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     setSyncStatus({ ...getSyncStatus(), state: 'error', error: message });
   }
 }
 
-let photosRunning = false;
+let photosRunning: Promise<void> | null = null;
+
+/** The cloud, until the sync is stopped: then no new upload starts. */
+const files: PhotoFiles = {
+  ...photoStorage,
+  upload: async (uri, path) => {
+    if (stopped) throw new Error('Stopped');
+    return photoStorage.upload(uri, path);
+  },
+};
 
 /**
  * Uploads new photos and deletes old files, after the rows. Not part of the
@@ -85,19 +109,16 @@ let photosRunning = false;
  * that change syncs like any edit.
  */
 async function syncPhotos() {
-  if (photosRunning) return;
-  photosRunning = true;
   let photoError: string | undefined;
   try {
-    await emptyPhotoTrash(db, photoStorage);
-    await uploadPhotos(db, photoStorage, (photosLeft) => {
+    await emptyPhotoTrash(db, files);
+    await uploadPhotos(db, files, (photosLeft) => {
       if (photosLeft !== getSyncStatus().photosLeft) setSyncStatus({ ...getSyncStatus(), photosLeft });
     });
   } catch (error) {
     photoError = error instanceof Error ? error.message : String(error);
-  } finally {
-    photosRunning = false;
   }
+  if (stopped) return;
   if (photoError !== getSyncStatus().photoError) setSyncStatus({ ...getSyncStatus(), photoError });
 }
 

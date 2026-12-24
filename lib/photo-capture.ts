@@ -219,6 +219,11 @@ export async function keepPhoto(uri: string): Promise<string> {
   return copy.uri;
 }
 
+/** Deletes the app's own copies of pictures. Album photos stay: they are the user's. */
+export function deleteKeptPhotos(): void {
+  for (const dir of [keptDir(), new Directory(Paths.cache, 'ImagePicker')]) if (dir.exists) dir.delete();
+}
+
 /**
  * Deletes a picture only if it is one of the app's own copies. Album
  * photos stay: they are the user's, like on places.
