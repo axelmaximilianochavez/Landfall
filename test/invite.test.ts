@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { translatorFor } from '../lib/i18n';
 import { inviteLabel, inviteMessage, inviteTokenFrom, inviteUrl, isInviteToken } from '../lib/invite';
+import { similarName } from '../lib/person';
 
 const TOKEN = '99999999-9999-4999-8999-999999999999';
 
@@ -27,4 +28,20 @@ test('a scanned QR opens only if it is an invite', () => {
   assert.equal(inviteTokenFrom('https://example.com'), null);
   assert.equal(inviteTokenFrom(`https://example.com/landfall/join?t=${TOKEN}`), null);
   assert.equal(inviteTokenFrom(inviteUrl('not-a-token')), null);
+});
+
+test('a name that looks like one on the list is found, to ask "is this you?"', () => {
+  const list = ['Dani', 'José Pérez', '太郎'].map((name) => ({ name }));
+  for (const [typed, found] of [
+    ['Dani', 'Dani'],
+    [' DANI ', 'Dani'],
+    ['Daniel Gómez', 'Dani'],
+    ['Jose', 'José Pérez'],
+    ['山田 太郎', '太郎'],
+  ]) {
+    assert.equal(similarName(list, typed)?.name, found, typed);
+  }
+  for (const other of ['Axel Chavez', 'José Gómez', 'Mia', '', '  ']) {
+    assert.equal(similarName(list, other), undefined, other);
+  }
 });

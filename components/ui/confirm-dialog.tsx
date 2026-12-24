@@ -28,6 +28,7 @@ export function ConfirmDialog({
   cancelLabel,
   onConfirm,
   onCancel,
+  onDismiss = onCancel,
 }: {
   visible: boolean;
   action?: ConfirmAction;
@@ -40,6 +41,8 @@ export function ConfirmDialog({
   cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Tapping outside, or Android's back. Same as `onCancel` if left out. */
+  onDismiss?: () => void;
 }) {
   const t = useT();
   const colors = useColors();
@@ -52,11 +55,11 @@ export function ConfirmDialog({
       // Else the keyboard comes back when this closes, and moves the buttons.
       onShow={() => Keyboard.dismiss()}
       // Android's hardware back must dismiss, not fall through to the screen.
-      onRequestClose={onCancel}
+      onRequestClose={onDismiss}
       statusBarTranslucent
     >
-      {/* Tapping outside cancels, which is the safe outcome. */}
-      <Pressable onPress={onCancel} className="flex-1 items-center justify-center px-6">
+      {/* Tapping outside is always the safe outcome. */}
+      <Pressable onPress={onDismiss} className="flex-1 items-center justify-center px-6">
         <BlurView
           intensity={18}
           tint="dark"

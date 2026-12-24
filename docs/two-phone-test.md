@@ -23,7 +23,7 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 3 | 1 | Open the event → People → **Share**. Send the link to phone 2. | A link like `axelchavez.com/landfall/join?t=…` |
 | 4 | 2 | Close Landfall first. Tap the link. If the chat app opens its own browser, choose **Open in Chrome**. Tap **Open in Landfall**. | The app opens on "You're invited to an event". |
 | 5 | 2 | **Continue with Google**. | Event name, dates and people show. |
-| 6 | 2 | Under "Are you already in the event?", pick the typed name. **Join event**. | The event opens with the same flights, trains, stays, places and expenses as phone 1. Photos appear a moment later, once phone 1 has uploaded them. The shared expense is theirs. |
+| 6 | 2 | Under "Are you one of these people?", pick the typed name. **Join as <name>**. | The event opens with the same flights, trains, stays, places and expenses as phone 1. Photos appear a moment later, once phone 1 has uploaded them. The shared expense is theirs. |
 | 7 | 1 | Wait 1 minute, or **Sync now**. People tab. | No second copy of your friend. |
 | 8 | 2 | Add an expense. | On phone 1 within about 1 minute. |
 | 9 | 1 | Change the event title. | On phone 2 within about 1 minute. |
@@ -55,6 +55,8 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 35 | both | Phone 1: tap the event's name → **Photos** → **Take photo**. Then close and open phone 2. | The event shows a number, and a dot is next to **Details**. The photo is there, and opening the page clears them. |
 | 36 | both | Phone 2: add an expense. Phone 1: Details → **What this event uses**. | **Expenses** and **Photos** say "In use" and cannot be turned off. Remove the expense and the switch works. It asks first, and the Money tab goes away on both phones. |
 | 37 | 1 | Open a trip from before this version, one with photos. | Everything is still there, and all the switches are on. |
+| 38 | both | Phone 1: make an event and add your friend's name in People. Phone 2: open the invite. | **Join event** is off until you pick a name or **I'm not on this list**. Pick the second one and keep a name like the one on the list: it asks "Are you <name>?". **Yes, that's me** joins, and People has no second copy. |
+| 39 | both | Phone 1: make an event with nobody else in it. Phone 2: open the invite. | No list. Type your name and **Join event**. |
 
 ## If something fails
 

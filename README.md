@@ -63,7 +63,7 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 
 ### Share the costs
 
-- **People.** Add who is in the event, and share an invite link. Your friend signs in with Google and joins. If you already typed their name, they pick it, and what was logged for it becomes theirs. The link goes to a small page on axelchavez.com/landfall/join (in the portfolio repo) that opens the app.
+- **People.** Add who is in the event, and share an invite link. Your friend signs in with Google and joins. If you already typed some names, the app first asks if they are one of them. If they pick theirs, what was logged for it becomes theirs. If not, they type their own. The link goes to a small page on axelchavez.com/landfall/join (in the portfolio repo) that opens the app.
 - **Expenses.** Log what each person paid and split it equally. Two expenses in one event cannot have the same name.
 - **Currency.** Choose the currency for an event's totals when you make it. Settings has the one new events start with. Expenses can be in any currency.
 - **Exact splits.** ¥1,000 between 3 people is ¥334 / ¥333 / ¥333. The split is worked out once and saved, so the balances always add up.

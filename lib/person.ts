@@ -1,5 +1,6 @@
 import type { Person } from '@/db/schema';
 
+import { nameKey } from './expense-name';
 import { getT } from './i18n';
 
 /**
@@ -31,4 +32,26 @@ export function displayNameOf(person: Person): string {
 
 export function initialOfPerson(person: Person): string {
   return (displayNameOf(person)[0] ?? '?').toUpperCase();
+}
+
+/** The words of a name, without accents: 'José Pérez' -> ['jose', 'perez']. */
+const wordsOf = (name: string) =>
+  nameKey(name)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .split(' ')
+    .filter(Boolean);
+
+/** Every word of one name starts, or is the start of, a word of the other. */
+const fits = (some: string[], all: string[]) =>
+  some.every((word) => all.some((other) => other.startsWith(word) || word.startsWith(other)));
+
+/** Someone who may be the same person: 'Dani' for 'Daniel Pérez'. Only good for asking. */
+export function similarName<T extends { name: string }>(people: T[], name: string): T | undefined {
+  const mine = wordsOf(name);
+  if (!mine.length) return undefined;
+  return people.find((person) => {
+    const theirs = wordsOf(person.name);
+    return theirs.length > 0 && (fits(mine, theirs) || fits(theirs, mine));
+  });
 }
