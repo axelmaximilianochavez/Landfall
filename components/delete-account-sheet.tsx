@@ -54,7 +54,8 @@ export function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onC
     <Sheet
       visible={visible}
       // Too late to stop it.
-      onClose={() => !deleting && onClose()}
+      locked={deleting}
+      onClose={onClose}
       onShow={() => {
         setSure(false);
         setProblem(null);
