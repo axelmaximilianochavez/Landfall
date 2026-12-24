@@ -61,6 +61,7 @@ On its first sync, phone 1 makes a backup of the database (`landfall-before-sync
 | 41 | both | Close the app on phone 1. Phone 2: join an event phone 1 created, then add an expense right away. Wait 15 seconds and edit it. | Phone 1 gets three notifications: "<name> joined <event>", then "<name> updated <event>" twice. The second one takes the place of the first in the list. |
 | 42 | both | Open Settings on both phones and look at **Photo space used**. On phone 1 add a photo to a shared event and wait a minute. Then turn on airplane mode on phone 1, close the app and open Settings again. | Both phones count one more photo. Without internet, the last number is still there. |
 | 43 | 1 | Settings → **Send feedback**. Write a few words, tap outside, and open it again. Then **Send**. Try once more in airplane mode. | Your text is still there. After **Send** it says thank you, and the message is in Supabase: Table Editor, schema `private`, table `feedback`. In airplane mode it says it could not send, and keeps your text. |
+| 44 | 1 | Settings → **Privacy policy**. Go back, change the language, and open it again. | The page opens inside the app, in the language of the app. |
 
 ## If something fails
 

@@ -88,6 +88,7 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 ### Talk to us
 
 - **Send feedback.** A message box in Settings. It is saved in the database with the person's email, phone model and app version, up to 10 a day. Read them in the Supabase dashboard: Table Editor, schema `private`, table `feedback`.
+- **Privacy policy.** Settings opens a page on axelchavez.com, in the app's language ([`lib/privacy.ts`](lib/privacy.ts)). The text is in the portfolio repo, in `public/landfall/`. Change it when the app starts to save or send something new.
 
 ## Tech stack
 

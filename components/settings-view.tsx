@@ -1,3 +1,4 @@
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AppState, KeyboardAvoidingView, Linking, ScrollView, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -5,7 +6,6 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { CurrencyList } from '@/components/currency-picker';
 import { FeedbackSheet } from '@/components/feedback-sheet';
 import { Postcard } from '@/components/postcard';
-import { Badge } from '@/components/ui/badge';
 import { Row, Rows, Toggle } from '@/components/ui/rows';
 import { iconStroke } from '@/components/ui/tab-bar';
 import { Text } from '@/components/ui/text';
@@ -18,6 +18,7 @@ import { notificationsSupported, setFriendAlerts } from '@/lib/friend-alerts';
 import { plural, setLanguage, useT, type Label, type Language } from '@/lib/i18n';
 import { currencyName } from '@/lib/money';
 import { formatSpace } from '@/lib/photo-limit';
+import { privacyUrl } from '@/lib/privacy';
 import { useProfile } from '@/lib/profile';
 import { setTheme, useTheme, type Theme } from '@/lib/theme';
 
@@ -81,7 +82,7 @@ const THEMES: (Tile<Theme> & { label: Label })[] = [
   },
 ];
 
-/** The Settings tab on the home screen. What says "Soon" is layout only. */
+/** The Settings tab on the home screen. */
 export function SettingsView() {
   const t = useT();
   const { lastSyncedAt } = useSyncStatus();
@@ -184,7 +185,13 @@ export function SettingsView() {
               caption={t('A problem, an idea, or something you like')}
               onPress={() => setWriting(true)}
             />
-            <Row icon="shield-check-outline" tint="place" label={t('Privacy policy')} right={<Soon />} />
+            <Row
+              icon="shield-check-outline"
+              tint="place"
+              label={t('Privacy policy')}
+              caption={t('What we save, and who can see it')}
+              onPress={() => WebBrowser.openBrowserAsync(privacyUrl(t.language)).catch(() => {})}
+            />
             <Row icon="information-outline" tint="place" label={t('Version')} value={appVersion()} />
           </Rows>
         </Section>
@@ -253,9 +260,4 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       {children}
     </View>
   );
-}
-
-function Soon() {
-  const t = useT();
-  return <Badge label={t('Soon')} variant="transit" className="self-center px-[8px] py-[3px]" />;
 }

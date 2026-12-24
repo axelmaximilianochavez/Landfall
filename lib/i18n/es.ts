@@ -18,7 +18,6 @@ export const es = {
   Skip: 'Omitir',
   Add: 'Agregar',
   New: 'Nuevo',
-  Soon: 'Pronto',
   Name: 'Nombre',
   Date: 'Fecha',
   Time: 'Hora',
@@ -631,6 +630,7 @@ export const es = {
   'Thank you! We got your message.': '¡Gracias! Recibimos tu mensaje.',
   'You sent a lot of messages today. Please try again tomorrow.': 'Enviaste muchos mensajes hoy. Inténtalo de nuevo mañana.',
   'Privacy policy': 'Política de privacidad',
+  'What we save, and who can see it': 'Qué guardamos y quién puede verlo',
   Version: 'Versión',
 
   // Reminders on the phone

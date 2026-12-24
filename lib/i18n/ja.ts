@@ -20,7 +20,6 @@ export const ja: Record<Key, string> = {
   Skip: 'スキップ',
   Add: '追加',
   New: '新着',
-  Soon: '近日公開',
   Name: '名前',
   Date: '日付',
   Time: '時刻',
@@ -633,6 +632,7 @@ export const ja: Record<Key, string> = {
   'Thank you! We got your message.': 'ありがとうございます！メッセージを受け取りました。',
   'You sent a lot of messages today. Please try again tomorrow.': '今日はたくさん送信されています。明日もう一度お試しください。',
   'Privacy policy': 'プライバシーポリシー',
+  'What we save, and who can see it': '保存する情報と、見られる人',
   Version: 'バージョン',
 
   // Reminders on the phone
