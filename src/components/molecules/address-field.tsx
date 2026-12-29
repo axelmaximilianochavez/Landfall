@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Keyboard, Pressable, View } from 'react-native';
 
-import { usePlaceSearch, type Suggestion } from '@/api/places';
+import { usePlaceSearch } from '@/api/places/places';
+import type { Suggestion } from '@/api/places/places-types';
 import { Input } from '@/components/atoms/input';
 import { Skeleton, TextBone } from '@/components/atoms/skeleton';
 import { Text } from '@/components/atoms/text';

@@ -1,3 +1,5 @@
+import { prettifyError, type ZodType } from 'zod';
+
 import { ExpectedError } from './error';
 import { getT } from './i18n';
 
@@ -30,4 +32,14 @@ export async function fetchInTime(
     if (late.aborted) lost.name = 'AbortError';
     throw lost;
   }
+}
+
+/**
+ * Checks an answer from the internet with its Zod schema, so a wrong one stops
+ * here. `text` is for people. The log gets the wrong field, never its value.
+ */
+export function readAnswer<T>(schema: ZodType<T>, answer: unknown, text?: string): T {
+  const read = schema.safeParse(answer);
+  if (read.success) return read.data;
+  throw new Error(text ?? getT()('Something went wrong. Try again.'), { cause: new Error(prettifyError(read.error)) });
 }

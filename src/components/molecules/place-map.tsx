@@ -1,6 +1,6 @@
 import { Pressable } from 'react-native';
 
-import { staticMapUrl } from '@/api/places';
+import { staticMapUrl } from '@/api/places/places';
 import { PhotoFrame } from '@/components/atoms/photo-frame';
 import { useT } from '@/lib/i18n';
 import { useIsDark } from '@/theme';

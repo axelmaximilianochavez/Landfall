@@ -13,55 +13,21 @@
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 
 import { addDays, toISODate } from '@/lib/date';
-import { fetchInTime } from '@/lib/online';
+import { fetchInTime, readAnswer } from '@/lib/online';
 
-import { MINUTE, retryOnce } from './query-client';
+import { MINUTE, retryOnce } from '../query-client';
+import { forecastAnswer, type WeatherAnswer } from './weather-types';
 
 const BASE = 'https://api.open-meteo.com/v1/forecast';
 /** The API's own window, checked against a live request: today −92 … today +15. */
 const PAST_DAYS = 92;
 const FUTURE_DAYS = 15;
 
-export type Weather = {
-  /** 'YYYY-MM-DD' in the place's own timezone. */
-  date: string;
-  /** True when this is today, with a live temperature. */
-  isNow: boolean;
-  /** WMO weather code, for the icon and the label. */
-  code: number;
-  /** Day or night right now. Only meaningful when isNow. */
-  isDay: boolean;
-  currentC: number | null;
-  maxC: number;
-  minC: number;
-  /** Local wall-clock, 'HH:MM'. */
-  sunrise: string;
-  sunset: string;
-};
-
-/**
- * No `weather` when the date is outside what the API knows. `availableFrom` is
- * set when the date is simply too far ahead yet.
- */
-export type WeatherAnswer = { weather?: Weather; availableFrom?: string };
-
-type ApiResponse = {
-  current?: { temperature_2m?: number; weather_code?: number; is_day?: number };
-  daily?: {
-    time?: string[];
-    weather_code?: number[];
-    temperature_2m_max?: number[];
-    temperature_2m_min?: number[];
-    sunrise?: string[];
-    sunset?: string[];
-  };
-};
-
 /** Throws when the API does not answer. No `date`: the weather right now. */
 async function getWeather(lat: number, lng: number, date: string | null): Promise<WeatherAnswer> {
+  // The device's today is close enough to the place's for a ±1 day window.
+  const today = toISODate(new Date());
   if (date) {
-    // The device's today is close enough to the place's for a ±1 day window.
-    const today = toISODate(new Date());
     const lastForecastDay = addDays(today, FUTURE_DAYS);
     if (date > lastForecastDay) {
       return { availableFrom: addDays(date, -FUTURE_DAYS) };
@@ -86,24 +52,27 @@ async function getWeather(lat: number, lng: number, date: string | null): Promis
 
   const response = await fetchInTime(`${BASE}?${params.toString()}`);
   if (!response.ok) throw new Error(`Weather failed (${response.status})`);
-  const data = (await response.json()) as ApiResponse;
-  const daily = data.daily;
-  const day = daily?.time?.[0];
-  if (!daily || !day) throw new Error('Weather has no days');
+  const { current, daily } = readAnswer(forecastAnswer, await response.json());
+  const code = current?.weather_code ?? daily.weather_code[0];
+  const maxC = daily.temperature_2m_max[0];
+  const minC = daily.temperature_2m_min[0];
+  // The last day comes some hours later for places far to the west, like Hawaii.
+  if (code === null || maxC === null || minC === null) {
+    return date && date > today ? { availableFrom: addDays(today, 1) } : {};
+  }
 
-  const current = date ? undefined : data.current;
   return {
     weather: {
-      date: day,
+      date: daily.time[0],
       isNow: !date,
-      code: current?.weather_code ?? daily.weather_code?.[0] ?? 0,
-      isDay: current ? current.is_day !== 0 : true,
+      code,
+      isDay: current?.is_day !== 0,
       currentC: current?.temperature_2m ?? null,
-      maxC: daily.temperature_2m_max?.[0] ?? 0,
-      minC: daily.temperature_2m_min?.[0] ?? 0,
+      maxC,
+      minC,
       // '2026-10-14T06:38' -> '06:38'
-      sunrise: daily.sunrise?.[0]?.slice(11, 16) ?? '',
-      sunset: daily.sunset?.[0]?.slice(11, 16) ?? '',
+      sunrise: daily.sunrise[0].slice(11, 16),
+      sunset: daily.sunset[0].slice(11, 16),
     },
   };
 }

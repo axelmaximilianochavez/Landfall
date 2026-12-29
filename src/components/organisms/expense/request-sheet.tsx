@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { useAskToPay, type AskResult } from '@/api/ask-to-pay';
+import { useAskToPay } from '@/api/ask-to-pay/ask-to-pay';
+import type { AskResult } from '@/api/ask-to-pay/ask-to-pay-types';
 import { Button } from '@/components/atoms/button';
 import { Text } from '@/components/atoms/text';
 import { Field, TextField } from '@/components/molecules/field';

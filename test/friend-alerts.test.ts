@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { askToPay } from '../src/api/ask-to-pay';
+import { askToPay } from '../src/api/ask-to-pay/ask-to-pay';
 import { clearFriendAlerts, setFriendAlerts } from '../src/lib/friend-alerts';
 import { listenForTaps } from '../src/lib/notify';
 import { phone, shown, tap } from './shims/expo-notifications';

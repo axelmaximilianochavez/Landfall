@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { useEffect } from 'react';
 
-import { getRate } from '@/api/exchange-rate';
+import { getRate } from '@/api/exchange-rate/exchange-rate';
 import { toISODate } from '@/lib/date';
 import { logError } from '@/lib/error';
 import { getT } from '@/lib/i18n';

@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
-import { useWeather, type Weather } from '@/api/weather';
+import { useWeather } from '@/api/weather/weather';
+import type { Weather } from '@/api/weather/weather-types';
 import { Icon, type IconName } from '@/components/atoms/icon';
 import { Bone, Skeleton, TextBone } from '@/components/atoms/skeleton';
 import { Text } from '@/components/atoms/text';

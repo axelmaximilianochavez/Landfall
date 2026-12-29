@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { FEEDBACK_MAX, useSendFeedback } from '@/api/feedback';
+import { FEEDBACK_MAX, useSendFeedback } from '@/api/feedback/feedback';
 import { Button } from '@/components/atoms/button';
 import { Input } from '@/components/atoms/input';
 import { Text } from '@/components/atoms/text';

@@ -32,8 +32,15 @@ A folder may only use the ones below it in this table. Types are free to use any
 | A small piece used in many places | `src/components/molecules/` | Gets everything by props, never reads the database |
 | One basic element | `src/components/atoms/` | Text, button, icon. Styles come from variants |
 | State of a form or screen | `src/hooks/use-….ts` | No JSX |
-| Something from the internet | `src/api/<service>.ts` | The call and its hook in one file: `useQuery` to read, `useMutation` to send. Pick a `staleTime`, and no `retry` when a call can cost money. Waiting for it: see Loading below. Events do not go here: read them from `src/db/queries/`. Sync is in `src/db/sync/`, sign-in in `src/lib/auth.ts` |
+| Something from the internet | `src/api/<service>/` | Two files. `<service>.ts`: the call and its hook, `useQuery` to read, `useMutation` to send. `<service>-types.ts`: the Zod schemas of the answers, and the types. Pick a `staleTime`, and no `retry` when a call can cost money. Waiting for it: see Loading below. Events do not go here: read them from `src/db/queries/`. Sync is in `src/db/sync/`, sign-in in `src/lib/auth.ts` |
 | A rule or a calculation | `src/lib/` | No React when possible, so it can be tested |
+
+Answers from the internet:
+
+- Never trust one with `as`. Check it with `readAnswer(schema, answer)` (`src/lib/online.ts`): it gives back the right type, or throws.
+- Do not write the type of an answer by hand: `type X = z.infer<typeof x>`. Types that only our app makes, like `FlightInfo`, need no schema.
+- Put only the fields we use in a schema. One that can be missing is `.nullish()`, so it does not break the rest.
+- Look at a real answer first, also for odd cases like the last day or nothing found.
 
 Loading:
 

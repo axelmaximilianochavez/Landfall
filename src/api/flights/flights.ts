@@ -11,98 +11,21 @@ import { useMutation } from '@tanstack/react-query';
 
 import { ExpectedError, messageOf } from '@/lib/error';
 import { getT } from '@/lib/i18n';
-import { fetchInTime } from '@/lib/online';
+import { fetchInTime, readAnswer } from '@/lib/online';
+
+import { flightsAnswer, type FlightAnswer, type FlightEnd, type FlightInfo } from './flights-types';
 
 const HOST = 'aerodatabox.p.rapidapi.com';
 
-/** Only the parts of the payload we use. */
-type ApiTime = { utc?: string; local?: string };
-type ApiAirport = {
-  iata?: string;
-  icao?: string;
-  name?: string;
-  shortName?: string;
-  municipalityName?: string;
-  countryCode?: string;
-  timeZone?: string;
-  location?: { lat?: number; lon?: number };
-};
-type ApiEnd = {
-  airport?: ApiAirport;
-  scheduledTime?: ApiTime;
-  revisedTime?: ApiTime;
-  predictedTime?: ApiTime;
-  terminal?: string;
-  gate?: string;
-  checkInDesk?: string;
-  baggageBelt?: string;
-};
-export type ApiFlight = {
-  number?: string;
-  status?: string;
-  departure?: ApiEnd;
-  arrival?: ApiEnd;
-  aircraft?: { model?: string; reg?: string };
-  airline?: { name?: string; iata?: string };
-  greatCircleDistance?: { km?: number };
-  lastUpdatedUtc?: string;
-};
-
-/** One flight leg, flattened into what the form and the detail screen need. */
-export type FlightInfo = {
-  number: string;
-  airline: string | null;
-  aircraft: string | null;
-  distanceKm: number | null;
-  status: string | null;
-
-  fromIata: string | null;
-  fromName: string | null;
-  fromCity: string | null;
-  fromCountry: string | null;
-  fromTerminal: string | null;
-  fromGate: string | null;
-  fromLat: number | null;
-  fromLon: number | null;
-  /** Local wall-clock at the airport, 'YYYY-MM-DD' and 'HH:MM'. */
-  departDate: string | null;
-  departTime: string | null;
-
-  toIata: string | null;
-  toName: string | null;
-  toCity: string | null;
-  toCountry: string | null;
-  toTerminal: string | null;
-  toGate: string | null;
-  toLat: number | null;
-  toLon: number | null;
-  arriveDate: string | null;
-  arriveTime: string | null;
-
-  /**
-   * Live revisions, kept apart from the scheduled times above.
-   *
-   * The plan is built on the schedule; a revised or predicted time is what is
-   * happening today. Folding them together would make the itinerary's own
-   * duration drift every time the flight is delayed.
-   */
-  departRevisedTime: string | null;
-  arriveRevisedTime: string | null;
-
-  /** Minutes in the air on the schedule, from UTC so timezones cannot skew it. */
-  durationMinutes: number | null;
-  checkedAt: string;
-};
-
 /** '2026-09-10 08:20+09:00' -> { date: '2026-09-10', time: '08:20' } */
-function splitLocal(value?: string): { date: string | null; time: string | null } {
+function splitLocal(value?: string | null): { date: string | null; time: string | null } {
   if (!value) return { date: null, time: null };
   const match = value.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
   return match ? { date: match[1], time: match[2] } : { date: null, time: null };
 }
 
 /** '2026-09-09 23:20Z' -> epoch ms, or null. */
-function utcMs(value?: string): number | null {
+function utcMs(value?: string | null): number | null {
   if (!value) return null;
   const iso = value.trim().replace(' ', 'T').replace(/Z$/, 'Z');
   const ms = Date.parse(iso.endsWith('Z') ? iso : `${iso}Z`);
@@ -110,49 +33,49 @@ function utcMs(value?: string): number | null {
 }
 
 /** The most current time the API has, when one differs from the schedule. */
-function revisedTime(end?: ApiEnd): ApiTime | undefined {
-  return end?.revisedTime ?? end?.predictedTime;
+function revisedTime(end: FlightEnd) {
+  return end.revisedTime ?? end.predictedTime;
 }
 
-function toFlightInfo(flight: ApiFlight, now: Date = new Date()): FlightInfo {
+function toFlightInfo(flight: FlightAnswer, now: Date = new Date()): FlightInfo {
   const dep = flight.departure;
   const arr = flight.arrival;
-  const depLocal = splitLocal(dep?.scheduledTime?.local);
-  const arrLocal = splitLocal(arr?.scheduledTime?.local);
+  const depLocal = splitLocal(dep.scheduledTime?.local);
+  const arrLocal = splitLocal(arr.scheduledTime?.local);
 
   // Duration is the scheduled block time, not today's delay.
-  const depMs = utcMs(dep?.scheduledTime?.utc);
-  const arrMs = utcMs(arr?.scheduledTime?.utc);
+  const depMs = utcMs(dep.scheduledTime?.utc);
+  const arrMs = utcMs(arr.scheduledTime?.utc);
 
   const depRevised = splitLocal(revisedTime(dep)?.local);
   const arrRevised = splitLocal(revisedTime(arr)?.local);
 
   return {
-    number: (flight.number ?? '').replace(/\s+/g, ' ').trim(),
+    number: flight.number.replace(/\s+/g, ' ').trim(),
     airline: flight.airline?.name ?? null,
     aircraft: flight.aircraft?.model ?? null,
     distanceKm: flight.greatCircleDistance?.km ?? null,
     status: flight.status ?? null,
 
-    fromIata: dep?.airport?.iata ?? null,
-    fromName: dep?.airport?.name ?? null,
-    fromCity: dep?.airport?.municipalityName ?? null,
-    fromCountry: dep?.airport?.countryCode ?? null,
-    fromTerminal: dep?.terminal ?? null,
-    fromGate: dep?.gate ?? null,
-    fromLat: dep?.airport?.location?.lat ?? null,
-    fromLon: dep?.airport?.location?.lon ?? null,
+    fromIata: dep.airport.iata ?? null,
+    fromName: dep.airport.name ?? null,
+    fromCity: dep.airport.municipalityName ?? null,
+    fromCountry: dep.airport.countryCode ?? null,
+    fromTerminal: dep.terminal ?? null,
+    fromGate: dep.gate ?? null,
+    fromLat: dep.airport.location?.lat ?? null,
+    fromLon: dep.airport.location?.lon ?? null,
     departDate: depLocal.date,
     departTime: depLocal.time,
 
-    toIata: arr?.airport?.iata ?? null,
-    toName: arr?.airport?.name ?? null,
-    toCity: arr?.airport?.municipalityName ?? null,
-    toCountry: arr?.airport?.countryCode ?? null,
-    toTerminal: arr?.terminal ?? null,
-    toGate: arr?.gate ?? null,
-    toLat: arr?.airport?.location?.lat ?? null,
-    toLon: arr?.airport?.location?.lon ?? null,
+    toIata: arr.airport.iata ?? null,
+    toName: arr.airport.name ?? null,
+    toCity: arr.airport.municipalityName ?? null,
+    toCountry: arr.airport.countryCode ?? null,
+    toTerminal: arr.terminal ?? null,
+    toGate: arr.gate ?? null,
+    toLat: arr.airport.location?.lat ?? null,
+    toLon: arr.airport.location?.lon ?? null,
     arriveDate: arrLocal.date,
     arriveTime: arrLocal.time,
 
@@ -198,22 +121,23 @@ export async function lookupFlight(flightNumber: string, date: string): Promise<
   });
   // The free plan limits per second as well as per month.
   if (response.status === 429) throw new ExpectedError(t('Too many lookups just now — try again in a moment.'));
-  if (!response.ok && response.status !== 404) {
+  // 204 is what it answers when that number does not fly that day.
+  const none = response.status === 204 || response.status === 404;
+  if (!response.ok && !none) {
     throw new Error(t('Lookup failed ({status}).', { status: response.status }));
   }
 
-  const flights = response.status === 404 ? [] : await readFlights(response);
+  const flights = none ? [] : await readFlights(response);
   if (!flights.length) throw new ExpectedError(t('No {number} found on that date.', { number }));
   return flights;
 }
 
 async function readFlights(response: Response): Promise<FlightInfo[]> {
-  try {
-    const payload = (await response.json()) as ApiFlight[] | ApiFlight;
-    return [payload].flat().filter(Boolean).map((flight) => toFlightInfo(flight));
-  } catch (cause) {
-    throw new Error(getT()('Could not reach the flight service.'), { cause });
-  }
+  const text = getT()('Could not reach the flight service.');
+  const answer: unknown = await response.json().catch((cause) => {
+    throw new Error(text, { cause });
+  });
+  return readAnswer(flightsAnswer, [answer].flat(), text).map((flight) => toFlightInfo(flight));
 }
 
 /** Asks for a flight by its number and day, only when you press the button: the free plan is limited. */

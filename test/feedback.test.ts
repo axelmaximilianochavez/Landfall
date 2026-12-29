@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { sendFeedback } from '../src/api/feedback';
+import { sendFeedback } from '../src/api/feedback/feedback';
 import { setLanguage } from '../src/lib/i18n';
 
 process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://server.test';
@@ -26,6 +26,8 @@ test('feedback goes to the server with the version and the phone', async () => {
 test('when it is not sent, the person is told why', async () => {
   globalThis.fetch = async () => Response.json('too_many');
   await assert.rejects(sendFeedback('Hi'), /try again tomorrow/);
+  globalThis.fetch = async () => Response.json(null);
+  await assert.rejects(sendFeedback('Hi'), /Something went wrong/);
   globalThis.fetch = async () => {
     throw new TypeError('Network request failed');
   };

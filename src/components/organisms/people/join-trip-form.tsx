@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import type { InvitePreview } from '@/api/invites';
+import type { InvitePreview } from '@/api/invites/invites-types';
 import { Avatar, AvatarStack } from '@/components/atoms/avatar';
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';

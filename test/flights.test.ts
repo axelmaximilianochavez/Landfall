@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { lookupFlight } from '../src/api/flights';
+import { lookupFlight } from '../src/api/flights/flights';
 import { setLanguage } from '../src/lib/i18n';
 
 process.env.EXPO_PUBLIC_AERODATABOX_KEY = 'test-key';
@@ -28,16 +28,27 @@ test('every leg of the number comes back, one or many', async () => {
   assert.equal((await lookupFlight('TR885', '2027-01-16')).length, 1);
 });
 
+test('what the service does not know is left empty', async () => {
+  const flight = leg('NRT', 'SIN');
+  answer([{ ...flight, status: null, aircraft: { model: null }, arrival: { airport: { iata: null } } }]);
+  const [{ status, aircraft, toIata, arriveTime, durationMinutes }] = await lookupFlight('TR885', '2027-01-16');
+  assert.deepEqual([status, aircraft, toIata, arriveTime, durationMinutes], [null, null, null, null, null]);
+});
+
 test('each problem has its own text to show', async () => {
   const look = () => lookupFlight('TR885', '2027-01-16');
   answer({}, 404);
   await assert.rejects(look(), /No TR885 found on that date/);
   answer([]);
   await assert.rejects(look(), /No TR885 found on that date/);
+  globalThis.fetch = async () => new Response(null, { status: 204 });
+  await assert.rejects(look(), /No TR885 found on that date/);
   answer({}, 429);
   await assert.rejects(look(), /Too many lookups/);
   answer({}, 500);
   await assert.rejects(look(), /Lookup failed \(500\)/);
+  answer({ message: 'You are not subscribed to this API.' });
+  await assert.rejects(look(), /Could not reach the flight service/);
   globalThis.fetch = async () => new Response('not json');
   await assert.rejects(look(), /Could not reach the flight service/);
   globalThis.fetch = async () => {

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useInvitePreview, useJoinEvent } from '@/api/invites';
+import { useInvitePreview, useJoinEvent } from '@/api/invites/invites';
 import { Button } from '@/components/atoms/button';
 import { LandfallLogo } from '@/components/atoms/landfall-logo';
 import { Text } from '@/components/atoms/text';

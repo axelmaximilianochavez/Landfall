@@ -24,32 +24,16 @@ import { useRef } from 'react';
 
 import { getT, useT } from '@/lib/i18n';
 import { newId } from '@/lib/id';
-import { fetchInTime } from '@/lib/online';
 import { DARK_MAP_QUERY } from '@/lib/map-style';
+import { fetchInTime, readAnswer } from '@/lib/online';
 import type { PickedPlace } from '@/lib/pin';
 import { light } from '@/theme/palette';
+
+import { placeAnswer, suggestionsAnswer, type Suggestion } from './places-types';
 
 const BASE = 'https://places.googleapis.com/v1';
 
 const placesKey = () => process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY || undefined;
-
-export type Suggestion = {
-  placeId: string;
-  /** 'Gwangjang Market' */
-  mainText: string;
-  /** '88 Changgyeonggung-ro, Jongno District, Seoul' */
-  secondaryText: string;
-};
-
-type AutocompleteResponse = {
-  suggestions?: {
-    placePrediction?: {
-      placeId?: string;
-      text?: { text?: string };
-      structuredFormat?: { mainText?: { text?: string }; secondaryText?: { text?: string } };
-    };
-  }[];
-};
 
 async function autocomplete(
   input: string,
@@ -74,9 +58,9 @@ async function autocomplete(
   });
   if (!response.ok) throw new Error(`Autocomplete failed (${response.status})`);
 
-  const payload = (await response.json()) as AutocompleteResponse;
-  return (payload.suggestions ?? []).flatMap(({ placePrediction: p }) =>
-    p?.placeId
+  const { suggestions } = readAnswer(suggestionsAnswer, await response.json());
+  return suggestions.flatMap(({ placePrediction: p }) =>
+    p
       ? [
           {
             placeId: p.placeId,
@@ -108,15 +92,7 @@ async function placeDetails(suggestion: Suggestion, sessionToken: string): Promi
   );
   if (!response.ok) throw new Error(`Place details failed (${response.status})`);
 
-  const place = (await response.json()) as {
-    id?: string;
-    formattedAddress?: string;
-    location?: { latitude?: number; longitude?: number };
-  };
-  if (place.location?.latitude == null || place.location.longitude == null) {
-    throw new Error('That place has no location.');
-  }
-
+  const place = readAnswer(placeAnswer, await response.json());
   return {
     name: suggestion.mainText,
     address: place.formattedAddress ?? suggestion.secondaryText,

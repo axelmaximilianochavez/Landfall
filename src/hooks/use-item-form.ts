@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
-import { useFlightLookup, type FlightInfo } from '@/api/flights';
+import { useFlightLookup } from '@/api/flights/flights';
+import type { FlightInfo } from '@/api/flights/flights-types';
 import { createItem, updateItem, type FullTrip, type TimelineItem } from '@/db/queries/trip';
 import {
   applyFlightInfo,

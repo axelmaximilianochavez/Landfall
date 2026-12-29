@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { getInvite } from '@/api/invites';
+import { getInvite } from '@/api/invites/invites';
 import { Button } from '@/components/atoms/button';
 import { Text } from '@/components/atoms/text';
 import { Field, TextField } from '@/components/molecules/field';

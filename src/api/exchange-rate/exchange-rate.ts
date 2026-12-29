@@ -13,9 +13,10 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import { toISODate } from '@/lib/date';
-import { fetchInTime } from '@/lib/online';
+import { fetchInTime, readAnswer } from '@/lib/online';
 
-import { MINUTE, queryClient, retryOnce } from './query-client';
+import { MINUTE, queryClient, retryOnce } from '../query-client';
+import { currencyApiAnswer, frankfurterAnswer } from './exchange-rate-types';
 
 const FRANKFURTER = 'https://api.frankfurter.dev/v1';
 const BACKUP = 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api';
@@ -23,35 +24,28 @@ const BACKUP = 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api';
 /** 1 `from` in `to` on `date` ('YYYY-MM-DD'). Throws when no source answers. */
 async function fetchRate(from: string, to: string, date: string): Promise<number> {
   if (from === to) return 1;
-  const rate = (await fetchFrankfurter(from, to, date)) ?? (await fetchBackup(from, to, date));
-  if (rate === null) throw new Error(`No rate from ${from} to ${to}`);
-  return rate;
+  // The backup is the last source, so its error is the one to throw.
+  return (await fetchFrankfurter(from, to, date)) ?? fetchBackup(from, to, date);
 }
 
 async function fetchFrankfurter(from: string, to: string, date: string): Promise<number | null> {
   try {
     const response = await fetchInTime(`${FRANKFURTER}/${date}?from=${from}&to=${to}`);
     if (!response.ok) return null;
-    const data = (await response.json()) as { rates?: Record<string, number> };
-    return validRate(data.rates?.[to]);
+    return readAnswer(frankfurterAnswer(to), await response.json()).rates[to];
   } catch {
     return null;
   }
 }
 
-async function fetchBackup(from: string, to: string, date: string): Promise<number | null> {
+async function fetchBackup(from: string, to: string, date: string): Promise<number> {
   // Each day is an npm version. Today's may not be out yet, so use latest.
   const version = date >= toISODate(new Date()) ? 'latest' : date;
-  const base = from.toLowerCase();
-  // The last source, so its error is the one to throw.
+  const [base, target] = [from.toLowerCase(), to.toLowerCase()];
+  const problem = `No rate from ${from} to ${to}`;
   const response = await fetchInTime(`${BACKUP}@${version}/v1/currencies/${base}.json`);
-  if (!response.ok) return null;
-  const data = (await response.json()) as Record<string, Record<string, number> | undefined>;
-  return validRate(data[base]?.[to.toLowerCase()]);
-}
-
-function validRate(rate: unknown): number | null {
-  return typeof rate === 'number' && Number.isFinite(rate) && rate > 0 ? rate : null;
+  if (!response.ok) throw new Error(problem);
+  return readAnswer(currencyApiAnswer(base, target), await response.json(), problem)[base][target];
 }
 
 const rateQuery = (from: string, to: string, date: string) =>

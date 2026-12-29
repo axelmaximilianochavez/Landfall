@@ -1,4 +1,4 @@
-import type { FlightInfo } from '@/api/flights';
+import type { FlightInfo } from '@/api/flights/flights-types';
 import type { TimelineItem } from '@/db/queries/trip';
 import type { ItemDetails, ItemKind } from '@/db/schema';
 

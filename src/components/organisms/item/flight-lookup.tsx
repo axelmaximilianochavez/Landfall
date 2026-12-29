@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 
-import type { FlightInfo } from '@/api/flights';
+import type { FlightInfo } from '@/api/flights/flights-types';
 import { Button } from '@/components/atoms/button';
 import { Text } from '@/components/atoms/text';
 import type { ItemFormModel } from '@/hooks/use-item-form';

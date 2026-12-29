@@ -3,9 +3,9 @@ import { afterEach, beforeEach, mock, test } from 'node:test';
 
 import { focusManager, QueryObserver } from '@tanstack/react-query';
 
-import { getRate } from '../src/api/exchange-rate';
+import { getRate } from '../src/api/exchange-rate/exchange-rate';
 import { MINUTE, queryClient } from '../src/api/query-client';
-import { weatherQuery } from '../src/api/weather';
+import { weatherQuery } from '../src/api/weather/weather';
 
 const NOON = Date.parse('2027-01-16T12:00:00');
 let calls: string[] = [];
@@ -34,7 +34,14 @@ const wait = async (ms: number) => {
 
 const sunny = (degrees: number) => ({
   current: { temperature_2m: degrees, weather_code: 0, is_day: 1 },
-  daily: { time: ['2027-01-16'], temperature_2m_max: [9], temperature_2m_min: [1] },
+  daily: {
+    time: ['2027-01-16'],
+    weather_code: [0],
+    temperature_2m_max: [9 as number | null],
+    temperature_2m_min: [1 as number | null],
+    sunrise: ['2027-01-16T06:58'],
+    sunset: ['2027-01-16T16:52'],
+  },
 });
 
 beforeEach(() => {
@@ -100,6 +107,26 @@ test('a day too far away needs no call', async () => {
   assert.deepEqual(far, { availableFrom: '2027-02-14' });
   assert.deepEqual(await queryClient.fetchQuery(weatherQuery(36.65, 138.18, '2026-01-01')), {});
   assert.equal(calls.length, 0);
+});
+
+test('a day with no numbers yet says when it opens, and never shows 0 degrees', async () => {
+  const empty = sunny(5);
+  Object.assign(empty.daily, { weather_code: [null], temperature_2m_max: [null], temperature_2m_min: [null] });
+  online(() => empty);
+  const lastDay = await queryClient.fetchQuery(weatherQuery(21.3, -157.8, '2027-01-31'));
+  assert.deepEqual(lastDay, { availableFrom: '2027-01-17' });
+  assert.deepEqual(await queryClient.fetchQuery(weatherQuery(21.3, -157.8, '2027-01-02')), {});
+
+  online(() => ({ daily: { time: ['2027-01-20'] } }));
+  const failed = assert.rejects(queryClient.fetchQuery(weatherQuery(21.3, -157.8, '2027-01-20')), /Something went wrong/);
+  await settle();
+  await wait(MINUTE);
+  await failed;
+});
+
+test('a rate that is not a number above 0 is not used', async () => {
+  online((url) => (url.includes('frankfurter') ? { rates: { JPY: 0 } } : { eur: { jpy: 162, usd: 'n/a' } }));
+  assert.equal(await getRate('EUR', 'JPY', '2027-01-10'), 162);
 });
 
 test('a rate comes from the backup when the first one does not have it, once', async () => {

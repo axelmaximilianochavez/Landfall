@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Share, View } from 'react-native';
 
-import { useInviteLink } from '@/api/invites';
+import { useInviteLink } from '@/api/invites/invites';
 import { Button } from '@/components/atoms/button';
 import { Skeleton, TextBone } from '@/components/atoms/skeleton';
 import { Text } from '@/components/atoms/text';

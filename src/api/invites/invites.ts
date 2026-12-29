@@ -7,19 +7,11 @@ import { KEEP_IF_LEFT_MS, savedInvite, saveInvite } from '@/db/sync/saved-invite
 import { ExpectedError, messageOf } from '@/lib/error';
 import { getT } from '@/lib/i18n';
 import { newId } from '@/lib/id';
+import { readAnswer } from '@/lib/online';
 import { getSession, serverError, supabase } from '@/lib/supabase';
 
-import { queryClient } from './query-client';
-
-/** What an invite link shows before you join (public.invite_preview). */
-export type InvitePreview = {
-  tripId: string;
-  title: string;
-  startDate: string | null;
-  endDate: string | null;
-  /** People on the trip. `linked`: they have an account. */
-  people: { id: string; name: string; linked: boolean }[];
-};
+import { queryClient } from '../query-client';
+import { invitePreview, inviteRow, joinedTrip, type InvitePreview } from './invites-types';
 
 /**
  * A good link for the trip from the server: one with 3+ days left, or a new
@@ -58,8 +50,9 @@ function makeInvite(tripId: string) {
   return supabase().from('trip_invites').insert({ trip_id: tripId }).select('token, expires_at').single();
 }
 
-function save(tripId: string, row: { token: string; expires_at: string }): string {
-  return saveInvite(tripId, row.token, Date.parse(row.expires_at));
+function save(tripId: string, row: unknown): string {
+  const { token, expires_at } = readAnswer(inviteRow, row);
+  return saveInvite(tripId, token, Date.parse(expires_at));
 }
 
 /** Stops every link for the trip, then makes a new one. */
@@ -76,13 +69,7 @@ async function resetInvite(tripId: string): Promise<string> {
 async function previewInvite(token: string): Promise<InvitePreview> {
   const { data, error } = await supabase().rpc('invite_preview', { invite_token: token });
   if (error) throw inviteError(error);
-  return {
-    tripId: data.trip_id,
-    title: data.title,
-    startDate: data.start_date,
-    endDate: data.end_date,
-    people: data.people,
-  };
+  return readAnswer(invitePreview, data);
 }
 
 /**
@@ -102,8 +89,9 @@ async function joinWithInvite({ token, name, meId }: {
     claim_person_id: meId,
   });
   if (error) throw inviteError(error);
+  const tripId = readAnswer(joinedTrip, data);
   const status = await requestSync();
-  return { tripId: data as string, downloaded: status.state === 'idle' };
+  return { tripId, downloaded: status.state === 'idle' };
 }
 
 // Our functions raise P0002 for a bad link and 42501 when signed out.
