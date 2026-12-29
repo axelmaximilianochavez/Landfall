@@ -1,4 +1,4 @@
-import type { AntDesign } from '@expo/vector-icons';
+import type AntDesign from '@expo/vector-icons/AntDesign';
 import type { ComponentProps } from 'react';
 
 import type { ItemKind } from '@/db/schema';

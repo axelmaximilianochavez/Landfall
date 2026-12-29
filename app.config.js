@@ -11,6 +11,7 @@
  * git-ignored: EAS passes its path in GOOGLE_SERVICES_JSON, and on a computer
  * it sits in this folder. Without it the app builds, but gets no such messages.
  */
+const { withGradleProperties } = require('expo/config-plugins');
 const { existsSync } = require('node:fs');
 const path = require('node:path');
 
@@ -18,11 +19,27 @@ const googleServicesFile = [process.env.GOOGLE_SERVICES_JSON, './google-services
   (file) => file && existsSync(path.resolve(__dirname, file))
 );
 
+/** Keeps the app small. The phone types are in eas.json, as a store build needs them all. */
+const SMALL = {
+  // Leaves out the Java code nobody uses. Test the APK after a new library.
+  'android.enableMinifyInReleaseBuilds': 'true',
+  // For React Native's own <Image>. Ours is expo-image.
+  'expo.gif.enabled': 'false',
+  'expo.webp.enabled': 'false',
+};
+const withSmallApp = (config) =>
+  withGradleProperties(config, (build) => {
+    build.modResults = build.modResults.filter(({ key }) => !(key in SMALL));
+    for (const [key, value] of Object.entries(SMALL)) build.modResults.push({ type: 'property', key, value });
+    return build;
+  });
+
 module.exports = ({ config }) => ({
   ...config,
   android: { ...config.android, ...(googleServicesFile ? { googleServicesFile } : {}) },
   plugins: [
     ...(config.plugins ?? []),
     ['react-native-maps', { androidGoogleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY }],
+    withSmallApp,
   ],
 });
