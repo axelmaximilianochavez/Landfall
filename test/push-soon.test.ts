@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, mock, test } from 'node:test';
 
-import { PUSH_AFTER_MS, pushSoon } from '../db/sync/push-soon';
+import { PUSH_AFTER_MS, pushSoon } from '../src/db/sync/push-soon';
 
 let pushes = 0;
 let background = false;

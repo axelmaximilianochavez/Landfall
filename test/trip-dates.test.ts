@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { tripProgress } from '../lib/date';
+import { tripProgress } from '../src/lib/date';
 
 const on = (today: string) => tripProgress('2027-03-03', '2027-03-14', new Date(`${today}T15:00:00`));
 

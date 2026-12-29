@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 
-import { createExpense, deleteExpense } from '../db/queries/expense';
-import { addPhoto, removePhoto } from '../db/queries/photos';
-import { createItem, deleteItem, findTrip, type FullTrip } from '../db/queries/trip';
-import { createTrip, setFeature, setTripAlbum } from '../db/queries/trips';
-import { uploadPhotos } from '../db/sync/photo-files';
-import { EVENT_KINDS, FEATURES, featureOn, featureUsed } from '../lib/features';
+import { createExpense, deleteExpense } from '../src/db/queries/expense';
+import { addPhoto, removePhoto } from '../src/db/queries/photos';
+import { createItem, deleteItem, findTrip, type FullTrip } from '../src/db/queries/trip';
+import { createTrip, setFeature, setTripAlbum } from '../src/db/queries/trips';
+import { uploadPhotos } from '../src/db/sync/photo-files';
+import { EVENT_KINDS, FEATURES, featureOn, featureUsed } from '../src/lib/features';
 import { setupDatabase } from './db';
 
 const phone = await setupDatabase();

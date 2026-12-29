@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { translatorFor } from '../lib/i18n';
-import { inviteLabel, inviteMessage, inviteTokenFrom, inviteUrl, isInviteToken } from '../lib/invite';
-import { similarName } from '../lib/person';
+import { translatorFor } from '../src/lib/i18n';
+import { inviteLabel, inviteMessage, inviteTokenFrom, inviteUrl, isInviteToken } from '../src/lib/invite';
+import { similarName } from '../src/lib/person';
 
 const TOKEN = '99999999-9999-4999-8999-999999999999';
 

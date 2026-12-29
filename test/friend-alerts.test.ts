@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { askToPay } from '../api/ask-to-pay';
-import { clearFriendAlerts, setFriendAlerts } from '../lib/friend-alerts';
-import { listenForTaps } from '../lib/notify';
+import { askToPay } from '../src/api/ask-to-pay';
+import { clearFriendAlerts, setFriendAlerts } from '../src/lib/friend-alerts';
+import { listenForTaps } from '../src/lib/notify';
 import { phone, shown, tap } from './shims/expo-notifications';
 
 process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://server.test';

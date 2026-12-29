@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { KEEP_IF_LEFT_MS, saveInvite, savedInvite } from '../db/sync/saved-invites';
+import { KEEP_IF_LEFT_MS, saveInvite, savedInvite } from '../src/db/sync/saved-invites';
 import { setupDatabase } from './db';
 
 await setupDatabase();

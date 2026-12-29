@@ -1,4 +1,4 @@
-/* The colours are in lib/palette.js. */
+/* The colours are in theme/palette.js. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

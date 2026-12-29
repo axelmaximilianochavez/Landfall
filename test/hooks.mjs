@@ -28,7 +28,7 @@ export async function resolve(specifier, context, next) {
   }
 
   let base;
-  if (specifier.startsWith('@/')) base = path.join(root, specifier.slice(2));
+  if (specifier.startsWith('@/')) base = path.join(root, 'src', specifier.slice(2));
   else if (specifier.startsWith('.') && context.parentURL?.startsWith('file:')) {
     const parent = fileURLToPath(context.parentURL);
     if (isOurs(parent)) base = path.resolve(path.dirname(parent), specifier);

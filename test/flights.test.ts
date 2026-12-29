@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { lookupFlight } from '../api/flights';
-import { setLanguage } from '../lib/i18n';
+import { lookupFlight } from '../src/api/flights';
+import { setLanguage } from '../src/lib/i18n';
 
 process.env.EXPO_PUBLIC_AERODATABOX_KEY = 'test-key';
 setLanguage('en');

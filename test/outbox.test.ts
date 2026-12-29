@@ -5,8 +5,8 @@ import { test } from 'node:test';
 
 import { eq } from 'drizzle-orm';
 
-import { createTrip } from '../db/queries/trips';
-import { trips } from '../db/schema';
+import { createTrip } from '../src/db/queries/trips';
+import { trips } from '../src/db/schema';
 import journal from '../drizzle/meta/_journal.json';
 import { setupDatabase } from './db';
 

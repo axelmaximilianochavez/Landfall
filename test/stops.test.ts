@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { TimelineItem } from '../db/queries/trip';
-import type { Segment } from '../db/schema';
-import { translatorFor } from '../lib/i18n';
-import { changedStops, followOrder, moveTo, type Stop } from '../lib/stops';
-import { groupTimeline } from '../lib/timeline';
+import type { TimelineItem } from '../src/db/queries/trip';
+import type { Segment } from '../src/db/schema';
+import { translatorFor } from '../src/lib/i18n';
+import { changedStops, followOrder, moveTo, type Stop } from '../src/lib/stops';
+import { groupTimeline } from '../src/lib/timeline';
 
 const stop = (id: string, startDate: string | null = null, endDate: string | null = null): Stop => ({
   id,

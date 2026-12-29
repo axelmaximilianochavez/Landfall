@@ -3,14 +3,14 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 
-import { renameSelf } from '../db/queries/account';
-import { createExpense } from '../db/queries/expense';
-import { createItem, findTrip, isOnTrip, saveStops, updateItem } from '../db/queries/trip';
-import { createTrip, deleteTrip, setTripAlbum, setTripLock } from '../db/queries/trips';
-import { OtherAccountError, pull, sync } from '../db/sync/engine';
-import { pairId } from '../lib/id';
-import { rateToMicros } from '../lib/money';
-import { isCreator, isMyTrip } from '../lib/trip-friends';
+import { renameSelf } from '../src/db/queries/account';
+import { createExpense } from '../src/db/queries/expense';
+import { createItem, findTrip, isOnTrip, saveStops, updateItem } from '../src/db/queries/trip';
+import { createTrip, deleteTrip, setTripAlbum, setTripLock } from '../src/db/queries/trips';
+import { OtherAccountError, pull, sync } from '../src/db/sync/engine';
+import { pairId } from '../src/lib/id';
+import { rateToMicros } from '../src/lib/money';
+import { isCreator, isMyTrip } from '../src/lib/trip-friends';
 import { setupDatabase, setupPhone } from './db';
 import { FakeServer } from './fake-server';
 

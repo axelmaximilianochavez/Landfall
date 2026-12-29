@@ -3,9 +3,9 @@ import { afterEach, beforeEach, mock, test } from 'node:test';
 
 import { focusManager, QueryObserver } from '@tanstack/react-query';
 
-import { getRate } from '../api/exchange-rate';
-import { MINUTE, queryClient } from '../api/query-client';
-import { weatherQuery } from '../api/weather';
+import { getRate } from '../src/api/exchange-rate';
+import { MINUTE, queryClient } from '../src/api/query-client';
+import { weatherQuery } from '../src/api/weather';
 
 const NOON = Date.parse('2027-01-16T12:00:00');
 let calls: string[] = [];

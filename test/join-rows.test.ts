@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { createExpense, updateExpense, type ExpenseChanges } from '../db/queries/expense';
-import { createItem, findTrip, updateItem } from '../db/queries/trip';
-import { createTrip } from '../db/queries/trips';
-import { pairId } from '../lib/id';
+import { createExpense, updateExpense, type ExpenseChanges } from '../src/db/queries/expense';
+import { createItem, findTrip, updateItem } from '../src/db/queries/trip';
+import { createTrip } from '../src/db/queries/trips';
+import { pairId } from '../src/lib/id';
 import { setupDatabase } from './db';
 
 const { raw } = await setupDatabase();

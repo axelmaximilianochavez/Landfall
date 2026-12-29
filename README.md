@@ -42,7 +42,7 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 ### Make an event
 
 - **Pick what it is.** Trip, day plan, hangout or only expenses. Each one is a quick start that turns on what you need. A day plan or a hangout has one date, and no destinations.
-- **Check what you need.** Timeline, expenses and photos can be on or off, now or later in Details. A part with something in it stays on until you remove everything in it, so nothing is ever hidden ([`lib/features.ts`](lib/features.ts)).
+- **Check what you need.** Timeline, expenses and photos can be on or off, now or later in Details. A part with something in it stays on until you remove everything in it, so nothing is ever hidden ([`src/lib/features.ts`](src/lib/features.ts)).
 
 ### Plan it
 
@@ -58,7 +58,7 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 - **Weather.** The forecast for each stay or place on the day you are there.
 - **Place details.** A small map of the place and a link to open it in Google Maps.
 - **Photos.** Take photos of a stay or place in the app (or of the event itself, when it has no timeline), or pick them from the gallery. New ones are saved to a "Landfall" album on the phone, with the location where each one was taken. A small copy goes to a private Supabase Storage bucket, so the friends in the event see them too, and can save them to their own phone. Settings shows how many photos your events have, and the space they take.
-- **Event details.** Tap the event's name to see it as a boarding pass, with the stops, the people and the group's shared Google Photos album. Landfall keeps only the link of the album ([`lib/album.ts`](lib/album.ts)).
+- **Event details.** Tap the event's name to see it as a boarding pass, with the stops, the people and the group's shared Google Photos album. Landfall keeps only the link of the album ([`src/lib/album.ts`](src/lib/album.ts)).
 - **Locking the plan.** Everyone in an event can change it. The person who created it can lock the plan: flights, stays, places, destinations and the album then stay as they are, for everyone. Expenses, payments and photos still work. The server checks it too ([`*_trip_lock.sql`](supabase/migrations/20261223223000_trip_lock.sql)).
 
 ### Share the costs
@@ -89,8 +89,8 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 ### Talk to us
 
 - **Send feedback.** A message box in Settings. It is saved in the database with the person's email, phone model and app version, up to 10 a day. Read them in the Supabase dashboard: Table Editor, schema `private`, table `feedback`.
-- **Privacy policy.** Settings opens a page on axelchavez.com, in the app's language ([`lib/privacy.ts`](lib/privacy.ts)). The text is in the portfolio repo, in `public/landfall/`. Change it when the app starts to save or send something new.
-- **Delete account.** At the bottom of the Account tab. Events nobody else joined are erased, with their photos. Shared events stay for the friends, with the person's name but without the account, and the friend who joined first takes over the ones they created. Then the phone is emptied ([`lib/delete-account.ts`](lib/delete-account.ts), [`*_delete_account.sql`](supabase/migrations/20261224180000_delete_account.sql)). For someone who writes to us, run `select private.erase_account('<user id>')` in the SQL editor: it returns photo files to remove in the dashboard first, then run it again. Do not use "Delete user" in the dashboard: it leaves their events behind.
+- **Privacy policy.** Settings opens a page on axelchavez.com, in the app's language ([`src/lib/privacy.ts`](src/lib/privacy.ts)). The text is in the portfolio repo, in `public/landfall/`. Change it when the app starts to save or send something new.
+- **Delete account.** At the bottom of the Account tab. Events nobody else joined are erased, with their photos. Shared events stay for the friends, with the person's name but without the account, and the friend who joined first takes over the ones they created. Then the phone is emptied ([`src/lib/delete-account.ts`](src/lib/delete-account.ts), [`*_delete_account.sql`](supabase/migrations/20261224180000_delete_account.sql)). For someone who writes to us, run `select private.erase_account('<user id>')` in the SQL editor: it returns photo files to remove in the dashboard first, then run it again. Do not use "Delete user" in the dashboard: it leaves their events behind.
 
 ## Tech stack
 
@@ -100,9 +100,9 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 | Navigation | [Expo Router](https://docs.expo.dev/router/introduction/) (file-based, typed routes), React Navigation bottom tabs |
 | Styling | [NativeWind](https://www.nativewind.dev) 4 (Tailwind CSS for React Native), shadcn-style UI components with `class-variance-authority` and `tailwind-merge` |
 | Data | `expo-sqlite`, [Drizzle ORM](https://orm.drizzle.team) with `drizzle-kit` migrations, Drizzle Studio plugin |
-| Online data | [TanStack Query](https://tanstack.com/query) 5, for everything a screen asks the internet ([`api/`](api)), with React Suspense and skeletons while it loads |
+| Online data | [TanStack Query](https://tanstack.com/query) 5, for everything a screen asks the internet ([`src/api/`](src/api)), with React Suspense and skeletons while it loads |
 | Maps and drawing | `react-native-maps`, `react-native-svg` |
-| Errors | React error boundaries around the app, every screen and the parts that can fail alone. They are only logged on the phone for now ([`lib/error.ts`](lib/error.ts)) |
+| Errors | React error boundaries around the app, every screen and the parts that can fail alone. They are only logged on the phone for now ([`src/lib/error.ts`](src/lib/error.ts)) |
 | Motion | Reanimated 4, Gesture Handler, `expo-haptics` |
 | Device | `expo-notifications`, `expo-image-picker`, `expo-media-library`, `expo-location`, `expo-clipboard` |
 | Fonts | Inter, Space Grotesk, JetBrains Mono, Caveat (Expo Google Fonts) |
@@ -113,15 +113,15 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 
 | Service | Used for | Key | Cost | Code |
 |---|---|---|---|---|
-| [AeroDataBox](https://aerodatabox.com) (RapidAPI) | Flight lookup by flight number | AeroDataBox key | RapidAPI plan | [`api/flights.ts`](api/flights.ts) |
-| [Google Places API (New)](https://developers.google.com/maps/documentation/places/web-service/op-overview) | Address search and place details | Google key | Pay as you go | [`api/places.ts`](api/places.ts) |
-| [Google Maps Static API](https://developers.google.com/maps/documentation/maps-static/overview) | Small map image on a place | Google key | Pay as you go | [`api/places.ts`](api/places.ts) |
+| [AeroDataBox](https://aerodatabox.com) (RapidAPI) | Flight lookup by flight number | AeroDataBox key | RapidAPI plan | [`src/api/flights.ts`](src/api/flights.ts) |
+| [Google Places API (New)](https://developers.google.com/maps/documentation/places/web-service/op-overview) | Address search and place details | Google key | Pay as you go | [`src/api/places.ts`](src/api/places.ts) |
+| [Google Maps Static API](https://developers.google.com/maps/documentation/maps-static/overview) | Small map image on a place | Google key | Pay as you go | [`src/api/places.ts`](src/api/places.ts) |
 | [Maps SDK for Android](https://developers.google.com/maps/documentation/android-sdk/overview) | Route map on Android | Google key | Free for mobile maps | [`app.config.js`](app.config.js) |
-| [Sign in with Google](https://developer.android.com/identity/sign-in/credential-manager-siwg) | Log in (Android Credential Manager) | Web client ID | Free | [`lib/auth.ts`](lib/auth.ts) |
-| [Supabase](https://supabase.com) | Accounts, shared events and photos, and notifications about friends' changes | Project URL + publishable key | Free plan | [`lib/supabase.ts`](lib/supabase.ts) |
-| [Open-Meteo](https://open-meteo.com) | Weather forecast | No key | Free for non-commercial use (CC BY 4.0) | [`api/weather.ts`](api/weather.ts) |
-| [Frankfurter](https://frankfurter.dev) | Exchange rate for an expense in another currency | No key | Free, no monthly limit | [`api/exchange-rate.ts`](api/exchange-rate.ts) |
-| [currency-api](https://github.com/fawazahmed0/exchange-api) (jsDelivr) | Backup rates, for currencies Frankfurter does not have | No key | Free | [`api/exchange-rate.ts`](api/exchange-rate.ts) |
+| [Sign in with Google](https://developer.android.com/identity/sign-in/credential-manager-siwg) | Log in (Android Credential Manager) | Web client ID | Free | [`src/lib/auth.ts`](src/lib/auth.ts) |
+| [Supabase](https://supabase.com) | Accounts, shared events and photos, and notifications about friends' changes | Project URL + publishable key | Free plan | [`src/lib/supabase.ts`](src/lib/supabase.ts) |
+| [Open-Meteo](https://open-meteo.com) | Weather forecast | No key | Free for non-commercial use (CC BY 4.0) | [`src/api/weather.ts`](src/api/weather.ts) |
+| [Frankfurter](https://frankfurter.dev) | Exchange rate for an expense in another currency | No key | Free, no monthly limit | [`src/api/exchange-rate.ts`](src/api/exchange-rate.ts) |
+| [currency-api](https://github.com/fawazahmed0/exchange-api) (jsDelivr) | Backup rates, for currencies Frankfurter does not have | No key | Free | [`src/api/exchange-rate.ts`](src/api/exchange-rate.ts) |
 
 On iOS the route map uses Apple Maps, so it needs no key. See [Environment variables](#environment-variables) for where the keys go.
 
@@ -130,7 +130,7 @@ On iOS the route map uses Apple Maps, so it needs no key. See [Environment varia
 > - allow the key to call only **Places API (New)**, **Maps Static API** and **Maps SDK for Android**
 > - set a daily quota, so a bug or a leaked key cannot run up a bill
 
-**Keeping Google costs low.** Address search uses one session token per search and asks only for the cheapest fields (address and location). It also waits for you to stop typing and caches results. See the comment at the top of [`api/places.ts`](api/places.ts).
+**Keeping Google costs low.** Address search uses one session token per search and asks only for the cheapest fields (address and location). It also waits for you to stop typing and caches results. See the comment at the top of [`src/api/places.ts`](src/api/places.ts).
 
 **Open-Meteo licence.** The "Weather data by Open-Meteo.com" line on the weather card is required by the CC BY 4.0 licence. Keep it.
 
@@ -217,77 +217,79 @@ Without them the app still builds, and only the friends' changes notifications a
 
 ```text
 Landfall/
-├── app/                      # Screens (Expo Router: one file = one route)
-│   ├── _layout.tsx           # Root layout: fonts and database migrations
-│   ├── index.tsx             # Sign-in screen
-│   ├── onboarding.tsx        # Three intro cards, shown once
-│   ├── dashboard.tsx         # Home: Events, Account and Settings tabs
-│   ├── inbox.tsx             # Notifications: what friends did, from the bell on Events
-│   ├── join.tsx              # Scan a friend's invite QR code
-│   ├── j/[code].tsx          # Where an invite link opens: sign in, see the event, join
-│   └── trip/
-│       ├── new.tsx           # New event: what it is, what it uses, dates, people
-│       └── [id]/             # One event: Timeline, Route, People, Money tabs (only what it uses)
-│           ├── details.tsx   # About the event itself, from its name at the top: pass, album, photos, stops, people, switches
-│           ├── destinations.tsx # Add, edit, remove and drag the destinations
-│           ├── add.tsx       # Add a flight, train, stay or place
-│           ├── item/         # Item details: map, weather, photos
-│           ├── edit/         # Edit an item
-│           ├── expense/      # See, add or edit an expense
-│           └── settle.tsx    # Settle up: who pays who
-├── components/               # What you see, from small to big
-│   ├── atoms/                # One thing each: text, button, icon, avatar, chip, input, skeleton
-│   ├── molecules/            # A few atoms together: field, sheet, dialog, list card, error boundary
-│   ├── organisms/            # Whole parts of the app, in one folder per feature
-│   │   ├── account/          # Sign-in button, Account and Settings tabs, reminders
-│   │   ├── home/             # List of events, bell, home tab bar
-│   │   ├── trip/             # One event: header, tabs, destinations, route map, album
-│   │   ├── item/             # Flights, stays and places: form, details, weather, photos
-│   │   ├── expense/          # Expenses, splits, balances, settle up
-│   │   ├── people/           # People on the event and invites
-│   │   └── photo/            # Add and see a photo
-│   └── templates/            # Page frames: a form page, a home tab, a message page, a broken page
-├── api/                      # Everything a screen asks the internet: the call and its TanStack Query hook
-│   ├── query-client.ts       # How long answers are kept, and when to try again
-│   ├── weather.ts            # Open-Meteo: useWeather
-│   ├── exchange-rate.ts      # Frankfurter, currency-api: useExchangeRate
-│   ├── places.ts             # Google Places and Static Maps: usePlaceSearch
-│   ├── flights.ts            # AeroDataBox: useFlightLookup
-│   ├── invites.ts            # Supabase: useInviteLink, useInvitePreview, useJoinEvent
-│   ├── feedback.ts           # Supabase: useSendFeedback
-│   └── ask-to-pay.ts         # Supabase: useAskToPay
-├── hooks/                    # State of a screen or form (use-expense-form.ts, use-item-form.ts)
-├── theme/
-│   ├── palette.js            # Every colour, for light and for dark
-│   ├── tokens.js             # Every text size, space, corner, icon size and shadow
-│   ├── looks.ts              # The icon and colour of each kind of item and expense
-│   └── index.ts              # Light, Dark or Auto, and `useColors()` for icons and drawings
-├── db/
-│   ├── schema/               # Drizzle tables
-│   ├── queries/              # Reads and writes per feature (*.web.ts = web stubs)
-│   ├── live.ts               # Live queries that watch several tables
-│   ├── sync/                 # Sync with Supabase: upload the outbox, download changes, last write wins
-│   ├── backup.ts             # Copies the database to a new file
-│   └── use-migrations.ts     # Runs migrations when the app starts
+├── src/                      # All the code of the app
+│   ├── app/                  # Screens (Expo Router: one file = one route)
+│   │   ├── _layout.tsx       # Root layout: fonts and database migrations
+│   │   ├── index.tsx         # Sign-in screen
+│   │   ├── onboarding.tsx    # Three intro cards, shown once
+│   │   ├── dashboard.tsx     # Home: Events, Account and Settings tabs
+│   │   ├── inbox.tsx         # Notifications: what friends did, from the bell on Events
+│   │   ├── join.tsx          # Scan a friend's invite QR code
+│   │   ├── j/[code].tsx      # Where an invite link opens: sign in, see the event, join
+│   │   └── trip/
+│   │       ├── new.tsx       # New event: what it is, what it uses, dates, people
+│   │       └── [id]/         # One event: Timeline, Route, People, Money tabs (only what it uses)
+│   │           ├── details.tsx # About the event itself, from its name at the top: pass, album, photos, stops, people, switches
+│   │           ├── destinations.tsx # Add, edit, remove and drag the destinations
+│   │           ├── add.tsx   # Add a flight, train, stay or place
+│   │           ├── item/     # Item details: map, weather, photos
+│   │           ├── edit/     # Edit an item
+│   │           ├── expense/  # See, add or edit an expense
+│   │           └── settle.tsx # Settle up: who pays who
+│   ├── components/           # What you see, from small to big
+│   │   ├── atoms/            # One thing each: text, button, icon, avatar, chip, input, skeleton
+│   │   ├── molecules/        # A few atoms together: field, sheet, dialog, list card, error boundary
+│   │   ├── organisms/        # Whole parts of the app, in one folder per feature
+│   │   │   ├── account/      # Sign-in button, Account and Settings tabs, reminders
+│   │   │   ├── home/         # List of events, bell, home tab bar
+│   │   │   ├── trip/         # One event: header, tabs, destinations, route map, album
+│   │   │   ├── item/         # Flights, stays and places: form, details, weather, photos
+│   │   │   ├── expense/      # Expenses, splits, balances, settle up
+│   │   │   ├── people/       # People on the event and invites
+│   │   │   └── photo/        # Add and see a photo
+│   │   └── templates/        # Page frames: a form page, a home tab, a message page, a broken page
+│   ├── api/                  # Everything a screen asks the internet: the call and its TanStack Query hook
+│   │   ├── query-client.ts   # How long answers are kept, and when to try again
+│   │   ├── weather.ts        # Open-Meteo: useWeather
+│   │   ├── exchange-rate.ts  # Frankfurter, currency-api: useExchangeRate
+│   │   ├── places.ts         # Google Places and Static Maps: usePlaceSearch
+│   │   ├── flights.ts        # AeroDataBox: useFlightLookup
+│   │   ├── invites.ts        # Supabase: useInviteLink, useInvitePreview, useJoinEvent
+│   │   ├── feedback.ts       # Supabase: useSendFeedback
+│   │   └── ask-to-pay.ts     # Supabase: useAskToPay
+│   ├── hooks/                # State of a screen or form (use-expense-form.ts, use-item-form.ts)
+│   ├── theme/
+│   │   ├── palette.js        # Every colour, for light and for dark
+│   │   ├── tokens.js         # Every text size, space, corner, icon size and shadow
+│   │   ├── looks.ts          # The icon and colour of each kind of item and expense
+│   │   └── index.ts          # Light, Dark or Auto, and `useColors()` for icons and drawings
+│   ├── db/
+│   │   ├── schema/           # Drizzle tables
+│   │   ├── queries/          # Reads and writes per feature (*.web.ts = web stubs)
+│   │   ├── live.ts           # Live queries that watch several tables
+│   │   ├── sync/             # Sync with Supabase: upload the outbox, download changes, last write wins
+│   │   ├── backup.ts         # Copies the database to a new file
+│   │   └── use-migrations.ts # Runs migrations when the app starts
+│   ├── lib/                  # Logic with no UI
+│   │   ├── auth.ts           # Sign in with Google, then Supabase
+│   │   ├── supabase.ts       # Supabase client
+│   │   ├── split.ts, money.ts # Expense splits, money in minor units
+│   │   ├── reminders.ts      # Which reminders should exist
+│   │   ├── friend-alerts.ts  # Turns "Ana updated Lisbon" on or off for this phone
+│   │   ├── route.ts, geo.ts  # Stops and legs for the route map
+│   │   ├── timeline.ts       # Group items by destination and day
+│   │   ├── expense-form.ts, item-form.ts # What a form checks and what it saves
+│   │   ├── person.ts         # Names, "You" and initials
+│   │   ├── date.ts           # Every date and time text
+│   │   ├── saved-choice.ts   # A choice from Settings, kept on the phone
+│   │   └── i18n/             # Languages: English is the key, es.ts and ja.ts have the rest
+│   └── global.css            # Loads Tailwind
 ├── drizzle/                  # Generated SQL migrations
 ├── supabase/                 # Shared database for sync
 │   ├── migrations/           # Tables, access and RLS rules (SQL)
 │   └── tests/                # Database tests (pgTAP)
 ├── test/                     # App tests (node --test; shims/ stand in for Expo modules)
-├── lib/                      # Logic with no UI
-│   ├── auth.ts               # Sign in with Google, then Supabase
-│   ├── supabase.ts           # Supabase client
-│   ├── split.ts, money.ts    # Expense splits, money in minor units
-│   ├── reminders.ts          # Which reminders should exist
-│   ├── friend-alerts.ts      # Turns "Ana updated Lisbon" on or off for this phone
-│   ├── route.ts, geo.ts      # Stops and legs for the route map
-│   ├── timeline.ts           # Group items by destination and day
-│   ├── expense-form.ts, item-form.ts # What a form checks and what it saves
-│   ├── person.ts             # Names, "You" and initials
-│   ├── date.ts               # Every date and time text
-│   ├── saved-choice.ts       # A choice from Settings, kept on the phone
-│   └── i18n/                 # Languages: English is the key, es.ts and ja.ts have the rest
-├── assets/                   # App icons, splash, world map outline
+├── assets/                   # App icons and splash
 ├── docs/                     # Images for this README
 ├── app.json, app.config.js   # Expo config (app.config.js adds the Maps key)
 ├── eas.json                  # EAS build profiles
@@ -336,11 +338,11 @@ erDiagram
 | Money is saved as whole numbers in minor units (`1234` = ¥1,234 = $12.34) | No rounding errors in the balances |
 | Splits are worked out once and saved | The person who pays the extra yen never changes, so totals always match |
 | Reminders come from a pure function of the itinerary | The rules can be tested without a phone; the app only syncs the result with the scheduled notifications |
-| Custom live queries ([`db/live.ts`](db/live.ts)) | Drizzle's `useLiveQuery` only watches one table; screens with related data need to update when any of their tables changes |
+| Custom live queries ([`src/db/live.ts`](src/db/live.ts)) | Drizzle's `useLiveQuery` only watches one table; screens with related data need to update when any of their tables changes |
 | TanStack Query is only for answers from the internet, never for events | Events are already on the phone, and live queries keep them fresh. A second copy could show old data |
 | The flight map is drawn as SVG, not map tiles | No provider or key needed, and it looks the same on iOS, Android and web |
 | The English text is the key of a translation (`t('Settle up')`) | The code stays easy to read, and the type check fails when a language misses a text |
-| Colours and sizes are in one folder ([`theme/`](theme)), read by Tailwind and by the icons | A screen only says `bg-card` or `text-title`, and both themes work |
+| Colours and sizes are in one folder ([`src/theme/`](src/theme)), read by Tailwind and by the icons | A screen only says `bg-card` or `text-title`, and both themes work |
 | Profile, language, theme and onboarding flag are kept outside SQLite | They belong to the install, not to a trip |
 
 ## Roadmap

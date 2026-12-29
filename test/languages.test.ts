@@ -3,17 +3,17 @@ import { test } from 'node:test';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { formatDuration, formatRelativeTime, formatTripDates } from '../lib/date';
-import { setFriendAlerts } from '../lib/friend-alerts';
-import { getT, plural, setLanguage, translatorFor } from '../lib/i18n';
-import { en } from '../lib/i18n/en';
-import { es } from '../lib/i18n/es';
-import { ja } from '../lib/i18n/ja';
-import { COUNTRIES } from '../lib/countries';
-import { CURRENCIES, currencyName } from '../lib/currencies';
-import { countriesByName, countryName } from '../lib/phone';
-import { planReminders } from '../lib/reminders';
-import { formatDayLabel } from '../lib/timeline';
+import { formatDuration, formatRelativeTime, formatTripDates } from '../src/lib/date';
+import { setFriendAlerts } from '../src/lib/friend-alerts';
+import { getT, plural, setLanguage, translatorFor } from '../src/lib/i18n';
+import { en } from '../src/lib/i18n/en';
+import { es } from '../src/lib/i18n/es';
+import { ja } from '../src/lib/i18n/ja';
+import { COUNTRIES } from '../src/lib/countries';
+import { CURRENCIES, currencyName } from '../src/lib/currencies';
+import { countriesByName, countryName } from '../src/lib/phone';
+import { planReminders } from '../src/lib/reminders';
+import { formatDayLabel } from '../src/lib/timeline';
 
 const [EN, JA, ES] = [translatorFor('en'), translatorFor('ja'), translatorFor('es')];
 const valuesIn = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();

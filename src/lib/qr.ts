@@ -1,4 +1,4 @@
-import qrcode from 'qrcode-generator';
+import makeQr from 'qrcode-generator';
 
 // Empty border around the code. Scanners need 4 squares to find it.
 const BORDER = 4;
@@ -9,7 +9,7 @@ const BORDER = 4;
  * an invite link never goes to a QR website.
  */
 export function qrCode(text: string): { size: number; path: string } {
-  const qr = qrcode(0, 'M'); // 0: the smallest code that fits
+  const qr = makeQr(0, 'M'); // 0: the smallest code that fits
   qr.addData(text);
   qr.make();
 

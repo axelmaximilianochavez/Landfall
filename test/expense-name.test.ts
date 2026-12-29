@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { exifDate } from '../lib/date';
-import { freeName, sameNameExpense } from '../lib/expense-name';
-import { translatorFor } from '../lib/i18n';
-import { everyoneNote } from '../lib/trip-friends';
-import type { Person } from '../db/schema';
+import { exifDate } from '../src/lib/date';
+import { freeName, sameNameExpense } from '../src/lib/expense-name';
+import { translatorFor } from '../src/lib/i18n';
+import { everyoneNote } from '../src/lib/trip-friends';
+import type { Person } from '../src/db/schema';
 
 const t = translatorFor('en');
 

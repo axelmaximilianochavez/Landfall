@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { createExpense, deleteExpense, removeExpensePhoto, updateExpense } from '../db/queries/expense';
-import { addPhoto, removePhoto, setPhotoFile } from '../db/queries/photos';
-import { createItem, deleteItem } from '../db/queries/trip';
-import { createTrip, deleteTrip } from '../db/queries/trips';
-import { sync } from '../db/sync/engine';
-import { emptyPhotoTrash, uploadPhotos, type PhotoFiles } from '../db/sync/photo-files';
+import { createExpense, deleteExpense, removeExpensePhoto, updateExpense } from '../src/db/queries/expense';
+import { addPhoto, removePhoto, setPhotoFile } from '../src/db/queries/photos';
+import { createItem, deleteItem } from '../src/db/queries/trip';
+import { createTrip, deleteTrip } from '../src/db/queries/trips';
+import { sync } from '../src/db/sync/engine';
+import { emptyPhotoTrash, uploadPhotos, type PhotoFiles } from '../src/db/sync/photo-files';
 import { setupDatabase, setupPhone } from './db';
 import { FakeServer } from './fake-server';
 

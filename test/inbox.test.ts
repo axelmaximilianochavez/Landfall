@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { setLanguage, getT } from '../lib/i18n';
-import { noticeDetail, noticeTarget, noticeTitle, type Notice } from '../lib/notices';
+import { setLanguage, getT } from '../src/lib/i18n';
+import { noticeDetail, noticeTarget, noticeTitle, type Notice } from '../src/lib/notices';
 import { setupDatabase } from './db';
 
 process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://server.test';
 process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'test-key';
 const { db } = await setupDatabase();
-const { emptyInbox, loadInbox, seeInbox } = await import('../db/sync/inbox');
-const { getState } = await import('../db/sync/engine');
+const { emptyInbox, loadInbox, seeInbox } = await import('../src/db/sync/inbox');
+const { getState } = await import('../src/db/sync/engine');
 
 const line = (rest: Partial<Notice>): Notice => ({
   id: 1, at: '2026-12-24T07:00:00.123456+00:00', seen: false, what: 'updated', who: 'Ana', event: 'Lisbon',

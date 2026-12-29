@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { loadPhotoSpace, savedPhotoSpace } from '../db/sync/photo-space';
-import { formatSpace } from '../lib/photo-limit';
+import { loadPhotoSpace, savedPhotoSpace } from '../src/db/sync/photo-space';
+import { formatSpace } from '../src/lib/photo-limit';
 import { setupDatabase } from './db';
 
 process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://server.test';

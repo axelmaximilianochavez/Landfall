@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { loadProfile, storeProfile } from '../lib/profile';
+import { loadProfile, storeProfile } from '../src/lib/profile';
 
 const KEY = 'landfall.profile.v1';
 

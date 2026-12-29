@@ -3,11 +3,11 @@ import { beforeEach, mock, test } from 'node:test';
 
 import { QueryObserver } from '@tanstack/react-query';
 
-import { queryClient } from '../api/query-client';
-import { createExpense } from '../db/queries/expense';
-import { createTrip } from '../db/queries/trips';
-import { ExpectedError, logError } from '../lib/error';
-import { trySave } from '../lib/save';
+import { queryClient } from '../src/api/query-client';
+import { createExpense } from '../src/db/queries/expense';
+import { createTrip } from '../src/db/queries/trips';
+import { ExpectedError, logError } from '../src/lib/error';
+import { trySave } from '../src/lib/save';
 import { setupDatabase } from './db';
 
 const { raw } = await setupDatabase();

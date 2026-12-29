@@ -1,7 +1,7 @@
 const { hairlineWidth } = require('nativewind/theme');
 
-const { light, dark } = require('./theme/palette');
-const { FONT, RADIUS, SIZE, SPACE, TYPE } = require('./theme/tokens');
+const { light, dark } = require('./src/theme/palette');
+const { FONT, RADIUS, SIZE, SPACE, TYPE } = require('./src/theme/tokens');
 
 const px = (n) => (typeof n === 'number' ? `${n}px` : n);
 const sizes = Object.fromEntries(Object.entries(SIZE).map(([name, n]) => [name, px(n)]));
@@ -30,7 +30,7 @@ const variables = (colors) =>
 module.exports = {
   // The theme switches the variables below, so screens need no dark: classes.
   darkMode: 'class',
-  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './theme/looks.ts'],
+  content: ['./src/app/**/*.{ts,tsx}', './src/components/**/*.{ts,tsx}', './src/theme/looks.ts'],
   presets: [require('nativewind/preset')],
   theme: {
     extend: {

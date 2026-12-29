@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { albumLink } from '../lib/album';
+import { albumLink } from '../src/lib/album';
 
 test('a shared album link is found, also inside a message', () => {
   assert.equal(albumLink('https://photos.app.goo.gl/AbC123_-x'), 'https://photos.app.goo.gl/AbC123_-x');

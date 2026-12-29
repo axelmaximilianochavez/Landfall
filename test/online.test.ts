@@ -6,8 +6,8 @@ import { after, mock, test } from 'node:test';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 
-import { ExpectedError } from '../lib/error';
-import { fetchInTime } from '../lib/online';
+import { ExpectedError } from '../src/lib/error';
+import { fetchInTime } from '../src/lib/online';
 
 // Never answers. /slow starts an answer and does not finish it.
 const calls: string[] = [];
@@ -43,7 +43,7 @@ test('the caller can still stop it', async () => {
 });
 
 test('Supabase does not repeat a call that was too slow', async () => {
-  const { serverError } = await import('../lib/supabase');
+  const { serverError } = await import('../src/lib/supabase');
   const client = createClient(url, 'key', { global: { fetch: (to, init) => fetchInTime(to, init, 50) } });
   const { error } = await client.from('trips').select('id');
   assert.equal(calls.filter((path) => path.startsWith('/rest/')).length, 1);
@@ -51,7 +51,7 @@ test('Supabase does not repeat a call that was too slow', async () => {
 });
 
 test('a refused row is an error to log, with the words of the server', async () => {
-  const { serverError } = await import('../lib/supabase');
+  const { serverError } = await import('../src/lib/supabase');
   const said = { code: '42501', message: 'not allowed', details: '', hint: '', name: 'PostgrestError' };
   const error = serverError(said as never, 'Could not send it');
   assert.ok(!(error instanceof ExpectedError));
@@ -62,7 +62,7 @@ test('a refused row is an error to log, with the words of the server', async () 
 test('an old sign-in without internet is not the same as signed out', async () => {
   process.env.EXPO_PUBLIC_SUPABASE_URL = 'http://localhost';
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'key';
-  const { getSession } = await import('../lib/supabase');
+  const { getSession } = await import('../src/lib/supabase');
   assert.equal(await getSession(), null, 'nobody signed in');
 
   const anHourAgo = Math.floor(Date.now() / 1000) - 3600;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { formatRate, rateToMicros, toBaseMinor } from '../lib/money';
+import { formatRate, rateToMicros, toBaseMinor } from '../src/lib/money';
 
 const rated = (currency: string, rate: number) => ({ currency, rateToBaseMicros: rateToMicros(rate) });
 

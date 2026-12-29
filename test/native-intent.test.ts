@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { redirectSystemPath } from '../app/+native-intent';
+import { redirectSystemPath } from '../src/app/+native-intent';
 import { setLinkingURL } from './shims/expo-linking';
 
 const INVITE = 'landfall://j/99999999-9999-4999-8999-999999999999';

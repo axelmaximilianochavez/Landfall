@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 
-import { RejectedError, type Cursor, type Remote } from '../db/sync/engine';
-import type { Row } from '../db/sync/tables';
+import { RejectedError, type Cursor, type Remote } from '../src/db/sync/engine';
+import type { Row } from '../src/db/sync/tables';
 
 const MIGRATIONS = new URL('../supabase/migrations/', import.meta.url);
 

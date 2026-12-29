@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { isFirstSync } from '../db/sync/status';
+import { isFirstSync } from '../src/db/sync/status';
 
 test('an empty list waits only for the first download', () => {
   assert.equal(isFirstSync({ state: 'idle' }), true, 'the app just opened');

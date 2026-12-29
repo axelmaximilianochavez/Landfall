@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { beforeEach, test } from 'node:test';
 
-import { createExpense, deleteExpense } from '../db/queries/expense';
-import { createItem, updateItem } from '../db/queries/trip';
-import { createTrip } from '../db/queries/trips';
-import { findUnread, markSeen } from '../db/queries/unread';
-import { sync } from '../db/sync/engine';
-import type { Row } from '../db/sync/tables';
-import { RATE_PENDING } from '../lib/money';
+import { createExpense, deleteExpense } from '../src/db/queries/expense';
+import { createItem, updateItem } from '../src/db/queries/trip';
+import { createTrip } from '../src/db/queries/trips';
+import { findUnread, markSeen } from '../src/db/queries/unread';
+import { sync } from '../src/db/sync/engine';
+import type { Row } from '../src/db/sync/tables';
+import { RATE_PENDING } from '../src/lib/money';
 import { setupDatabase } from './db';
 import { FakeServer } from './fake-server';
 

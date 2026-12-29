@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 
-import { eraseAccount, eraseDatabase } from '../db/erase';
-import { addPhoto } from '../db/queries/photos';
-import { createExpense } from '../db/queries/expense';
-import { createItem } from '../db/queries/trip';
-import { createTrip } from '../db/queries/trips';
-import { sync } from '../db/sync/engine';
-import { isMyTrip } from '../lib/trip-friends';
+import { eraseAccount, eraseDatabase } from '../src/db/erase';
+import { addPhoto } from '../src/db/queries/photos';
+import { createExpense } from '../src/db/queries/expense';
+import { createItem } from '../src/db/queries/trip';
+import { createTrip } from '../src/db/queries/trips';
+import { sync } from '../src/db/sync/engine';
+import { isMyTrip } from '../src/lib/trip-friends';
 import { setupDatabase, setupPhone } from './db';
 import { FakeServer } from './fake-server';
 

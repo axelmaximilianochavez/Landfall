@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
-import { WORLD_LAND_PATH } from '@/assets/world-map-path';
 import { Text } from '@/components/atoms/text';
 import { greatCirclePath, routeViewBox, toSvgPath, unwrapPath, type LatLng } from '@/lib/geo';
+import { WORLD_LAND_PATH } from '@/lib/world-map-path';
 import { useColors } from '@/theme';
 
 const WIDTH_TO_HEIGHT = 390 / 190;

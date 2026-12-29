@@ -26,14 +26,14 @@ A folder may only use the ones below it in this table. Types are free to use any
 
 | I want to add… | Put it in | Rule |
 |---|---|---|
-| A new page | `app/` | Short: read the route, load the event, show one organism |
-| A page frame | `components/templates/` | The layout. Only `trip-screen` also loads the event, for every page of an event |
-| A part of a feature | `components/organisms/<feature>/` | May read the database and use hooks |
-| A small piece used in many places | `components/molecules/` | Gets everything by props, never reads the database |
-| One basic element | `components/atoms/` | Text, button, icon. Styles come from variants |
-| State of a form or screen | `hooks/use-….ts` | No JSX |
-| Something from the internet | `api/<service>.ts` | The call and its hook in one file: `useQuery` to read, `useMutation` to send. Pick a `staleTime`, and no `retry` when a call can cost money. Waiting for it: see Loading below. Events do not go here: read them from `db/queries/`. Sync is in `db/sync/`, sign-in in `lib/auth.ts` |
-| A rule or a calculation | `lib/` | No React when possible, so it can be tested |
+| A new page | `src/app/` | Short: read the route, load the event, show one organism |
+| A page frame | `src/components/templates/` | The layout. Only `trip-screen` also loads the event, for every page of an event |
+| A part of a feature | `src/components/organisms/<feature>/` | May read the database and use hooks |
+| A small piece used in many places | `src/components/molecules/` | Gets everything by props, never reads the database |
+| One basic element | `src/components/atoms/` | Text, button, icon. Styles come from variants |
+| State of a form or screen | `src/hooks/use-….ts` | No JSX |
+| Something from the internet | `src/api/<service>.ts` | The call and its hook in one file: `useQuery` to read, `useMutation` to send. Pick a `staleTime`, and no `retry` when a call can cost money. Waiting for it: see Loading below. Events do not go here: read them from `src/db/queries/`. Sync is in `src/db/sync/`, sign-in in `src/lib/auth.ts` |
+| A rule or a calculation | `src/lib/` | No React when possible, so it can be tested |
 
 Loading:
 
@@ -45,18 +45,18 @@ Loading:
 
 When something breaks:
 
-- An error while drawing is caught by the nearest boundary. The whole app and every screen have one already (`app/_layout.tsx`), so a new screen needs nothing.
+- An error while drawing is caught by the nearest boundary. The whole app and every screen have one already (`src/app/_layout.tsx`), so a new screen needs nothing.
 - Put a `PartBoundary` around a part that can fail alone: a tab, a map, photos, and each row of a list that friends fill in. Give it a `name` for the log.
 - A boundary does not see an error in a tap, a promise or an effect's callback. Those need `try/catch`, and `messageOf(error)` for the text.
-- A tap that changes the phone's database uses `trySave()` (`lib/save.ts`). It shows "Could not save" and gives back false, so go back or close only when it is true.
-- Every call to the internet uses `fetchInTime()` (`lib/online.ts`), never `fetch`: it stops after 20 seconds. The Supabase client uses it too. Turn a Supabase `error` into something to throw with `serverError()`, and ask who is signed in with `getSession()` (both in `lib/supabase.ts`).
-- Every caught error goes through `logError()` in `lib/error.ts`. TanStack Query does it for its own. No names, emails, places or money in an error message.
+- A tap that changes the phone's database uses `trySave()` (`src/lib/save.ts`). It shows "Could not save" and gives back false, so go back or close only when it is true.
+- Every call to the internet uses `fetchInTime()` (`src/lib/online.ts`), never `fetch`: it stops after 20 seconds. The Supabase client uses it too. Turn a Supabase `error` into something to throw with `serverError()`, and ask who is signed in with `getSession()` (both in `src/lib/supabase.ts`).
+- Every caught error goes through `logError()` in `src/lib/error.ts`. TanStack Query does it for its own. No names, emails, places or money in an error message.
 - Throw an `ExpectedError` when nobody has to fix it, like no internet or "this link is not valid any more". People see it, the log does not.
 
 Rules for styles:
 
 - Use classes: `bg-card`, `text-muted-foreground`, `gap-3`. Never a colour or a size of your own, like `#FF6A3D` or `text-[14px]`.
 - For text use a variant: `<Text variant="title">`. For a button too: `<Button variant="outline" size="sm">`.
-- Is a size or a colour missing? Add it to `theme/tokens.js` or `theme/palette.js`, then use its name.
+- Is a size or a colour missing? Add it to `src/theme/tokens.js` or `src/theme/palette.js`, then use its name.
 - Icons go through `<Icon name="…" size="md" color="subtle" />`.
 - Animated views take no classes. They read the same values with `textStyle()`, `RADIUS`, `SHADOW` and `useColors()`.

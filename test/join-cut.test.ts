@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 
-import { createItem } from '../db/queries/trip';
-import { createTrip } from '../db/queries/trips';
-import { sync } from '../db/sync/engine';
+import { createItem } from '../src/db/queries/trip';
+import { createTrip } from '../src/db/queries/trips';
+import { sync } from '../src/db/sync/engine';
 import { setupDatabase, setupPhone } from './db';
 import { FakeServer } from './fake-server';
 

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { translatorFor } from '../lib/i18n';
-import { photoLimitNote } from '../lib/photo-limit';
+import { translatorFor } from '../src/lib/i18n';
+import { photoLimitNote } from '../src/lib/photo-limit';
 
 const t = translatorFor('en');
 

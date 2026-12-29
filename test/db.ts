@@ -3,8 +3,8 @@ import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import { openDatabaseSync } from 'expo-sqlite';
 import type { DatabaseSync } from 'node:sqlite';
 
-import { db, sqliteDb } from '../db/client';
-import * as schema from '../db/schema';
+import { db, sqliteDb } from '../src/db/client';
+import * as schema from '../src/db/schema';
 import migrations from '../drizzle/migrations';
 
 /**

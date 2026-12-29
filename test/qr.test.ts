@@ -3,8 +3,8 @@ import { test } from 'node:test';
 
 import qrcode from 'qrcode-generator';
 
-import { inviteUrl } from '../lib/invite';
-import { qrCode } from '../lib/qr';
+import { inviteUrl } from '../src/lib/invite';
+import { qrCode } from '../src/lib/qr';
 
 const URL = inviteUrl('99999999-9999-4999-8999-999999999999');
 

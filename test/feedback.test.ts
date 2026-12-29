@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { sendFeedback } from '../api/feedback';
-import { setLanguage } from '../lib/i18n';
+import { sendFeedback } from '../src/api/feedback';
+import { setLanguage } from '../src/lib/i18n';
 
 process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://server.test';
 process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'test-key';

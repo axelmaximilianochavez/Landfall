@@ -41,7 +41,7 @@ other.
 ## 4. App notifications (push)
 
 - Done for changes to a shared trip: each phone saves its address
-  (`lib/friend-alerts.ts`), and the database sends the message
+  (`src/lib/friend-alerts.ts`), and the database sends the message
   (`supabase/migrations/*_friend_alerts.sql`).
 - Left: iOS needs an Apple push key (APNs), when we ship on iPhone.
 - Payments use the same way. Tapping one opens Settle up.
@@ -66,7 +66,7 @@ Two ways. Start with the free one.
 
 ## 6. Invites and shared trips
 
-- Already noted in the README roadmap and in `lib/invite.ts`.
+- Already noted in the README roadmap and in `src/lib/invite.ts`.
 - Replace the trip-id invite code with a random token from the server.
 - Sync trips, expenses and settlements between phones.
 
@@ -74,7 +74,7 @@ Two ways. Start with the free one.
 
 | Part | File |
 |---|---|
-| Ask button on Settle up | `components/organisms/expense/settle-up.tsx` |
-| Request sheet (message, notification, WhatsApp) | `components/organisms/expense/request-sheet.tsx` |
-| Phone number field | `components/molecules/phone-field.tsx`, `lib/phone.ts`, `lib/profile.ts` |
-| Invite link | `components/organisms/people/invite-link-card.tsx`, `lib/invite.ts` |
+| Ask button on Settle up | `src/components/organisms/expense/settle-up.tsx` |
+| Request sheet (message, notification, WhatsApp) | `src/components/organisms/expense/request-sheet.tsx` |
+| Phone number field | `src/components/molecules/phone-field.tsx`, `src/lib/phone.ts`, `src/lib/profile.ts` |
+| Invite link | `src/components/organisms/people/invite-link-card.tsx`, `src/lib/invite.ts` |
