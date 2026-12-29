@@ -77,6 +77,7 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 - **Inbox.** The bell on the Events page keeps a list of what friends did, like "Ana added 2 expenses: Taxi, Tea", for 30 days. It says more than the notification, fills up also when notifications are off, and a tap opens the expense or the place. The server saves only who, what and when, and reads the names from the events ([`*_inbox.sql`](supabase/migrations/20261224200000_inbox.sql)).
 - **What is new.** A number on the event and its tabs counts friends' changes you have not opened yet, and a dot marks each one. Opening it clears it. Kept on the phone only.
 - **Automatic reminders.** Local notifications made from the itinerary: 3 hours before a flight or transport, 1 hour before a stay or activity. Change the plan and the reminders update.
+- **Its own sounds.** Every notification sounds like Landfall: a landing for what friends do, a takeoff for reminders. Both are made for the app ([`assets/sounds/`](assets/sounds)). Android's settings can silence each one ([`src/lib/notify.ts`](src/lib/notify.ts)).
 
 ### In your language
 
@@ -292,7 +293,7 @@ Landfall/
 │   ├── migrations/           # Tables, access and RLS rules (SQL)
 │   └── tests/                # Database tests (pgTAP)
 ├── test/                     # App tests (node --test; shims/ stand in for Expo modules)
-├── assets/                   # App icons and splash
+├── assets/                   # App icons, splash and notification sounds
 ├── docs/                     # Images for this README
 ├── app.json, app.config.js   # Expo config (app.config.js adds the Maps key)
 ├── eas.json                  # EAS build profiles

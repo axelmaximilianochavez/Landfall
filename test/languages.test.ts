@@ -96,5 +96,9 @@ test('a new language is saved, and the server is told', async () => {
   assert.equal(getT()('Settle up'), '精算');
   assert.equal(await AsyncStorage.getItem('landfall.language.v1'), 'ja');
   await setFriendAlerts(true);
-  assert.deepEqual(told, { phone_token: 'ExponentPushToken[me]', phone_language: 'ja' });
+  assert.deepEqual(told, {
+    phone_token: 'ExponentPushToken[me]',
+    phone_language: 'ja',
+    phone_channel: 'friends-landing',
+  });
 });

@@ -42,14 +42,16 @@ export async function setFriendAlerts(on: boolean): Promise<'on' | 'off' | 'bloc
     return 'off';
   }
 
-  const { pushToken } = await import('./notify');
-  const token = await pushToken();
-  if (!token) return 'blocked';
+  const { pushAddress, pushAddressSaved } = await import('./notify');
+  const address = await pushAddress();
+  if (!address) return 'blocked';
   const { error } = await supabase().rpc('save_push_phone', {
-    phone_token: token,
+    phone_token: address.token,
     phone_language: getT().language,
+    phone_channel: address.channel,
   });
   if (error) throw serverError(error);
-  await AsyncStorage.setItem(KEY, token);
+  await AsyncStorage.setItem(KEY, address.token);
+  await pushAddressSaved();
   return 'on';
 }

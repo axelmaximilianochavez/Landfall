@@ -15,19 +15,29 @@ import { REMINDER_PREFIX, type Reminder } from '@/lib/reminders';
  * whole app down there.
  */
 
-/** The two kinds in Android's own settings, where each can be silenced. */
+/**
+ * The two kinds in Android's own settings, where each can be silenced.
+ *
+ * Android never changes the sound of a channel. For another sound, give the
+ * channel a new name and put the last one in `before`.
+ */
 const CHANNELS = {
-  'trip-reminders': {
+  'reminders-takeoff': {
     name: 'Event reminders',
     description: 'Before a flight, a train, a check-in or a planned place.',
+    sound: 'landfall_takeoff.wav',
+    before: 'trip-reminders',
   },
-  // The server sends to this name (supabase/migrations/*_friend_alerts.sql).
-  'friend-alerts': {
+  'friends-landing': {
     name: "Friends' changes",
     description: 'When someone joins or changes an event you share, pays you, or asks you to pay.',
+    sound: 'landfall_landing.wav',
+    before: 'friend-alerts',
   },
-} satisfies Record<string, { name: Label; description: Label }>;
+} satisfies Record<string, { name: Label; description: Label; sound: string; before: string }>;
 type Channel = keyof typeof CHANNELS;
+const REMINDERS: Channel = 'reminders-takeoff';
+const FRIENDS: Channel = 'friends-landing';
 
 // A reminder that comes due while the app is open still shows as a banner.
 Notifications.setNotificationHandler({
@@ -39,9 +49,9 @@ Notifications.setNotificationHandler({
   }),
 });
 
-/** Changes whenever anything the user would see changes, so an edited time or title reschedules. */
+/** Changes whenever anything the user would see or hear changes, so an edited time or title reschedules. */
 function fingerprint(reminder: Reminder): string {
-  return `${reminder.fireAt.getTime()}|${reminder.title}|${reminder.body}`;
+  return `${REMINDERS}|${reminder.fireAt.getTime()}|${reminder.title}|${reminder.body}`;
 }
 
 const channelsReady = new Set<string>();
@@ -51,12 +61,21 @@ async function ensureChannel(channel: Channel) {
   // Again after a new language: the names show in Android's settings.
   const ready = `${channel}:${t.language}`;
   if (Platform.OS !== 'android' || channelsReady.has(ready)) return;
+  const { name, description, sound, before } = CHANNELS[channel];
+  // Someone who silenced the last one does not want to hear this one.
+  const last = await Notifications.getNotificationChannelAsync(before);
   await Notifications.setNotificationChannelAsync(channel, {
-    name: t(CHANNELS[channel].name),
-    description: t(CHANNELS[channel].description),
-    importance: Notifications.AndroidImportance.HIGH,
+    name: t(name),
+    description: t(description),
+    sound,
+    importance: last?.importance ?? Notifications.AndroidImportance.HIGH,
   });
   channelsReady.add(ready);
+}
+
+/** Takes the last channel out of Android's settings. Only when nothing is sent to it any more. */
+async function dropLastChannel(channel: Channel) {
+  if (Platform.OS === 'android') await Notifications.deleteNotificationChannelAsync(CHANNELS[channel].before);
 }
 
 /** Asks once, and only when there is actually something to remind about. */
@@ -73,13 +92,16 @@ export async function notificationsBlocked(): Promise<boolean> {
   return !current.granted && !current.canAskAgain;
 }
 
-/** This phone's address for messages from the server. Null when not allowed. */
-export async function pushToken(): Promise<string | null> {
-  await ensureChannel('friend-alerts');
+/** Where the server sends messages for this phone. Null when not allowed. */
+export async function pushAddress(): Promise<{ token: string; channel: string } | null> {
+  await ensureChannel(FRIENDS);
   if (!(await ensurePermission())) return null;
   const projectId = Constants.expoConfig?.extra?.eas?.projectId;
-  return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+  return { token: (await Notifications.getExpoPushTokenAsync({ projectId })).data, channel: FRIENDS };
 }
+
+/** Call it once the server has the address from `pushAddress`. */
+export const pushAddressSaved = () => dropLastChannel(FRIENDS);
 
 /**
  * Brings the phone's scheduled reminders in line with the plan.
@@ -88,7 +110,7 @@ export async function pushToken(): Promise<string | null> {
  * left exactly as it is, and only what changed is cancelled or added.
  */
 async function reconcile(plan: Reminder[]) {
-  await ensureChannel('trip-reminders');
+  await ensureChannel(REMINDERS);
   const wanted = new Map(plan.map((reminder) => [reminder.identifier, reminder]));
   const scheduled = (await Notifications.getAllScheduledNotificationsAsync()).filter((n) =>
     n.identifier.startsWith(REMINDER_PREFIX)
@@ -103,6 +125,7 @@ async function reconcile(plan: Reminder[]) {
       await Notifications.cancelScheduledNotificationAsync(notification.identifier);
     }
   }
+  await dropLastChannel(REMINDERS);
 
   const missing = plan.filter((reminder) => !upToDate.has(reminder.identifier));
   if (!missing.length || !(await ensurePermission())) return;
@@ -113,12 +136,13 @@ async function reconcile(plan: Reminder[]) {
       content: {
         title: reminder.title,
         body: reminder.body,
+        sound: CHANNELS[REMINDERS].sound, // Android before 8 and iPhone have no channels
         data: { tripId: reminder.tripId, itemId: reminder.itemId, fingerprint: fingerprint(reminder) },
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: reminder.fireAt,
-        channelId: 'trip-reminders' satisfies Channel,
+        channelId: REMINDERS,
       },
     });
   }
