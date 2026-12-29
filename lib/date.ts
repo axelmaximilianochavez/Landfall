@@ -54,8 +54,21 @@ export function fromISODate(iso: string): Date {
   return new Date(y, (m ?? 1) - 1, d ?? 1);
 }
 
+/** '08:05' from a date. */
+export function formatClock(date: Date): string {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/** 'YYYY-MM-DD' at 'HH:MM', or at midnight without a time. */
+export function atClock(iso: string, time: string | null): Date {
+  const date = fromISODate(iso);
+  const [hours, minutes] = (time ?? '').split(':').map(Number);
+  date.setHours(hours || 0, minutes || 0, 0, 0);
+  return date;
+}
+
 /** Whole days from today until `iso`, or null when it is not in the future. */
-export function daysUntil(iso: string | null): number | null {
+function daysUntil(iso: string | null): number | null {
   if (!iso) return null;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -116,7 +129,7 @@ export function initialPickerDate(
 }
 
 const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
+export const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /** "just now", "3 hours ago", "2 days ago" — for invite timestamps. */

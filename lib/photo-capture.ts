@@ -11,7 +11,7 @@ import { newId } from '@/lib/id';
 type MediaLibrary = typeof import('expo-media-library');
 
 /** The album photos land in, in the phone's own Photos / Gallery app. */
-export const ALBUM_NAME = 'Landfall';
+const ALBUM_NAME = 'Landfall';
 
 /**
  * Whether this build can save to an album at all.
@@ -21,7 +21,7 @@ export const ALBUM_NAME = 'Landfall';
  * the top of a file. This checks for the module without loading the package,
  * and takePhoto() loads it only once it is known to be there.
  */
-export const photosSupported = requireOptionalNativeModule('ExpoMediaLibraryNext') != null;
+const photosSupported = requireOptionalNativeModule('ExpoMediaLibraryNext') != null;
 
 export type CapturedPhoto = {
   /** Its id in the phone's library. null for one picked from the gallery. */

@@ -1,21 +1,12 @@
-export type CurrencyTotals = {
-  currency: string;
-  paidMinor: number;
-  shareMinor: number;
-  netMinor: number;
-};
+export type { AccountSummary, CurrencyTotals } from './account';
 
-export type AccountSummary = {
-  tripCount: number;
-  upcomingCount: number;
-  money: CurrencyTotals[];
-};
+type Native = typeof import('./account');
+
+const NOTHING = { summary: { tripCount: 0, upcomingCount: 0, money: [] } };
 
 /** No database on web (see db/client.web.ts), so there is nothing to total. */
-export function useAccountSummary(_today: string): { summary: AccountSummary | undefined; error?: Error } {
-  return { summary: { tripCount: 0, upcomingCount: 0, money: [] } };
-}
+export const useAccountSummary: Native['useAccountSummary'] = () => NOTHING;
 
-export function renameSelf(_name: string): void {}
-
-export function setSelfPhoto(_photo: string | null): void {}
+// The profile is saved on its own (lib/profile.ts). Here there are no events to update with it.
+export const renameSelf: Native['renameSelf'] = () => {};
+export const setSelfPhoto: Native['setSelfPhoto'] = () => {};

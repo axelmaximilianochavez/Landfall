@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { dark, light } from '@/lib/palette';
+import { dark, light } from '@/theme/palette';
 
 type Name = keyof typeof light;
 

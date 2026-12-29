@@ -1,19 +1,18 @@
 import type { ItemDetails, ItemKind } from '@/db/schema';
 
+import { formatClock, HOUR } from './date';
 import type { T } from './i18n';
 
 /**
  * Which reminders should exist, worked out from the itinerary alone.
  *
  * Pure on purpose: scheduling is a reconcile of this list against what the
- * phone already has queued (lib/use-reminders.ts), so the rules live here and
+ * phone already has queued (components/organisms/account/reminders.tsx), so the rules live here and
  * can be checked without a device.
  */
 
-const HOUR = 60 * 60 * 1000;
-
 /** Getting to a departure takes longer than getting to dinner. */
-export const LEAD_TIME: Record<ItemKind, number> = {
+const LEAD_TIME: Record<ItemKind, number> = {
   flight: 3 * HOUR,
   transport: 3 * HOUR,
   lodging: 1 * HOUR,
@@ -42,12 +41,8 @@ export type Reminder = {
   itemId: string;
 };
 
-function clockOf(date: Date): string {
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-}
-
 function message(t: T, item: ReminderSource, startAt: Date): { title: string; body: string } {
-  const at = clockOf(startAt);
+  const at = formatClock(startAt);
   const d = item.details;
 
   if (d?.kind === 'flight') {

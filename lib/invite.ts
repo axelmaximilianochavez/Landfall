@@ -10,7 +10,7 @@ import type { T } from './i18n';
  * on axelchavez.com, which opens the app at landfall://j/<token>
  * (app/j/[code].tsx). The page lives in the portfolio repo.
  */
-export const INVITE_PAGE = 'https://axelchavez.com/landfall/join';
+const INVITE_PAGE = 'https://axelchavez.com/landfall/join';
 
 /** What gets copied and shared. */
 export function inviteUrl(token: string): string {

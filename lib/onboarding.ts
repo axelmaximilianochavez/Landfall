@@ -37,8 +37,3 @@ export function useOnboardingSeen() {
 
   return { seen, markSeen };
 }
-
-/** Dev helper: clear the flag so the intro shows again on next launch. */
-export async function resetOnboarding(): Promise<void> {
-  await AsyncStorage.removeItem(KEY).catch(() => {});
-}

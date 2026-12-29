@@ -1,20 +1,21 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BackButton } from '@/components/ui/back-button';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
+import { BackButton } from '@/components/atoms/back-button';
+import { Button } from '@/components/atoms/button';
+import { InkStatusBar } from '@/components/atoms/ink-status-bar';
+import { Text } from '@/components/atoms/text';
+import { haptics } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { inviteTokenFrom } from '@/lib/invite';
-import { InkStatusBar } from '@/components/ink-status-bar';
+import { light } from '@/theme/palette';
 
 /**
- * Scan a friend's invite QR (components/invite-qr-sheet.tsx) from inside the
- * app, without the browser. A good code opens the invite, app/j/[code].tsx.
+ * Scan a friend's invite QR from inside the app, without the browser.
+ * A good code opens the invite, app/j/[code].tsx.
  */
 export default function ScanInvite() {
   const t = useT();
@@ -35,19 +36,20 @@ export default function ScanInvite() {
     setWrongCode(!token);
     if (!token) return;
     opened.current = true;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    haptics.done();
     router.replace(`/j/${token}`);
   };
 
   if (!permission || firstTime) {
     return (
       <View className="bg-ink flex-1 items-center justify-center">
-        <ActivityIndicator color="#FFFFFF" />
+        <ActivityIndicator color={light.white} />
       </View>
     );
   }
 
   if (!permission.granted) {
+    const { canAskAgain } = permission;
     return (
       <SafeAreaView className="bg-background flex-1 px-5 pt-3">
         <BackButton fallback="/dashboard" />
@@ -55,15 +57,15 @@ export default function ScanInvite() {
           <Text variant="h3" className="text-center">
             {t('Landfall needs the camera')}
           </Text>
-          <Text variant="bodySm" className="text-muted-foreground text-center">
+          <Text variant="muted" className="text-center">
             {t('It is only used to read the QR code of the invite.')}
           </Text>
           <Button
             size="sm"
             className="mt-2"
-            onPress={() => (permission.canAskAgain ? askPermission() : Linking.openSettings())}
+            onPress={() => (canAskAgain ? askPermission() : Linking.openSettings())}
           >
-            <Text>{permission.canAskAgain ? t('Allow camera') : t('Open Settings')}</Text>
+            <Text>{canAskAgain ? t('Allow camera') : t('Open Settings')}</Text>
           </Button>
         </View>
       </SafeAreaView>
@@ -81,8 +83,8 @@ export default function ScanInvite() {
       />
       <SafeAreaView className="flex-1 justify-between px-5 pb-6 pt-3">
         <BackButton fallback="/dashboard" />
-        <View className="h-[250px] w-[250px] self-center rounded-3xl border-[3px] border-white/90" />
-        <View className="bg-background gap-[4px] rounded-3xl p-5">
+        <View className="h-scanner w-scanner self-center rounded-3xl border-4 border-white/90" />
+        <View className="bg-background gap-1 rounded-3xl p-5">
           <Text variant="h3">{t('Join an event')}</Text>
           <Text variant="bodySm" className={wrongCode ? 'text-owed-strong' : 'text-muted-foreground'}>
             {wrongCode

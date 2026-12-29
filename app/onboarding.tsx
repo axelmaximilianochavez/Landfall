@@ -1,14 +1,16 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { LandfallLogo } from '@/components/landfall-logo';
-import { Text } from '@/components/ui/text';
+import { Button } from '@/components/atoms/button';
+import { InkStatusBar } from '@/components/atoms/ink-status-bar';
+import { LandfallLogo } from '@/components/atoms/landfall-logo';
+import { Text } from '@/components/atoms/text';
+import { TextButton } from '@/components/atoms/text-button';
 import { useT, type Label } from '@/lib/i18n';
 import { useOnboardingSeen } from '@/lib/onboarding';
 import { cn } from '@/lib/utils';
-import { InkStatusBar } from '@/components/ink-status-bar';
 
 /** `text` is the same in every language, `label` is translated. */
 type Row = { color: string } & ({ text: string } | { label: Label });
@@ -16,7 +18,7 @@ type Slide = { title: Label; body: Label; rows: Row[] };
 
 /**
  * Three cards, shown once for a first-time user between signing in and the
- * trips list. Copy for the timeline card is verbatim from the design canvas;
+ * events list. Copy for the timeline card is verbatim from the design canvas;
  * the other two follow its voice.
  */
 const SLIDES: Slide[] = [
@@ -62,10 +64,7 @@ export default function Onboarding() {
   };
 
   const next = () => {
-    if (index >= SLIDES.length - 1) {
-      void finish();
-      return;
-    }
+    if (index >= SLIDES.length - 1) return void finish();
     const target = index + 1;
     setIndex(target);
     scroller.current?.scrollTo({ x: target * width, animated: true });
@@ -77,9 +76,9 @@ export default function Onboarding() {
       <SafeAreaView edges={['top', 'bottom']} className="flex-1">
         <View className="flex-row items-center justify-between px-6 pt-6">
           <LandfallLogo size={34} tone="bone" />
-          <Pressable onPress={finish} accessibilityRole="button" hitSlop={12}>
-            <Text className="font-body-medium text-[14px] text-ink-muted">{t('Skip')}</Text>
-          </Pressable>
+          <TextButton className="font-body-medium text-ink-muted" onPress={finish}>
+            {t('Skip')}
+          </TextButton>
         </View>
 
         <ScrollView
@@ -87,62 +86,58 @@ export default function Onboarding() {
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={(e) =>
-            setIndex(Math.round(e.nativeEvent.contentOffset.x / width))
-          }
+          onMomentumScrollEnd={(event) => setIndex(Math.round(event.nativeEvent.contentOffset.x / width))}
           className="flex-1"
         >
           {SLIDES.map((slide) => (
-            <View key={slide.title} style={{ width }} className="gap-7 px-6 pt-8">
-              <View className="gap-[14px]">
-                <Text
-                  variant="display"
-                  className="text-[38px] leading-[40px] tracking-[-1.14px] text-ink-foreground"
-                >
-                  {t(slide.title)}
-                </Text>
-                <Text variant="body" className="text-[15px] leading-[23px] text-ink-muted">
-                  {t(slide.body)}
-                </Text>
-              </View>
-
-              <View className="gap-3 rounded-2xl bg-ink-foreground/[0.07] p-4">
-                {slide.rows.map((row) => (
-                  <View key={row.color} className="flex-row items-center gap-3">
-                    <View className={cn('h-2 w-2 rounded-full', row.color)} />
-                    <Text variant="mono" className="text-ink-foreground text-[13px]">
-                      {'label' in row ? t(row.label) : row.text}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </View>
+            <SlideView key={slide.title} slide={slide} width={width} />
           ))}
         </ScrollView>
 
         <View className="gap-5 px-6 pb-6">
-          <View className="flex-row justify-center gap-[6px]">
+          <View className="flex-row justify-center gap-1.5">
             {SLIDES.map((slide, i) => (
               <View
                 key={slide.title}
                 className={cn(
-                  'h-[7px] rounded-full',
-                  i === index ? 'bg-ink-foreground w-[22px]' : 'w-[7px] bg-ink-foreground/30'
+                  'h-1.75 rounded-full',
+                  i === index ? 'bg-ink-foreground w-5.5' : 'w-1.75 bg-ink-foreground/30'
                 )}
               />
             ))}
           </View>
-          <Pressable
-            onPress={next}
-            accessibilityRole="button"
-            className="bg-ink-foreground items-center rounded-md py-[17px] active:opacity-90"
-          >
-            <Text className="font-body-semibold text-ink text-[16px]">
-              {index === SLIDES.length - 1 ? t('Get started') : t('Continue')}
-            </Text>
-          </Pressable>
+          <Button variant="onInk" size="block" onPress={next}>
+            <Text>{index === SLIDES.length - 1 ? t('Get started') : t('Continue')}</Text>
+          </Button>
         </View>
       </SafeAreaView>
+    </View>
+  );
+}
+
+function SlideView({ slide, width }: { slide: Slide; width: number }) {
+  const t = useT();
+  return (
+    <View style={{ width }} className="gap-7 px-6 pt-8">
+      <View className="gap-3.5">
+        <Text variant="hero" className="text-ink-foreground">
+          {t(slide.title)}
+        </Text>
+        <Text variant="body" className="text-ink-muted">
+          {t(slide.body)}
+        </Text>
+      </View>
+
+      <View className="bg-ink-foreground/7 gap-3 rounded-2xl p-4">
+        {slide.rows.map((row) => (
+          <View key={row.color} className="flex-row items-center gap-3">
+            <View className={cn('h-2 w-2 rounded-full', row.color)} />
+            <Text variant="monoMd" className="text-ink-foreground">
+              {'label' in row ? t(row.label) : row.text}
+            </Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

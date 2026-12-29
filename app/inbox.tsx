@@ -1,11 +1,10 @@
-import type { ComponentProps } from 'react';
-import { useEffect } from 'react';
-import { ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, type ComponentProps } from 'react';
 
-import { BackButton } from '@/components/ui/back-button';
-import { Row, Rows, Section } from '@/components/ui/rows';
-import { Text } from '@/components/ui/text';
+import { Text } from '@/components/atoms/text';
+import { EmptyState } from '@/components/molecules/empty-state';
+import { Row, Rows } from '@/components/molecules/rows';
+import { Section } from '@/components/molecules/section';
+import { Page } from '@/components/templates/page';
 import { loadInbox, seeInbox, useInbox } from '@/db/sync/inbox';
 import { formatRelativeTime } from '@/lib/date';
 import { clearFriendAlerts } from '@/lib/friend-alerts';
@@ -38,8 +37,6 @@ function lookOf(what: string): Look {
 export default function Inbox() {
   const t = useT();
   const notices = useInbox();
-  const fresh = notices.filter((notice) => !notice.seen);
-  const earlier = notices.filter((notice) => notice.seen);
 
   useEffect(() => {
     clearFriendAlerts().catch(() => {});
@@ -52,56 +49,43 @@ export default function Inbox() {
   }, []);
 
   return (
-    <SafeAreaView edges={['top']} className="bg-background flex-1">
-      <View className="flex-row items-center gap-3 px-5 pb-3 pt-2">
-        <BackButton fallback="/dashboard" />
-        <Text variant="h3">{t('Notifications')}</Text>
-      </View>
-      <ScrollView contentContainerClassName="gap-[22px] px-5 pb-10 pt-1">
-        {fresh.length ? (
-          <Section title={t('New')}>
-            <Notices notices={fresh} />
-          </Section>
-        ) : null}
-        {earlier.length ? (
-          <Section title={t('Earlier')}>
-            <Notices notices={earlier} />
-          </Section>
-        ) : null}
-        {notices.length ? (
-          <Text variant="caption" className="text-center">
-            {t('Notifications stay here for 30 days.')}
-          </Text>
-        ) : (
-          <View className="bg-card items-center gap-2 rounded-3xl px-6 py-[34px]">
-            <Text variant="title">{t('Nothing yet')}</Text>
-            <Text variant="bodySm" className="text-muted-foreground max-w-[240px] text-center">
-              {t('When friends change an event you share, you see it here.')}
-            </Text>
-          </View>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+    <Page title={t('Notifications')} fallback="/dashboard">
+      <Notices title={t('New')} notices={notices.filter((notice) => !notice.seen)} />
+      <Notices title={t('Earlier')} notices={notices.filter((notice) => notice.seen)} />
+      {notices.length ? (
+        <Text variant="caption" className="text-center">
+          {t('Notifications stay here for 30 days.')}
+        </Text>
+      ) : (
+        <EmptyState
+          title={t('Nothing yet')}
+          message={t('When friends change an event you share, you see it here.')}
+        />
+      )}
+    </Page>
   );
 }
 
-function Notices({ notices }: { notices: Notice[] }) {
+function Notices({ title, notices }: { title: string; notices: Notice[] }) {
   const t = useT();
+  if (!notices.length) return null;
   return (
-    <Rows>
-      {notices.map((notice) => {
-        const target = noticeTarget(notice);
-        const where = `${notice.event} · ${formatRelativeTime(t, new Date(notice.at))}`;
-        return (
-          <Row
-            key={notice.id}
-            {...lookOf(notice.what)}
-            label={noticeTitle(t, notice)}
-            caption={[noticeDetail(notice), where].filter(Boolean).join('\n')}
-            onPress={target ? () => openTrip(target) : undefined}
-          />
-        );
-      })}
-    </Rows>
+    <Section title={title}>
+      <Rows>
+        {notices.map((notice) => {
+          const target = noticeTarget(notice);
+          const where = `${notice.event} · ${formatRelativeTime(t, new Date(notice.at))}`;
+          return (
+            <Row
+              key={notice.id}
+              {...lookOf(notice.what)}
+              label={noticeTitle(t, notice)}
+              caption={[noticeDetail(notice), where].filter(Boolean).join('\n')}
+              onPress={target ? () => openTrip(target) : undefined}
+            />
+          );
+        })}
+      </Rows>
+    </Section>
   );
 }

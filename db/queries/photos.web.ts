@@ -1,38 +1,13 @@
-import type { Photo } from '../schema';
+import { unavailable } from '../unavailable';
 
-export type NewPhotoInput = {
-  tripId: string;
-  itemId: string | null;
-  assetId: string | null;
-  uri: string;
-  takenAt: Date;
-  lat?: number | null;
-  lng?: number | null;
-  locationLabel?: string | null;
-  title?: string | null;
-};
+export type { NewPhotoInput } from './photos';
 
-const unavailable = () => {
-  throw new Error('The database is unavailable on web. Run on iOS or Android.');
-};
+type Native = typeof import('./photos');
 
 /** No database on web (see db/client.web.ts), so there are never any photos. */
-export function useItemPhotos(_tripId: string, _itemId: string | null): { photos: Photo[]; error?: Error } {
-  return { photos: [] };
-}
+export const useItemPhotos: Native['useItemPhotos'] = () => ({ photos: [] });
 
-export function addPhoto(_input: NewPhotoInput): string {
-  return unavailable();
-}
-
-export function updatePhotoTitle(_photoId: string, _title: string | null): void {
-  unavailable();
-}
-
-export function setPhotoFile(_kind: 'photos' | 'expenses', _id: string, _uri: string): void {
-  unavailable();
-}
-
-export function removePhoto(_photoId: string): void {
-  unavailable();
-}
+export const addPhoto: Native['addPhoto'] = unavailable;
+export const updatePhotoTitle: Native['updatePhotoTitle'] = unavailable;
+export const setPhotoFile: Native['setPhotoFile'] = unavailable;
+export const removePhoto: Native['removePhoto'] = unavailable;

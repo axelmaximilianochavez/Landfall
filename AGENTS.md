@@ -17,3 +17,27 @@ Landfall keeps people's names, emails, photos, places and money. Before you call
 - **Test the attack**, not only the normal use: a stranger, a signed-out phone and a person taken off the event must all fail (`supabase/tests/database`).
 
 Not sure if something can leak? Stop, and tell Axel the risk in simple words.
+
+# Where new code goes
+
+Look for a component or function that already does it before you write a new one.
+
+A folder may only use the ones below it in this table.
+
+| I want to add… | Put it in | Rule |
+|---|---|---|
+| A new page | `app/` | Short: read the route, load the event, show one organism |
+| A page frame | `components/templates/` | The layout. Only `trip-screen` also loads the event, for every page of an event |
+| A part of a feature | `components/organisms/<feature>/` | May read the database and use hooks |
+| A small piece used in many places | `components/molecules/` | Gets everything by props, never reads the database |
+| One basic element | `components/atoms/` | Text, button, icon. Styles come from variants |
+| State of a form or screen | `hooks/use-….ts` | No JSX |
+| A rule or a calculation | `lib/` | No React when possible, so it can be tested |
+
+Rules for styles:
+
+- Use classes: `bg-card`, `text-muted-foreground`, `gap-3`. Never a colour or a size of your own, like `#FF6A3D` or `text-[14px]`.
+- For text use a variant: `<Text variant="title">`. For a button too: `<Button variant="outline" size="sm">`.
+- Is a size or a colour missing? Add it to `theme/tokens.js` or `theme/palette.js`, then use its name.
+- Icons go through `<Icon name="…" size="md" color="subtle" />`.
+- Animated views take no classes. They read the same values with `textStyle()`, `RADIUS`, `SHADOW` and `useColors()`.

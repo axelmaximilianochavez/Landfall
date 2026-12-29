@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect } from 'react';
 
-import { DEFAULT_CURRENCY } from './money';
+import { DEFAULT_CURRENCY } from './currencies';
+import { createStore } from './store';
 
 const KEY = 'landfall.profile.v1';
 
@@ -30,22 +31,12 @@ const EMPTY: Profile = {
 };
 
 // Read from storage once, then kept here, so every screen has it at once.
-let current: Profile | undefined;
-const listeners = new Set<() => void>();
-const get = () => current;
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
-function keep(next: Profile) {
-  current = next;
-  listeners.forEach((listener) => listener());
-}
+const store = createStore<Profile | undefined>(() => undefined);
 
 /** The stored profile. A bad or unreadable record reads as blank. */
 export async function loadProfile(): Promise<Profile> {
-  if (current) return current;
+  const known = store.get();
+  if (known) return known;
   let stored = EMPTY;
   try {
     const raw = await AsyncStorage.getItem(KEY);
@@ -54,12 +45,14 @@ export async function loadProfile(): Promise<Profile> {
     // Blank.
   }
   // Saved while this was reading: that one is newer.
-  if (!current) keep(stored);
-  return current ?? stored;
+  const newer = store.get();
+  if (newer) return newer;
+  store.set(stored);
+  return stored;
 }
 
 export async function storeProfile(next: Profile): Promise<void> {
-  keep(next);
+  store.set(next);
   await AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
 }
 
@@ -74,7 +67,7 @@ export async function storeProfile(next: Profile): Promise<void> {
  * `profile` is undefined only until the first read, when the app starts.
  */
 export function useProfile() {
-  const profile = useSyncExternalStore(subscribe, get, get);
+  const profile = store.useValue();
   useEffect(() => {
     loadProfile();
   }, []);

@@ -1,26 +1,19 @@
-import { AntDesign } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, {
-  Easing,
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
 
-import { LandfallLogo } from '@/components/landfall-logo';
-import { TopoBackdrop } from '@/components/topo-backdrop';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
-import { signInWithGoogle, useAuthUser } from '@/lib/auth';
-import { applyGoogleProfile } from '@/lib/google-profile';
+import { LandfallLogo } from '@/components/atoms/landfall-logo';
+import { Text } from '@/components/atoms/text';
+import { TopoBackdrop } from '@/components/atoms/topo-backdrop';
+import { GoogleSignIn } from '@/components/organisms/account/google-sign-in';
+import { useAuthUser } from '@/lib/auth';
 import { useT } from '@/lib/i18n';
 import { useOnboardingSeen } from '@/lib/onboarding';
-import { useColors } from '@/lib/theme';
+import { useColors } from '@/theme';
 
 /** The dashed arc with a pin at each end, from the design's login artboard. */
 function FlightPath() {
@@ -28,7 +21,7 @@ function FlightPath() {
   const { width } = useWindowDimensions();
   const height = (500 / 402) * width;
   return (
-    <View style={{ position: 'absolute', top: 80, left: 0, width, height }} pointerEvents="none">
+    <View className="absolute left-0 top-20" pointerEvents="none">
       <Svg width={width} height={height} viewBox="0 0 402 500">
         <Path
           d="M40 300 C 120 160, 250 150, 340 260"
@@ -44,13 +37,12 @@ function FlightPath() {
   );
 }
 
+/** Sign in. Someone already signed in goes straight to their events. */
 export default function Login() {
   const t = useT();
   const colors = useColors();
   const signedIn = useAuthUser();
   const { seen } = useOnboardingSeen();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const cardOpacity = useSharedValue(1);
   const cardLift = useSharedValue(0);
@@ -68,22 +60,6 @@ export default function Login() {
   const nextScreen = seen === false ? '/onboarding' : '/dashboard';
   const goToNextScreen = () => router.replace(nextScreen);
 
-  const signIn = async () => {
-    if (busy || leaving.current) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const user = await signInWithGoogle();
-      if (!user) return; // closed the Google sheet
-      await applyGoogleProfile(user);
-      leave();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t('Could not sign in with Google.'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const leave = () => {
     if (leaving.current) return;
     leaving.current = true;
@@ -93,7 +69,7 @@ export default function Login() {
     cardLift.set(withTiming(24, timing));
     cardOpacity.set(
       withTiming(0, timing, (finished) => {
-        if (finished) runOnJS(goToNextScreen)();
+        if (finished) scheduleOnRN(goToNextScreen);
       })
     );
   };
@@ -109,34 +85,23 @@ export default function Login() {
       <TopoBackdrop />
       <FlightPath />
 
-      <View className="absolute left-0 right-0 top-[180px] items-center gap-[14px]">
+      <View className="absolute left-0 right-0 top-44 items-center gap-3.5">
         <LandfallLogo size={60} />
-        <Text variant="h1" className="text-[30px] leading-[30px]">
-          Landfall
-        </Text>
+        <Text variant="page">Landfall</Text>
       </View>
 
       {loading ? null : (
         <Animated.View style={sheetStyle}>
           {/* The sheet sits at 90% opacity over the gradient, as designed. */}
-          <View className="gap-4 rounded-t-[32px] bg-background/90 px-6 pb-[46px] pt-7">
-            <View className="gap-[5px]">
+          <View className="gap-4 rounded-t-5xl bg-background/90 px-6 pb-12 pt-7">
+            <View className="gap-1.25">
               <Text variant="h1">{t('Welcome')}</Text>
-              <Text variant="body" className="text-muted-foreground text-[14px]">
+              <Text variant="body" className="text-muted-foreground">
                 {t('Sign in with your Google account to continue to Landfall.')}
               </Text>
             </View>
 
-            <Button size="block" disabled={busy} onPress={signIn} className="flex-row gap-[10px]">
-              <AntDesign name="google" size={17} color={busy ? colors.subtle : colors.primaryForeground} />
-              <Text>{busy ? t('Signing in…') : t('Continue with Google')}</Text>
-            </Button>
-
-            {error ? (
-              <Text variant="bodySm" className="text-owed-strong text-center">
-                {error}
-              </Text>
-            ) : null}
+            <GoogleSignIn onSignedIn={leave} />
           </View>
         </Animated.View>
       )}

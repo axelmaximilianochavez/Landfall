@@ -1,7 +1,7 @@
 import type { TimelineItem } from '@/db/queries/trip';
 import type { Segment } from '@/db/schema';
 
-import { formatDayMonth, fromISODate, toISODate } from './date';
+import { formatClock, formatDayMonth, fromISODate, toISODate } from './date';
 import { plural, type Language, type T } from './i18n';
 
 const DAYS: Record<Language, string[]> = {
@@ -26,13 +26,11 @@ export function formatDayLabel(t: T, iso: string): string {
 /** '10:45', or '—' for an item with no clock time. */
 export function formatItemTime(item: TimelineItem): string {
   if (!item.startAt || item.isAllDay) return '—';
-  const h = String(item.startAt.getHours()).padStart(2, '0');
-  const min = String(item.startAt.getMinutes()).padStart(2, '0');
-  return `${h}:${min}`;
+  return formatClock(item.startAt);
 }
 
 /** Whether a 'YYYY-MM-DD' day falls inside a destination's range. */
-export function isWithinSegment(day: string, segment: Segment): boolean {
+function isWithinSegment(day: string, segment: Segment): boolean {
   if (!segment.startDate && !segment.endDate) return false;
   if (segment.startDate && day < segment.startDate) return false;
   if (segment.endDate && day > segment.endDate) return false;
@@ -92,8 +90,6 @@ export function groupTimeline(t: T, items: TimelineItem[], segments: Segment[]):
         ? `${formatDayMonth(t, segment.startDate)}–${formatDayMonth(t, segment.endDate)}`.toUpperCase()
         : '';
     const count = plural(t, mine.length, '1 item', '{n} items');
-
-
 
     groups.push({
       key: segment.id,

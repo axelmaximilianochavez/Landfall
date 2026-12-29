@@ -35,7 +35,7 @@
 
 Planning a trip with friends usually means a group chat, a spreadsheet and a lot of screenshots. Landfall puts it all in one place: what you are doing each day, where it is on the map, what the weather will be, and who paid for what.
 
-It is **local first**. Every event is saved in SQLite on the phone, so the app works offline. You sign in with Google, but your events stay on the phone. Online services are only used for sign-in, flight details, address search, maps, weather and exchange rates.
+It is **local first**. Every event is saved in SQLite on the phone, so the app works offline. You sign in with Google, and your events sync through Supabase, so your friends see the same plan. Other online services are used for flight details, address search, maps, weather and exchange rates.
 
 ## Features
 
@@ -116,7 +116,7 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 | [Google Maps Static API](https://developers.google.com/maps/documentation/maps-static/overview) | Small map image on a place | Google key | Pay as you go | [`lib/places.ts`](lib/places.ts) |
 | [Maps SDK for Android](https://developers.google.com/maps/documentation/android-sdk/overview) | Route map on Android | Google key | Free for mobile maps | [`app.config.js`](app.config.js) |
 | [Sign in with Google](https://developer.android.com/identity/sign-in/credential-manager-siwg) | Log in (Android Credential Manager) | Web client ID | Free | [`lib/auth.ts`](lib/auth.ts) |
-| [Supabase](https://supabase.com) | Accounts: turns the Google sign-in into a Landfall user. Later: shared trips | Project URL + publishable key | Free plan | [`lib/supabase.ts`](lib/supabase.ts) |
+| [Supabase](https://supabase.com) | Accounts, shared events and photos, and notifications about friends' changes | Project URL + publishable key | Free plan | [`lib/supabase.ts`](lib/supabase.ts) |
 | [Open-Meteo](https://open-meteo.com) | Weather forecast | No key | Free for non-commercial use (CC BY 4.0) | [`lib/weather.ts`](lib/weather.ts) |
 | [Frankfurter](https://frankfurter.dev) | Exchange rate for an expense in another currency | No key | Free, no monthly limit | [`lib/fx.ts`](lib/fx.ts) |
 | [currency-api](https://github.com/fawazahmed0/exchange-api) (jsDelivr) | Backup rates, for currencies Frankfurter does not have | No key | Free | [`lib/fx.ts`](lib/fx.ts) |
@@ -181,7 +181,7 @@ Then press `i` for the iOS simulator, `a` for the Android emulator, or scan the 
 | `pnpm supabase:reset` | Rebuild the local database from the migrations |
 | `pnpm supabase:stop` | Stop the local database |
 
-The `db:*` commands are for the SQLite database on the phone. The `supabase:*` commands are for the shared database that sync will use. They need Docker Desktop.
+The `db:*` commands are for the SQLite database on the phone. The `supabase:*` commands are for the shared database that sync uses. They need Docker Desktop.
 
 > [!NOTE]
 > The web build shows the UI only. `expo-sqlite` on web is still alpha and its sync API times out, so database calls fail on purpose there. Use web for styling work, and a simulator or phone for everything else.
@@ -217,22 +217,40 @@ Without them the app still builds, and only the friends' changes notifications a
 Landfall/
 ├── app/                      # Screens (Expo Router: one file = one route)
 │   ├── _layout.tsx           # Root layout: fonts and database migrations
-│   ├── index.tsx             # Sign-in screen (no accounts yet)
+│   ├── index.tsx             # Sign-in screen
 │   ├── onboarding.tsx        # Three intro cards, shown once
 │   ├── dashboard.tsx         # Home: Events, Account and Settings tabs
 │   ├── inbox.tsx             # Notifications: what friends did, from the bell on Events
+│   ├── join.tsx              # Scan a friend's invite QR code
 │   ├── j/[code].tsx          # Where an invite link opens: sign in, see the event, join
 │   └── trip/
 │       ├── new.tsx           # New event: what it is, what it uses, dates, people
 │       └── [id]/             # One event: Timeline, Route, People, Money tabs (only what it uses)
 │           ├── details.tsx   # About the event itself, from its name at the top: pass, album, photos, stops, people, switches
 │           ├── destinations.tsx # Add, edit, remove and drag the destinations
-│           ├── add.tsx       # Add a flight, stay, transport or activity
+│           ├── add.tsx       # Add a flight, train, stay or place
 │           ├── item/         # Item details: map, weather, photos
 │           ├── edit/         # Edit an item
-│           └── expense/      # Add an expense
-├── components/               # Feature components: timeline cards, maps, forms, sheets
-│   └── ui/                   # Base UI kit: button, input, badge, tab bar, dialog
+│           ├── expense/      # See, add or edit an expense
+│           └── settle.tsx    # Settle up: who pays who
+├── components/               # What you see, from small to big
+│   ├── atoms/                # One thing each: text, button, icon, avatar, chip, input
+│   ├── molecules/            # A few atoms together: field, sheet, dialog, list card, tab bar
+│   ├── organisms/            # Whole parts of the app, in one folder per feature
+│   │   ├── account/          # Sign-in button, Account and Settings tabs, reminders
+│   │   ├── home/             # List of events, bell, home tab bar
+│   │   ├── trip/             # One event: header, tabs, destinations, route map, album
+│   │   ├── item/             # Flights, stays and places: form, details, weather, photos
+│   │   ├── expense/          # Expenses, splits, balances, settle up
+│   │   ├── people/           # People on the event and invites
+│   │   └── photo/            # Add and see a photo
+│   └── templates/            # Page frames: a form page, a home tab, a message page
+├── hooks/                    # State of a screen or form (use-expense-form.ts, use-item-form.ts)
+├── theme/
+│   ├── palette.js            # Every colour, for light and for dark
+│   ├── tokens.js             # Every text size, space, corner, icon size and shadow
+│   ├── looks.ts              # The icon and colour of each kind of item and expense
+│   └── index.ts              # Light, Dark or Auto, and `useColors()` for icons and drawings
 ├── db/
 │   ├── schema/               # Drizzle tables
 │   ├── queries/              # Reads and writes per feature (*.web.ts = web stubs)
@@ -257,8 +275,9 @@ Landfall/
 │   ├── friend-alerts.ts      # Turns "Ana updated Lisbon" on or off for this phone
 │   ├── route.ts, geo.ts      # Stops and legs for the route map
 │   ├── timeline.ts           # Group items by destination and day
-│   ├── palette.js            # Every colour, for light and for dark
-│   ├── theme.ts              # Light, Dark or Auto, and `useColors()` for icons and drawings
+│   ├── expense-form.ts, item-form.ts # What a form checks and what it saves
+│   ├── person.ts             # Names, "You" and initials
+│   ├── date.ts               # Every date and time text
 │   ├── saved-choice.ts       # A choice from Settings, kept on the phone
 │   └── i18n/                 # Languages: English is the key, es.ts and ja.ts have the rest
 ├── assets/                   # App icons, splash, world map outline
@@ -272,7 +291,7 @@ Landfall/
 
 ### Data model
 
-All data is in one SQLite database on the phone.
+The app reads and writes one SQLite database on the phone. Sync copies the changes to Supabase and brings back what friends changed.
 
 ```mermaid
 erDiagram
@@ -313,7 +332,7 @@ erDiagram
 | Custom live queries ([`db/live.ts`](db/live.ts)) | Drizzle's `useLiveQuery` only watches one table; screens with related data need to update when any of their tables changes |
 | The flight map is drawn as SVG, not map tiles | No provider or key needed, and it looks the same on iOS, Android and web |
 | The English text is the key of a translation (`t('Settle up')`) | The code stays easy to read, and the type check fails when a language misses a text |
-| Colours are in one file ([`lib/palette.js`](lib/palette.js)), read by Tailwind and by the icons | A screen only says `bg-card`, and both themes work |
+| Colours and sizes are in one folder ([`theme/`](theme)), read by Tailwind and by the icons | A screen only says `bg-card` or `text-title`, and both themes work |
 | Profile, language, theme and onboarding flag are kept outside SQLite | They belong to the install, not to a trip |
 
 ## Roadmap

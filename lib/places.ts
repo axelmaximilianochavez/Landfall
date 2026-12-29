@@ -10,13 +10,15 @@
  *   Essentials fields. Adding `displayName` or `googleMapsUri` moves the whole
  *   call to Enterprise + Atmosphere pricing — the name comes from the
  *   suggestion instead, and the Maps link is built from the place id.
- * - The caller debounces and skips short input (components/address-field.tsx),
+ * - The caller debounces and skips short input (components/molecules/address-field.tsx),
  *   and results are cached per query so retyping costs nothing.
  *
  * The key comes from EXPO_PUBLIC_GOOGLE_MAPS_KEY and ships in the bundle, like
  * the AeroDataBox key — restrict it to these APIs and cap its daily quota in
  * the Google Cloud console. See .env.example.
  */
+
+import { light } from '@/theme/palette';
 
 import { getT } from './i18n';
 import { DARK_MAP_QUERY } from './map-style';
@@ -43,6 +45,20 @@ export type PickedPlace = {
   lng: number;
   googlePlaceId: string;
 };
+
+/** A saved place as a pin, or null when it was typed by hand and is nowhere on the map. */
+export function pinOf(
+  place: { name: string; address: string | null; lat: number | null; lng: number | null; googlePlaceId: string | null } | null
+): PickedPlace | null {
+  if (place?.lat == null || place.lng == null) return null;
+  return {
+    name: place.name,
+    address: place.address ?? '',
+    lat: place.lat,
+    lng: place.lng,
+    googlePlaceId: place.googlePlaceId ?? '',
+  };
+}
 
 type AutocompleteResponse = {
   suggestions?: {
@@ -169,6 +185,6 @@ export function staticMapUrl(
     'https://maps.googleapis.com/maps/api/staticmap' +
     // 640 is the API's per-side limit; scale=2 doubles the pixels for sharp screens.
     `?center=${center}&zoom=15&size=${Math.min(640, Math.round(width))}x${Math.min(640, Math.round(height))}&scale=2` +
-    `&markers=color:0xFF6A3D%7C${center}${isDark ? DARK_MAP_QUERY : ''}&key=${encodeURIComponent(key)}`
+    `&markers=color:${light.place.replace('#', '0x')}%7C${center}${isDark ? DARK_MAP_QUERY : ''}&key=${encodeURIComponent(key)}`
   );
 }

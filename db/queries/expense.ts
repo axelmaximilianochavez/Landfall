@@ -35,6 +35,31 @@ export type NewExpenseInput = {
   notes?: string | null;
 };
 
+/** The columns of an expense, from what the form sends. The photo is on its own: see setPhoto. */
+const expenseValues = ({
+  description,
+  category,
+  amountMinor,
+  currency,
+  rateToBaseMicros = 1_000_000,
+  paidByPersonId,
+  splitMode = 'equal',
+  spentAt,
+  itemId = null,
+  notes = null,
+}: Omit<NewExpenseInput, 'tripId'>) => ({
+  description,
+  category,
+  amountMinor,
+  currency,
+  rateToBaseMicros,
+  paidByPersonId,
+  splitMode,
+  spentAt,
+  itemId,
+  notes,
+});
+
 /**
  * Writes an expense and its resolved shares in one transaction.
  *
@@ -42,61 +67,27 @@ export type NewExpenseInput = {
  * equal split leaves a remainder and somebody has to carry it, so it must be
  * decided and stored or the balances shift between renders.
  */
-export function createExpense({
-  tripId,
-  description,
-  category,
-  amountMinor,
-  currency,
-  paidByPersonId,
-  spentAt,
-  coveredPersonIds,
-  splitMode = 'equal',
-  exactShares = [],
-  rateToBaseMicros = 1_000_000,
-  itemId = null,
-  photoUri = null,
-  notes = null,
-}: NewExpenseInput): string {
-  const expenseId = newId();
-  const shares = resolveShares(amountMinor, coveredPersonIds, splitMode, exactShares);
-
+export function createExpense({ tripId, photoUri = null, ...input }: NewExpenseInput): string {
+  const id = newId();
+  const shares = resolveShares(input);
   db.transaction((tx) => {
-    tx.insert(expenses)
-      .values({
-        id: expenseId,
-        tripId,
-        description,
-        category,
-        amountMinor,
-        currency,
-        rateToBaseMicros,
-        paidByPersonId,
-        splitMode,
-        spentAt,
-        itemId,
-        photoUri,
-        notes,
-      })
-      .run();
-
-    writeShares(tx, expenseId, shares);
+    tx.insert(expenses).values({ id, tripId, photoUri, ...expenseValues(input) }).run();
+    writeShares(tx, id, shares);
   });
-
-  return expenseId;
+  return id;
 }
 
 /**
  * The shares to store: an equal split of the amount, or the typed amounts.
  * Typed amounts that do not add up would break the balances, so they throw.
  */
-function resolveShares(
-  amountMinor: number,
-  personIds: string[],
-  splitMode: SplitMode,
-  exactShares: Share[]
-): Share[] {
-  if (splitMode !== 'exact') return splitEqually(amountMinor, personIds);
+function resolveShares({
+  amountMinor,
+  coveredPersonIds,
+  splitMode,
+  exactShares = [],
+}: Omit<NewExpenseInput, 'tripId'>): Share[] {
+  if (splitMode !== 'exact') return splitEqually(amountMinor, coveredPersonIds);
   const total = exactShares.reduce((sum, share) => sum + share.shareAmountMinor, 0);
   if (total !== amountMinor) throw new Error(getT()('The amounts do not add up to the total.'));
   return exactShares;
@@ -146,40 +137,11 @@ export type ExpenseChanges = Omit<NewExpenseInput, 'tripId'> & { id: string };
  * Saves edits to an expense. The shares are worked out again, so a new
  * amount or new people always get a fresh, exact split.
  */
-export function updateExpense({
-  id,
-  description,
-  category,
-  amountMinor,
-  currency,
-  paidByPersonId,
-  spentAt,
-  coveredPersonIds,
-  splitMode = 'equal',
-  exactShares = [],
-  rateToBaseMicros = 1_000_000,
-  itemId = null,
-  photoUri,
-  notes = null,
-}: ExpenseChanges): void {
-  const shares = resolveShares(amountMinor, coveredPersonIds, splitMode, exactShares);
+export function updateExpense({ id, photoUri, ...input }: ExpenseChanges): void {
+  const shares = resolveShares(input);
   db.transaction((tx) => {
     if (photoUri !== undefined) setPhoto(tx, id, photoUri);
-    tx.update(expenses)
-      .set({
-        description,
-        category,
-        amountMinor,
-        currency,
-        rateToBaseMicros,
-        paidByPersonId,
-        splitMode,
-        spentAt,
-        itemId,
-        notes,
-      })
-      .where(eq(expenses.id, id))
-      .run();
+    tx.update(expenses).set(expenseValues(input)).where(eq(expenses.id, id)).run();
     writeShares(tx, id, shares);
   });
 }

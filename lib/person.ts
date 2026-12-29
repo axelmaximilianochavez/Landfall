@@ -1,7 +1,7 @@
 import type { Person } from '@/db/schema';
 
 import { nameKey } from './expense-name';
-import { getT } from './i18n';
+import { getT, type T } from './i18n';
 
 /**
  * Invite state, derived rather than stored.
@@ -30,8 +30,14 @@ export function displayNameOf(person: Person): string {
   return person.displayName.trim() || person.email?.trim() || getT()('Someone');
 }
 
-export function initialOfPerson(person: Person): string {
-  return (displayNameOf(person)[0] ?? '?').toUpperCase();
+/** 'You' for yourself, else the name. Someone who is no longer on the event has no row. */
+export function nameOrYou(t: T, person: Person | undefined): string {
+  if (!person) return t('Someone');
+  return person.isSelf ? t('You') : displayNameOf(person);
+}
+
+export function initialOf(name: string): string {
+  return (name.trim()[0] ?? '?').toUpperCase();
 }
 
 /** The words of a name, without accents: 'José Pérez' -> ['jose', 'perez']. */

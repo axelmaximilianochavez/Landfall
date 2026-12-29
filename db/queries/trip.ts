@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, getTableName, isNull } from 'drizzle-orm';
 
 import { newId, pairId } from '@/lib/id';
+import type { PickedPlace } from '@/lib/places';
 import { changedStops, type Stop } from '@/lib/stops';
 
 import { db, type Tx } from '../client';
@@ -127,16 +128,7 @@ export type NewItemInput = {
    * Where a stay or a place is, from the address autocomplete. Stored as the
    * item's fromPlace. Undefined leaves the current one alone; null removes it.
    */
-  place?: PlaceInput | null;
-};
-
-/** A located point, as the autocomplete resolves it. */
-export type PlaceInput = {
-  name: string;
-  address: string;
-  lat: number;
-  lng: number;
-  googlePlaceId: string;
+  place?: PickedPlace | null;
 };
 
 /**
@@ -144,7 +136,7 @@ export type PlaceInput = {
  * Rewriting rather than adding keeps one place per item, so editing an address
  * five times does not leave four dead rows behind.
  */
-function savePlace(tx: Tx, tripId: string, itemId: string, place: PlaceInput | null) {
+function savePlace(tx: Tx, tripId: string, itemId: string, place: PickedPlace | null) {
   const current = tx
     .select({ fromPlaceId: items.fromPlaceId })
     .from(items)
@@ -158,13 +150,8 @@ function savePlace(tx: Tx, tripId: string, itemId: string, place: PlaceInput | n
     return;
   }
 
-  const values = {
-    name: place.name,
-    address: place.address,
-    lat: place.lat,
-    lng: place.lng,
-    googlePlaceId: place.googlePlaceId,
-  };
+  const { name, address, lat, lng, googlePlaceId } = place;
+  const values = { name, address, lat, lng, googlePlaceId };
   if (current) {
     tx.update(places).set(values).where(eq(places.id, current)).run();
   } else {
@@ -174,9 +161,8 @@ function savePlace(tx: Tx, tripId: string, itemId: string, place: PlaceInput | n
   }
 }
 
-/** Adds an itinerary item and its passenger list in one transaction. */
-export function createItem({
-  tripId,
+/** The columns of an item, from what the form sends. */
+const itemValues = ({
   segmentId = null,
   kind,
   title,
@@ -185,22 +171,17 @@ export function createItem({
   isAllDay = false,
   notes = null,
   details = null,
-  personIds = [],
-  place,
-}: NewItemInput): string {
-  const itemId = newId();
+}: Omit<NewItemInput, 'tripId'>) => ({ segmentId, kind, title, startAt, endAt, isAllDay, notes, details });
 
+/** Adds an itinerary item and its passenger list in one transaction. */
+export function createItem({ tripId, personIds = [], place, ...input }: NewItemInput): string {
+  const id = newId();
   db.transaction((tx) => {
-    tx.insert(items)
-      .values({ id: itemId, tripId, segmentId, kind, title, startAt, endAt, isAllDay, notes, details })
-      .run();
-
-    setItemPeople(tx, itemId, personIds);
-
-    if (place) savePlace(tx, tripId, itemId, place);
+    tx.insert(items).values({ id, tripId, ...itemValues(input) }).run();
+    setItemPeople(tx, id, personIds);
+    if (place) savePlace(tx, tripId, id, place);
   });
-
-  return itemId;
+  return id;
 }
 
 /**
@@ -229,25 +210,9 @@ function setItemPeople(tx: Tx, itemId: string, personIds: string[]) {
 export type UpdateItemInput = Omit<NewItemInput, 'tripId'> & { id: string };
 
 /** Rewrites an item and its passenger list, in one transaction. */
-export function updateItem({
-  id,
-  segmentId = null,
-  kind,
-  title,
-  startAt = null,
-  endAt = null,
-  isAllDay = false,
-  notes = null,
-  details = null,
-  personIds = [],
-  place,
-}: UpdateItemInput): void {
+export function updateItem({ id, personIds = [], place, ...input }: UpdateItemInput): void {
   db.transaction((tx) => {
-    tx.update(items)
-      .set({ segmentId, kind, title, startAt, endAt, isAllDay, notes, details })
-      .where(eq(items.id, id))
-      .run();
-
+    tx.update(items).set(itemValues(input)).where(eq(items.id, id)).run();
     setItemPeople(tx, id, personIds);
 
     if (place !== undefined) {
@@ -304,28 +269,13 @@ export function saveStops(tripId: string, before: Segment[], after: Stop[]): voi
   });
 }
 
-/** Adds a traveller to an existing trip. */
-export function addPerson(tripId: string, displayName: string, email?: string | null): string {
-  const id = newId();
-  db.insert(people)
-    .values({
-      id,
-      tripId,
-      displayName,
-      email: email ?? null,
-      invitedAt: email ? new Date() : null,
-    })
-    .run();
-  return id;
-}
-
 /** Merges fresh lookup data into a flight's details, leaving the rest alone. */
 export function updateItemDetails(itemId: string, details: ItemDetails): void {
   db.update(items).set({ details }).where(eq(items.id, itemId)).run();
 }
 
 /**
- * Records that an invite link went out to `email` (see components/person-sheet.tsx).
+ * Records that an invite link went out to `email` (see components/organisms/people/person-sheet.tsx).
  * Sending again rewrites the time, because what matters is how old the
  * last invite is.
  */

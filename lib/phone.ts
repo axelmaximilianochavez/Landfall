@@ -18,11 +18,6 @@ export function dialCode(country: CountryCode): string {
   return `+${getCountryCallingCode(country)}`;
 }
 
-/** Japan → '🇯🇵', built from the two letters, so no images are needed. */
-export function flagOf(country: CountryCode): string {
-  return String.fromCodePoint(...[...country].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
-}
-
 export function countryName(t: T, country: CountryCode): string {
   if (t.language !== 'en') return COUNTRY_NAMES[t.language][country] ?? country;
   return COUNTRIES.find((c) => c.code === country)?.name ?? country;

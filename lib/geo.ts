@@ -25,6 +25,16 @@ export function distanceKm(from: LatLng, to: LatLng): number {
   return angularDistance(from, to) * 6371;
 }
 
+/** Which way it is from one point to another, in degrees from north. */
+export function bearingBetween(from: LatLng, to: LatLng): number {
+  const lat1 = toRad(from.latitude);
+  const lat2 = toRad(to.latitude);
+  const dLon = toRad(to.longitude - from.longitude);
+  const y = Math.sin(dLon) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
+}
+
 /**
  * Points along the great circle between two coordinates.
  *
@@ -58,24 +68,8 @@ export function greatCirclePath(from: LatLng, to: LatLng, segments = 64): LatLng
   return points;
 }
 
-/** A region that comfortably contains every point given. */
-export function regionFor(points: LatLng[], padding = 1.6) {
-  const lats = points.map((p) => p.latitude);
-  const lons = points.map((p) => p.longitude);
-  const minLat = Math.min(...lats);
-  const maxLat = Math.max(...lats);
-  const minLon = Math.min(...lons);
-  const maxLon = Math.max(...lons);
-  return {
-    latitude: (minLat + maxLat) / 2,
-    longitude: (minLon + maxLon) / 2,
-    latitudeDelta: Math.max((maxLat - minLat) * padding, 1),
-    longitudeDelta: Math.max((maxLon - minLon) * padding, 1),
-  };
-}
-
 /** Equirectangular projection into a 360x180 space, matching the world path. */
-export function projectEquirect(point: LatLng): { x: number; y: number } {
+function projectEquirect(point: LatLng): { x: number; y: number } {
   return { x: point.longitude + 180, y: 90 - point.latitude };
 }
 

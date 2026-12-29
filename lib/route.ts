@@ -1,6 +1,6 @@
 import type { TimelineItem } from '@/db/queries/trip';
 
-import { distanceKm, greatCirclePath, type LatLng } from './geo';
+import { bearingBetween, distanceKm, greatCirclePath, type LatLng } from './geo';
 import type { T } from './i18n';
 
 /**
@@ -15,7 +15,7 @@ import type { T } from './i18n';
 
 export type StopKind = 'airport' | 'stay' | 'place';
 
-export type Stop = LatLng & {
+export type RouteStop = LatLng & {
   key: string;
   /** 1-based position along the route; null for an undated item off the route. */
   number: number | null;
@@ -28,8 +28,8 @@ export type Stop = LatLng & {
 
 export type Leg = {
   key: string;
-  from: Stop;
-  to: Stop;
+  from: RouteStop;
+  to: RouteStop;
   /** A flight is drawn as a great circle; anything else as a straight line. */
   mode: 'flight' | 'ground';
   /** Where the direction arrow sits, and which way it points (degrees from north). */
@@ -37,12 +37,12 @@ export type Leg = {
   bearing: number;
 };
 
-export type Route = { stops: Stop[]; legs: Leg[]; offRoute: Stop[] };
+export type Route = { stops: RouteStop[]; legs: Leg[]; offRoute: RouteStop[] };
 
 /** Two points closer than this are the same stop: landing at NRT, then NRT again. */
 const SAME_PLACE_KM = 0.3;
 
-function pointsOf(t: T, item: TimelineItem): Omit<Stop, 'key' | 'number'>[] {
+function pointsOf(t: T, item: TimelineItem): Omit<RouteStop, 'key' | 'number'>[] {
   const d = item.details;
   if (d?.kind === 'flight' && d.fromLat != null && d.fromLon != null && d.toLat != null && d.toLon != null) {
     return [
@@ -80,15 +80,6 @@ function pointsOf(t: T, item: TimelineItem): Omit<Stop, 'key' | 'number'>[] {
   return [];
 }
 
-function bearingBetween(a: LatLng, b: LatLng): number {
-  const rad = Math.PI / 180;
-  const y = Math.sin((b.longitude - a.longitude) * rad) * Math.cos(b.latitude * rad);
-  const x =
-    Math.cos(a.latitude * rad) * Math.sin(b.latitude * rad) -
-    Math.sin(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.cos((b.longitude - a.longitude) * rad);
-  return (Math.atan2(y, x) / rad + 360) % 360;
-}
-
 /** Midpoint and heading there. For a flight, on the curve the map actually draws. */
 function arrowFor(from: LatLng, to: LatLng, mode: Leg['mode']): Pick<Leg, 'mid' | 'bearing'> {
   if (mode === 'flight') {
@@ -103,9 +94,9 @@ function arrowFor(from: LatLng, to: LatLng, mode: Leg['mode']): Pick<Leg, 'mid' 
 
 /** `items` in timeline order, as useTrip returns them. */
 export function buildRoute(t: T, items: TimelineItem[]): Route {
-  const stops: Stop[] = [];
+  const stops: RouteStop[] = [];
   const legs: Leg[] = [];
-  const offRoute: Stop[] = [];
+  const offRoute: RouteStop[] = [];
 
   for (const item of items) {
     const points = pointsOf(t, item);
@@ -119,7 +110,7 @@ export function buildRoute(t: T, items: TimelineItem[]): Route {
       const previous = stops[stops.length - 1];
       if (previous && distanceKm(previous, point) < SAME_PLACE_KM) return;
 
-      const stop: Stop = { ...point, key: `${item.id}:${i}`, number: stops.length + 1 };
+      const stop: RouteStop = { ...point, key: `${item.id}:${i}`, number: stops.length + 1 };
       if (previous) {
         // The second point of a flight is its arrival: that leg was flown.
         const mode = item.kind === 'flight' && i === 1 ? 'flight' : 'ground';

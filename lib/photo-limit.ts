@@ -3,7 +3,7 @@ import type { ItemKind } from '@/db/schema';
 import type { T } from './i18n';
 
 /** Most photos on one stay, one place, or the event itself (null). An expense has one, in its own column. */
-export const photoLimit = (kind: ItemKind | null) => (kind === null ? 10 : kind === 'lodging' ? 1 : 5);
+const photoLimit = (kind: ItemKind | null) => (kind === null ? 10 : kind === 'lodging' ? 1 : 5);
 
 /** What to say when an item has no room for another photo. null: there is room. */
 export function photoLimitNote(t: T, kind: ItemKind | null, count: number): string | null {

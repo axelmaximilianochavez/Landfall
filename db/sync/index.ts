@@ -2,6 +2,7 @@ import { addDatabaseChangeListener } from 'expo-sqlite';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import { messageOf } from '@/lib/error';
 import { photoStorage } from '@/lib/photo-storage';
 import { supabase } from '@/lib/supabase';
 
@@ -91,8 +92,7 @@ async function runSync(pull: boolean) {
     // Everything is synced, so a problem here is not worth a message.
     if (pull) await loadInbox().catch(() => {});
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    setSyncStatus({ ...getSyncStatus(), state: 'error', error: message });
+    setSyncStatus({ ...getSyncStatus(), state: 'error', error: messageOf(error, String(error)) });
   }
 }
 
@@ -120,7 +120,7 @@ async function syncPhotos() {
       if (photosLeft !== getSyncStatus().photosLeft) setSyncStatus({ ...getSyncStatus(), photosLeft });
     });
   } catch (error) {
-    photoError = error instanceof Error ? error.message : String(error);
+    photoError = messageOf(error, String(error));
   }
   if (stopped) return;
   if (photoError !== getSyncStatus().photoError) setSyncStatus({ ...getSyncStatus(), photoError });

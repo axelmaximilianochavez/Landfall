@@ -3,10 +3,7 @@ import '../global.css';
 import { Caveat_500Medium } from '@expo-google-fonts/caveat';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono';
-import {
-  SpaceGrotesk_500Medium,
-  SpaceGrotesk_600SemiBold,
-} from '@expo-google-fonts/space-grotesk';
+import { SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -16,14 +13,14 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { FriendAlerts } from '@/components/friend-alerts';
-import { Reminders } from '@/components/reminders';
-import { Text } from '@/components/ui/text';
+import { Text } from '@/components/atoms/text';
+import { FriendAlerts } from '@/components/organisms/account/friend-alerts';
+import { Reminders } from '@/components/organisms/account/reminders';
 import { useDatabaseInspector, useDatabaseMigrations } from '@/db';
 import { useSync } from '@/db/sync';
 import { useSavedLanguage, useT } from '@/lib/i18n';
 import { loadProfile } from '@/lib/profile';
-import { useColors, useSavedTheme } from '@/lib/theme';
+import { useColors, useSavedTheme } from '@/theme';
 
 // Hold the splash screen until both the fonts and the schema are ready, so the
 // first frame is never unstyled text.
@@ -36,7 +33,7 @@ export default function RootLayout() {
   // Dev-only: lets Drizzle Studio browse the on-device database.
   useDatabaseInspector();
 
-  // Shares trips with the server once the tables exist. Does nothing until you sign in.
+  // Shares events with the server once the tables exist. Does nothing until you sign in.
   useSync(success);
 
   const [fontsLoaded, fontError] = useFonts({
@@ -67,7 +64,6 @@ export default function RootLayout() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(background).catch(() => {});
   }, [background]);
-
 
   if (!ready) return null;
 

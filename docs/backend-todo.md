@@ -74,7 +74,7 @@ Two ways. Start with the free one.
 
 | Part | File |
 |---|---|
-| Ask button on Settle up | `components/settle-up.tsx` |
-| Request sheet (message, notification, WhatsApp) | `components/request-sheet.tsx` |
-| Phone number field | `components/phone-field.tsx`, `lib/phone.ts`, `lib/profile.ts` |
-| Invite link | `components/invite-link-card.tsx`, `lib/invite.ts` |
+| Ask button on Settle up | `components/organisms/expense/settle-up.tsx` |
+| Request sheet (message, notification, WhatsApp) | `components/organisms/expense/request-sheet.tsx` |
+| Phone number field | `components/molecules/phone-field.tsx`, `lib/phone.ts`, `lib/profile.ts` |
+| Invite link | `components/organisms/people/invite-link-card.tsx`, `lib/invite.ts` |

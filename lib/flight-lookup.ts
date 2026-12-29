@@ -110,7 +110,7 @@ function revisedTime(end?: ApiEnd): ApiTime | undefined {
   return end?.revisedTime ?? end?.predictedTime;
 }
 
-export function toFlightInfo(flight: ApiFlight, now: Date = new Date()): FlightInfo {
+function toFlightInfo(flight: ApiFlight, now: Date = new Date()): FlightInfo {
   const dep = flight.departure;
   const arr = flight.arrival;
   const depLocal = splitLocal(dep?.scheduledTime?.local);
@@ -226,14 +226,6 @@ export async function lookupFlight(
   } catch {
     return { ok: false, reason: 'failed', message: t('Could not reach the flight service.') };
   }
-}
-
-/** 'JP' -> 🇯🇵, using regional indicator letters. */
-export function countryFlag(code?: string | null): string {
-  if (!code || code.length !== 2) return '';
-  const base = 0x1f1e6;
-  const upper = code.toUpperCase();
-  return String.fromCodePoint(base + upper.charCodeAt(0) - 65, base + upper.charCodeAt(1) - 65);
 }
 
 const STATUS: Record<string, Label> = {

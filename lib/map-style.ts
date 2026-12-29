@@ -1,4 +1,4 @@
-import { dark } from './palette';
+import { dark } from '@/theme/palette';
 
 type Style = { featureType?: string; elementType: string; stylers: { color?: string; visibility?: string }[] };
 

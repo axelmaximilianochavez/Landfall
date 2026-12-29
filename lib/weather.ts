@@ -2,7 +2,7 @@
  * Weather from Open-Meteo (open-meteo.com).
  *
  * Free for non-commercial use with no key (10,000 calls a day), under CC-BY
- * 4.0 — the attribution line in components/weather-card.tsx is the licence
+ * 4.0 — the attribution line in components/organisms/item/weather-card.tsx is the licence
  * condition, not decoration. A paid plan is needed before this app ever has
  * subscriptions or ads.
  *
@@ -13,7 +13,7 @@
 import type { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 
-import { fromISODate, toISODate } from './date';
+import { addDays, toISODate } from './date';
 import type { Label } from './i18n';
 
 const BASE = 'https://api.open-meteo.com/v1/forecast';
@@ -54,12 +54,6 @@ type ApiResponse = {
     sunset?: string[];
   };
 };
-
-function addDays(iso: string, days: number): string {
-  const date = fromISODate(iso);
-  date.setDate(date.getDate() + days);
-  return toISODate(date);
-}
 
 // One answer per place and day for the life of the app run. The forecast does
 // change, but not between opening a stay twice in five minutes.

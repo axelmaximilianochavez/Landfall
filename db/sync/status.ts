@@ -1,7 +1,6 @@
-import { useSyncExternalStore } from 'react';
-
 import { formatRelativeTime } from '@/lib/date';
 import { plural, type T } from '@/lib/i18n';
+import { createStore } from '@/lib/store';
 
 export type SyncStatus = {
   state: 'idle' | 'syncing' | 'signed-out' | 'error';
@@ -17,28 +16,12 @@ export type SyncStatus = {
   error?: string;
 };
 
-let status: SyncStatus = { state: 'idle' };
-const listeners = new Set<() => void>();
+const store = createStore<SyncStatus>(() => ({ state: 'idle' }));
 
-export function getSyncStatus(): SyncStatus {
-  return status;
-}
-
-export function setSyncStatus(next: SyncStatus) {
-  status = next;
-  listeners.forEach((listener) => listener());
-}
-
+export const getSyncStatus = store.get;
+export const setSyncStatus = store.set;
 /** The current sync status, for screens. */
-export function useSyncStatus(): SyncStatus {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    getSyncStatus
-  );
-}
+export const useSyncStatus = store.useValue;
 
 /** One line for the Account tab. */
 export function describeSync(t: T, status: SyncStatus): string {

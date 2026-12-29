@@ -1,71 +1,34 @@
 import type { TimelineItem } from '@/db/queries/trip';
 import type { ItemDetails, ItemKind } from '@/db/schema';
 
+import { atClock, formatClock, toISODate } from './date';
 import type { FlightInfo } from './flight-lookup';
 
-import { fromISODate, toISODate } from './date';
+type FlightDetails = Extract<ItemDetails, { kind: 'flight' }>;
 
-/** The lookup-sourced fields, kept together so they travel as one unit. */
-export type FlightLookupFields = {
-  airline?: string;
-  aircraft?: string;
-  airportFromName?: string;
-  airportToName?: string;
-  cityFrom?: string;
-  cityTo?: string;
-  countryFrom?: string;
-  countryTo?: string;
-  distanceKm?: number;
-  durationMinutes?: number;
-  liveStatus?: string;
-  revisedDeparture?: string;
-  revisedArrival?: string;
-  fromLat?: number;
-  fromLon?: number;
-  toLat?: number;
-  toLon?: number;
-  lookedUpAt?: string;
-};
+/** What only the flight lookup fills in. It travels as one unit, and nobody edits it by hand. */
+const LOOKUP_FIELDS = [
+  'airline',
+  'aircraft',
+  'airportFromName',
+  'airportToName',
+  'cityFrom',
+  'cityTo',
+  'countryFrom',
+  'countryTo',
+  'distanceKm',
+  'durationMinutes',
+  'liveStatus',
+  'revisedDeparture',
+  'revisedArrival',
+  'fromLat',
+  'fromLon',
+  'toLat',
+  'toLon',
+  'lookedUpAt',
+] as const satisfies readonly (keyof FlightDetails)[];
 
-const skipNull = <T,>(value: T | null | undefined): T | undefined =>
-  value === null ? undefined : value;
-
-/** Turns a lookup result into the form fields it should overwrite. */
-export function applyFlightInfo(state: ItemFormState, info: FlightInfo): ItemFormState {
-  return {
-    ...state,
-    kind: 'flight',
-    code: info.number || state.code,
-    from: info.fromIata ?? state.from,
-    to: info.toIata ?? state.to,
-    fromTerminal: info.fromTerminal ?? '',
-    toTerminal: info.toTerminal ?? '',
-    gate: info.fromGate ?? state.gate,
-    date: info.departDate ?? state.date,
-    time: info.departTime ?? state.time,
-    endTime: info.arriveTime ?? state.endTime,
-    lookup: {
-      airline: skipNull(info.airline),
-      aircraft: skipNull(info.aircraft),
-      airportFromName: skipNull(info.fromName),
-      airportToName: skipNull(info.toName),
-      cityFrom: skipNull(info.fromCity),
-      cityTo: skipNull(info.toCity),
-      countryFrom: skipNull(info.fromCountry),
-      countryTo: skipNull(info.toCountry),
-      distanceKm: skipNull(info.distanceKm),
-      durationMinutes: skipNull(info.durationMinutes),
-      liveStatus: skipNull(info.status),
-      revisedDeparture: skipNull(info.departRevisedTime),
-      revisedArrival: skipNull(info.arriveRevisedTime),
-      fromLat: skipNull(info.fromLat),
-      fromLon: skipNull(info.fromLon),
-      toLat: skipNull(info.toLat),
-      toLon: skipNull(info.toLon),
-      lookedUpAt: info.checkedAt,
-    },
-  };
-}
+export type FlightLookupFields = Pick<FlightDetails, (typeof LOOKUP_FIELDS)[number]>;
 
 export type FormKind = 'flight' | 'train' | 'stay' | 'place';
 
@@ -102,18 +65,46 @@ export type ItemFormState = {
   /** Check-out, stays only. */
   endDate: string | null;
   segmentId: string | null;
+  /** Who goes. null: everyone. */
   personIds: string[] | null;
 };
 
+const BLANK: ItemFormState = {
+  kind: 'flight',
+  code: '',
+  from: '',
+  to: '',
+  name: '',
+  seat: '',
+  gate: '',
+  fromTerminal: '',
+  toTerminal: '',
+  confirmation: '',
+  car: '',
+  room: '',
+  phone: '',
+  openingHours: '',
+  url: '',
+  lookup: null,
+  address: '',
+  note: '',
+  date: null,
+  time: null,
+  endTime: null,
+  endDate: null,
+  segmentId: null,
+  personIds: null,
+};
+
 /** The picker maps onto the four ItemKinds the schema stores. */
-export const ITEM_KIND: Record<FormKind, ItemKind> = {
+const ITEM_KIND: Record<FormKind, ItemKind> = {
   flight: 'flight',
   train: 'transport',
   stay: 'lodging',
   place: 'activity',
 };
 
-export const FORM_KIND: Record<ItemKind, FormKind> = {
+const FORM_KIND: Record<ItemKind, FormKind> = {
   flight: 'flight',
   transport: 'train',
   lodging: 'stay',
@@ -124,9 +115,112 @@ export function isTransitKind(kind: FormKind): boolean {
   return kind === 'flight' || kind === 'train';
 }
 
-function clockOf(date: Date): string {
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+const skipNull = <Value,>(value: Value | null): Value | undefined => value ?? undefined;
+
+/** The part of a lookup result that is stored as it is. */
+function lookupFieldsOf(info: FlightInfo): FlightLookupFields {
+  return {
+    airline: skipNull(info.airline),
+    aircraft: skipNull(info.aircraft),
+    airportFromName: skipNull(info.fromName),
+    airportToName: skipNull(info.toName),
+    cityFrom: skipNull(info.fromCity),
+    cityTo: skipNull(info.toCity),
+    countryFrom: skipNull(info.fromCountry),
+    countryTo: skipNull(info.toCountry),
+    distanceKm: skipNull(info.distanceKm),
+    durationMinutes: skipNull(info.durationMinutes),
+    liveStatus: skipNull(info.status),
+    revisedDeparture: skipNull(info.departRevisedTime),
+    revisedArrival: skipNull(info.arriveRevisedTime),
+    fromLat: skipNull(info.fromLat),
+    fromLon: skipNull(info.fromLon),
+    toLat: skipNull(info.toLat),
+    toLon: skipNull(info.toLon),
+    lookedUpAt: info.checkedAt,
+  };
 }
+
+/** Turns a lookup result into the form fields it should overwrite. */
+export function applyFlightInfo(state: ItemFormState, info: FlightInfo): ItemFormState {
+  return {
+    ...state,
+    code: info.number || state.code,
+    from: info.fromIata ?? state.from,
+    to: info.toIata ?? state.to,
+    fromTerminal: info.fromTerminal ?? '',
+    toTerminal: info.toTerminal ?? '',
+    gate: info.fromGate ?? state.gate,
+    date: info.departDate ?? state.date,
+    time: info.departTime ?? state.time,
+    endTime: info.arriveTime ?? state.endTime,
+    lookup: lookupFieldsOf(info),
+  };
+}
+
+/** Fills the form from a stored item, so an edit opens on exactly what exists. */
+export function formStateFromItem(item?: TimelineItem): ItemFormState {
+  if (!item) return BLANK;
+  return {
+    ...BLANK,
+    kind: FORM_KIND[item.kind],
+    date: item.startAt ? toISODate(item.startAt) : null,
+    time: item.startAt && !item.isAllDay ? formatClock(item.startAt) : null,
+    endTime: item.endAt ? formatClock(item.endAt) : null,
+    endDate: item.endAt ? toISODate(item.endAt) : null,
+    segmentId: item.segmentId,
+    personIds: item.people.map((person) => person.personId),
+    ...fieldsFromDetails(item),
+  };
+}
+
+/** The fields only this kind of item has. */
+function fieldsFromDetails({ details, title, notes }: TimelineItem): Partial<ItemFormState> {
+  switch (details?.kind) {
+    case 'flight':
+    case 'transport': {
+      const legacy = splitLegacyTitle(title);
+      const shared = {
+        from: details.from ?? legacy.from,
+        to: details.to ?? legacy.to,
+        seat: details.seat ?? '',
+        fromTerminal: details.departureTerminal ?? '',
+        toTerminal: details.arrivalTerminal ?? '',
+        confirmation: details.confirmationCode ?? '',
+        note: notes ?? '',
+      };
+      return details.kind === 'flight'
+        ? { ...shared, code: details.flightNumber ?? '', gate: details.gate ?? '', lookup: lookupFromDetails(details) }
+        : { ...shared, code: details.operator ?? '', car: details.car ?? '' };
+    }
+    case 'lodging':
+      return {
+        name: title,
+        ...addressAndNote(details.address, notes),
+        room: details.room ?? '',
+        phone: details.phone ?? '',
+        confirmation: details.confirmationCode ?? '',
+      };
+    case 'activity':
+      return {
+        name: title,
+        ...addressAndNote(details.address, notes),
+        openingHours: details.openingHours ?? '',
+        url: details.url ?? '',
+      };
+    default:
+      return { name: title };
+  }
+}
+
+function lookupFromDetails(details: FlightDetails): FlightLookupFields | null {
+  if (!details.lookedUpAt) return null;
+  return Object.fromEntries(LOOKUP_FIELDS.map((field) => [field, details[field]]));
+}
+
+/** Older rows kept the address in notes, before details.address existed. */
+const addressAndNote = (address: string | undefined, notes: string | null) =>
+  address ? { address, note: notes ?? '' } : { address: address ?? notes ?? '', note: '' };
 
 /**
  * Splits a legacy "A → B" title, for items saved before from/to were stored.
@@ -138,115 +232,6 @@ function splitLegacyTitle(title: string): { from: string; to: string } {
   if (!title.includes('→')) return { from: '', to: '' };
   const [from = '', to = ''] = title.split('→').map((part) => part.trim());
   return { from, to };
-}
-
-/** Fills the form from a stored item, so an edit opens on exactly what exists. */
-export function formStateFromItem(item?: TimelineItem): ItemFormState {
-  if (!item) {
-    return {
-      kind: 'flight',
-      code: '',
-      from: '',
-      to: '',
-      name: '',
-      seat: '',
-      gate: '',
-      fromTerminal: '',
-      toTerminal: '',
-      confirmation: '',
-      car: '',
-      room: '',
-      phone: '',
-      openingHours: '',
-      url: '',
-      lookup: null,
-      address: '',
-      note: '',
-      date: null,
-      time: null,
-      endTime: null,
-      endDate: null,
-      segmentId: null,
-      personIds: null,
-    };
-  }
-
-  const details = item.details;
-  const transit = details?.kind === 'flight' || details?.kind === 'transport' ? details : null;
-  const legacy = transit ? splitLegacyTitle(item.title) : { from: '', to: '' };
-
-  const stayOrPlace = details?.kind === 'lodging' || details?.kind === 'activity' ? details : null;
-
-  return {
-    kind: FORM_KIND[item.kind],
-    code:
-      details?.kind === 'flight'
-        ? (details.flightNumber ?? '')
-        : details?.kind === 'transport'
-          ? (details.operator ?? '')
-          : '',
-    from: transit?.from ?? legacy.from,
-    to: transit?.to ?? legacy.to,
-    name: transit ? '' : item.title,
-    seat: transit?.seat ?? '',
-    gate: details?.kind === 'flight' ? (details.gate ?? '') : '',
-    fromTerminal: transit?.departureTerminal ?? '',
-    toTerminal: transit?.arrivalTerminal ?? '',
-    confirmation:
-      details && 'confirmationCode' in details ? (details.confirmationCode ?? '') : '',
-    car: details?.kind === 'transport' ? (details.car ?? '') : '',
-    room: details?.kind === 'lodging' ? (details.room ?? '') : '',
-    phone: details?.kind === 'lodging' ? (details.phone ?? '') : '',
-    openingHours: details?.kind === 'activity' ? (details.openingHours ?? '') : '',
-    url: details?.kind === 'activity' ? (details.url ?? '') : '',
-    lookup:
-      details?.kind === 'flight' && details.lookedUpAt
-        ? {
-            airline: details.airline,
-            aircraft: details.aircraft,
-            airportFromName: details.airportFromName,
-            airportToName: details.airportToName,
-            cityFrom: details.cityFrom,
-            cityTo: details.cityTo,
-            countryFrom: details.countryFrom,
-            countryTo: details.countryTo,
-            distanceKm: details.distanceKm,
-            durationMinutes: details.durationMinutes,
-            liveStatus: details.liveStatus,
-            revisedDeparture: details.revisedDeparture,
-            revisedArrival: details.revisedArrival,
-            fromLat: details.fromLat,
-            fromLon: details.fromLon,
-            toLat: details.toLat,
-            toLon: details.toLon,
-            lookedUpAt: details.lookedUpAt,
-          }
-        : null,
-    // Older rows kept the address in notes, before details.address existed.
-    address: stayOrPlace?.address ?? (stayOrPlace ? (item.notes ?? '') : ''),
-    note: stayOrPlace?.address ? (item.notes ?? '') : transit ? (item.notes ?? '') : '',
-    date: item.startAt ? toISODate(item.startAt) : null,
-    time: item.startAt && !item.isAllDay ? clockOf(item.startAt) : null,
-    endTime: item.endAt ? clockOf(item.endAt) : null,
-    endDate: item.endAt ? toISODate(item.endAt) : null,
-    segmentId: item.segmentId,
-    personIds: item.people.map((p) => p.personId),
-  };
-}
-
-/**
- * Makes a typed link openable. People paste "tabelog.com/…" without the
- * scheme, which Linking cannot open, so a bare address gets https://.
- * Anything that already names a scheme (https://, tel:, geo:) is left alone.
- */
-export function normalizeUrl(value: string): string | undefined {
-  const trimmed = value.trim();
-  if (!trimmed) return undefined;
-  // A bare scheme check would read "example.com:8080" as scheme "example.com",
-  // so only "scheme://" or a known slashless scheme counts.
-  const hasScheme =
-    /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) || /^(tel|mailto|sms|geo|maps):/i.test(trimmed);
-  return hasScheme ? trimmed : `https://${trimmed}`;
 }
 
 export type ItemPayload = {
@@ -261,92 +246,90 @@ export type ItemPayload = {
 
 /** Turns form state back into the columns the schema stores. */
 export function itemPayloadFromState(state: ItemFormState): ItemPayload {
-  const transit = isTransitKind(state.kind);
-
-  const title = transit
-    ? state.from.trim() && state.to.trim()
-      ? `${state.from.trim()} → ${state.to.trim()}`
-      : state.code.trim()
-    : state.name.trim();
-
-  let startAt: Date | null = null;
-  if (state.date) {
-    startAt = fromISODate(state.date);
-    if (state.time) {
-      const [h, m] = state.time.split(':').map(Number);
-      startAt.setHours(h ?? 0, m ?? 0, 0, 0);
-    }
-  }
-
-  let endAt: Date | null = null;
-  if (state.kind === 'stay') {
-    // A stay ends on its own date — check-out is days later, not hours.
-    if (state.endDate) {
-      endAt = fromISODate(state.endDate);
-      if (state.endTime) {
-        const [h, m] = state.endTime.split(':').map(Number);
-        endAt.setHours(h ?? 0, m ?? 0, 0, 0);
-      }
-    }
-  } else if (startAt && state.endTime) {
-    // An arrival earlier than departure is an overnight leg, not a mistake.
-    const [h, m] = state.endTime.split(':').map(Number);
-    endAt = new Date(startAt);
-    endAt.setHours(h ?? 0, m ?? 0, 0, 0);
-    if (endAt <= startAt) endAt.setDate(endAt.getDate() + 1);
-  }
-
-  const blank = (value: string) => value.trim() || undefined;
-
-  const details: ItemDetails =
-    state.kind === 'flight'
-      ? {
-          kind: 'flight',
-          flightNumber: blank(state.code),
-          seat: blank(state.seat),
-          gate: blank(state.gate),
-          from: blank(state.from),
-          to: blank(state.to),
-          departureTerminal: blank(state.fromTerminal),
-          arrivalTerminal: blank(state.toTerminal),
-          confirmationCode: blank(state.confirmation),
-          ...(state.lookup ?? {}),
-        }
-      : state.kind === 'train'
-        ? {
-            kind: 'transport',
-            mode: 'train',
-            operator: blank(state.code),
-            from: blank(state.from),
-            to: blank(state.to),
-            departureTerminal: blank(state.fromTerminal),
-            arrivalTerminal: blank(state.toTerminal),
-            car: blank(state.car),
-            seat: blank(state.seat),
-            confirmationCode: blank(state.confirmation),
-          }
-        : state.kind === 'stay'
-          ? {
-              kind: 'lodging',
-              address: blank(state.address),
-              room: blank(state.room),
-              phone: blank(state.phone),
-              confirmationCode: blank(state.confirmation),
-            }
-          : {
-              kind: 'activity',
-              address: blank(state.address),
-              openingHours: blank(state.openingHours),
-              url: normalizeUrl(state.url),
-            };
-
   return {
     kind: ITEM_KIND[state.kind],
-    title,
-    startAt,
-    endAt,
+    title: titleFromState(state),
+    startAt: state.date ? atClock(state.date, state.time) : null,
+    endAt: endFromState(state),
     isAllDay: !!state.date && !state.time,
     notes: blank(state.note) ?? null,
-    details,
+    details: detailsFromState(state),
   };
+}
+
+const blank = (value: string) => value.trim() || undefined;
+
+function titleFromState({ kind, from, to, code, name }: ItemFormState): string {
+  if (!isTransitKind(kind)) return name.trim();
+  return from.trim() && to.trim() ? `${from.trim()} → ${to.trim()}` : code.trim();
+}
+
+function endFromState({ kind, date, time, endDate, endTime }: ItemFormState): Date | null {
+  // A stay ends on its own date — check-out is days later, not hours.
+  if (kind === 'stay') return endDate ? atClock(endDate, endTime) : null;
+  if (!date || !endTime) return null;
+  const end = atClock(date, endTime);
+  // An arrival earlier than departure is an overnight leg, not a mistake.
+  if (end <= atClock(date, time)) end.setDate(end.getDate() + 1);
+  return end;
+}
+
+function detailsFromState(state: ItemFormState): ItemDetails {
+  switch (state.kind) {
+    case 'flight':
+      return {
+        kind: 'flight',
+        flightNumber: blank(state.code),
+        gate: blank(state.gate),
+        ...transitDetails(state),
+        ...state.lookup,
+      };
+    case 'train':
+      return {
+        kind: 'transport',
+        mode: 'train',
+        operator: blank(state.code),
+        car: blank(state.car),
+        ...transitDetails(state),
+      };
+    case 'stay':
+      return {
+        kind: 'lodging',
+        address: blank(state.address),
+        room: blank(state.room),
+        phone: blank(state.phone),
+        confirmationCode: blank(state.confirmation),
+      };
+    case 'place':
+      return {
+        kind: 'activity',
+        address: blank(state.address),
+        openingHours: blank(state.openingHours),
+        url: normalizeUrl(state.url),
+      };
+  }
+}
+
+const transitDetails = (state: ItemFormState) => ({
+  from: blank(state.from),
+  to: blank(state.to),
+  departureTerminal: blank(state.fromTerminal),
+  arrivalTerminal: blank(state.toTerminal),
+  seat: blank(state.seat),
+  confirmationCode: blank(state.confirmation),
+});
+
+/**
+ * Makes a typed link openable. People paste "tabelog.com/…" without the
+ * scheme, which Linking cannot open, so a bare address gets https://.
+ * Anything that already names a scheme (https://, tel:, geo:) is left alone.
+ */
+function normalizeUrl(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  // A bare scheme check would read "example.com:8080" as scheme "example.com",
+  // so only "scheme://" or a known slashless scheme counts.
+  const hasScheme =
+    /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) || /^(tel|mailto|sms|geo|maps):/i.test(trimmed);
+  return hasScheme ? trimmed : `https://${trimmed}`;
 }

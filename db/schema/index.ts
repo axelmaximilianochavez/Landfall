@@ -7,7 +7,7 @@
  * and inferred types are co-located with it.
  *
  * ---------------------------------------------------------------------------
- * NOT a table: settlements
+ * NOT a table: balances
  * ---------------------------------------------------------------------------
  * Deliberately absent. A person's balance is:
  *

@@ -1,19 +1,8 @@
-export type NewSettlementInput = {
-  tripId: string;
-  fromPersonId: string;
-  toPersonId: string;
-  amountMinor: number;
-  currency: string;
-};
+import { unavailable } from '../unavailable';
 
-const unavailable = () => {
-  throw new Error('The database is unavailable on web. Run on iOS or Android.');
-};
+export type { NewSettlementInput } from './settlement';
 
-export function recordSettlement(_input: NewSettlementInput): string {
-  return unavailable();
-}
+type Native = typeof import('./settlement');
 
-export function deleteSettlement(_settlementId: string): void {
-  unavailable();
-}
+export const recordSettlement: Native['recordSettlement'] = unavailable;
+export const deleteSettlement: Native['deleteSettlement'] = unavailable;

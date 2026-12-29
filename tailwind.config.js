@@ -1,6 +1,10 @@
 const { hairlineWidth } = require('nativewind/theme');
 
-const { light, dark } = require('./lib/palette');
+const { light, dark } = require('./theme/palette');
+const { FONT, RADIUS, SIZE, SPACE, TYPE } = require('./theme/tokens');
+
+const px = (n) => (typeof n === 'number' ? `${n}px` : n);
+const sizes = Object.fromEntries(Object.entries(SIZE).map(([name, n]) => [name, px(n)]));
 
 /** placeStrong -> place-strong */
 const kebab = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
@@ -26,33 +30,25 @@ const variables = (colors) =>
 module.exports = {
   // The theme switches the variables below, so screens need no dark: classes.
   darkMode: 'class',
-  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
+  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './theme/looks.ts'],
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
       colors: Object.fromEntries(Object.keys(light).map((name) => [kebab(name), `hsl(var(--${kebab(name)}))`])),
-      fontFamily: {
-        display: ['SpaceGrotesk_600SemiBold'],
-        'display-medium': ['SpaceGrotesk_500Medium'],
-        body: ['Inter_400Regular'],
-        'body-medium': ['Inter_500Medium'],
-        'body-semibold': ['Inter_600SemiBold'],
-        mono: ['JetBrainsMono_500Medium'],
-        hand: ['Caveat_500Medium'],
-      },
-      borderRadius: {
-        sm: '8px',
-        DEFAULT: '12px',
-        md: '14px',
-        lg: '16px',
-        xl: '18px',
-        '2xl': '20px',
-        '3xl': '22px',
-        '4xl': '26px',
-        '5xl': '32px',
-      },
+      fontFamily: Object.fromEntries(Object.entries(FONT).map(([name, font]) => [name, [font]])),
+      fontSize: Object.fromEntries(
+        Object.entries(TYPE).map(([name, [size, lineHeight, letterSpacing]]) => [
+          name,
+          [px(size), { ...(lineHeight && { lineHeight: px(lineHeight) }), ...(letterSpacing && { letterSpacing: px(letterSpacing) }) }],
+        ])
+      ),
+      spacing: { ...Object.fromEntries(SPACE.map((n) => [n / 4, px(n)])), ...sizes },
+      borderRadius: Object.fromEntries(Object.entries(RADIUS).map(([name, n]) => [name, px(n)])),
+      // White lines and fills on ink.
+      opacity: { 7: '0.07', 12: '0.12' },
       borderWidth: {
         hairline: hairlineWidth(),
+        rule: '1.5px',
       },
     },
   },

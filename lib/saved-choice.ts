@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
+
+import { createStore } from './store';
 
 /**
  * One choice from Settings, kept on this phone (language, theme).
@@ -13,23 +15,15 @@ export function savedChoice<Choice extends string>(
   first: Choice,
   onChange?: (choice: Choice) => void
 ) {
-  let current = first;
-  const listeners = new Set<() => void>();
-
+  const store = createStore(() => first);
   const change = (next: Choice) => {
-    current = next;
     onChange?.(next);
-    listeners.forEach((listener) => listener());
+    store.set(next);
   };
-  const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  };
-  const get = () => current;
 
   return {
-    get,
-    useChoice: () => useSyncExternalStore(subscribe, get, get),
+    get: store.get,
+    useChoice: store.useValue,
     pick(next: Choice) {
       change(next);
       AsyncStorage.setItem(key, next).catch(() => {});
@@ -39,7 +33,7 @@ export function savedChoice<Choice extends string>(
       const [ready, setReady] = useState(false);
       useEffect(() => {
         AsyncStorage.getItem(key)
-          .then((saved) => change(choices.find((choice) => choice === saved) ?? current))
+          .then((saved) => change(choices.find((choice) => choice === saved) ?? store.get()))
           .catch(() => {})
           .finally(() => setReady(true));
       }, []);

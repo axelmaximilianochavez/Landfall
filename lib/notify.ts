@@ -8,7 +8,7 @@ import { REMINDER_PREFIX, type Reminder } from '@/lib/reminders';
 
 /**
  * Everything that touches expo-notifications, in one file that is only ever
- * loaded on demand (components/reminders.tsx, lib/friend-alerts.ts).
+ * loaded on demand (components/organisms/account/reminders.tsx, lib/friend-alerts.ts).
  *
  * Expo Go on Android throws the moment expo-notifications is imported, local
  * notifications or not, so a static import anywhere in the tree would take the

@@ -1,14 +1,6 @@
-import { useLocalSearchParams } from 'expo-router';
-
-import { ItemForm } from '@/components/item-form';
-import { FormFallback, LockedFallback } from '@/components/item-form-fallback';
-import { useTrip } from '@/db/queries/trip';
+import { ItemForm } from '@/components/organisms/item/item-form';
+import { TripScreen } from '@/components/templates/trip-screen';
 
 export default function AddItem() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { trip, error } = useTrip(id);
-
-  if (!trip) return <FormFallback error={error} />;
-  if (trip.lockedAt) return <LockedFallback />;
-  return <ItemForm trip={trip} />;
+  return <TripScreen editsPlan>{(trip) => <ItemForm trip={trip} />}</TripScreen>;
 }
