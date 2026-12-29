@@ -10,17 +10,17 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect } from 'react';
-import { View } from 'react-native';
+import { useEffect, type ComponentProps } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { queryClient } from '@/api/query-client';
-import { Text } from '@/components/atoms/text';
+import { ErrorBoundary } from '@/components/molecules/error-boundary';
 import { FriendAlerts } from '@/components/organisms/account/friend-alerts';
 import { Reminders } from '@/components/organisms/account/reminders';
+import { BrokenScreen } from '@/components/templates/broken-screen';
 import { useDatabaseInspector, useDatabaseMigrations } from '@/db';
 import { useSync } from '@/db/sync';
-import { useSavedLanguage, useT } from '@/lib/i18n';
+import { useSavedLanguage } from '@/lib/i18n';
 import { loadProfile } from '@/lib/profile';
 import { useColors, useSavedTheme } from '@/theme';
 
@@ -28,8 +28,44 @@ import { useColors, useSavedTheme } from '@/theme';
 // first frame is never unstyled text.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+/** The last net: an error that nothing below it caught. */
 export default function RootLayout() {
-  const t = useT();
+  return (
+    <ErrorBoundary name="app" fallback={(error) => <BrokenApp error={error} />}>
+      <App />
+    </ErrorBoundary>
+  );
+}
+
+/** The app may break before it is ready, so this does not count on anything App does. */
+function BrokenApp({ error }: { error: Error }) {
+  useSavedLanguage();
+  useSavedTheme();
+  // Else the splash screen stays for ever.
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => {});
+  }, []);
+  return (
+    <>
+      <StatusBar style="auto" />
+      <BrokenScreen error={error} />
+    </>
+  );
+}
+
+/** Each screen has its own net, so you can go back from a broken one. */
+const screenLayout: ComponentProps<typeof Stack>['screenLayout'] = ({ route, children }) => (
+  <ErrorBoundary
+    name={route.name}
+    fallback={(error, retry) => (
+      <BrokenScreen error={error} back={route.name !== 'dashboard'} onRetry={retry} />
+    )}
+  >
+    {children}
+  </ErrorBoundary>
+);
+
+function App() {
   const { success, error } = useDatabaseMigrations();
 
   // Dev-only: lets Drizzle Studio browse the on-device database.
@@ -68,17 +104,8 @@ export default function RootLayout() {
   }, [background]);
 
   if (!ready) return null;
-
-  if (error) {
-    return (
-      <View className="bg-background flex-1 items-center justify-center gap-2 p-6">
-        <Text variant="h3">{t('Database error')}</Text>
-        <Text variant="body" className="text-center">
-          {error.message}
-        </Text>
-      </View>
-    );
-  }
+  // Nothing works without the database.
+  if (error) throw error;
 
   // Order matters: expo-router places explicitly declared screens FIRST, and
   // React Navigation treats the first screen as the initial route.
@@ -87,10 +114,14 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <StatusBar style="auto" />
-        {/* After migrations, since it reads the itinerary. */}
-        <Reminders />
-        <FriendAlerts />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: background } }}>
+        {/* After migrations, since it reads the itinerary. Nobody sees these two, so they break in silence. */}
+        <ErrorBoundary name="reminders" fallback={() => null}>
+          <Reminders />
+        </ErrorBoundary>
+        <ErrorBoundary name="friend alerts" fallback={() => null}>
+          <FriendAlerts />
+        </ErrorBoundary>
+        <Stack screenLayout={screenLayout} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: background } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
           <Stack.Screen name="dashboard" options={{ animation: 'fade' }} />

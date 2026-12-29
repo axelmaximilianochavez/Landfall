@@ -1,9 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { reloadAppAsync } from 'expo';
 import { Image } from 'expo-image';
 
 import { deleteBackups } from '@/db/backup';
-import { db, sqliteDb } from '@/db/client';
+import { db } from '@/db/client';
 import { eraseAccount, eraseDatabase } from '@/db/erase';
 import { withoutSync } from '@/db/sync';
 import { getState } from '@/db/sync/engine';
@@ -20,7 +19,7 @@ import { supabase } from './supabase';
  * friends keep is in *_delete_account.sql. Throws with a text to show, and
  * the phone is untouched, when the server did not do it.
  *
- * Call restartApp() after it: the screens still hold the old data.
+ * Call restartApp() (lib/restart-app.ts) after it: the screens still hold the old data.
  */
 export async function deleteAccount(): Promise<void> {
   const t = getT();
@@ -65,15 +64,4 @@ async function erasePhone(userId: string) {
       // The next one.
     }
   }
-}
-
-/** Starts the app again, like the first time. */
-export async function restartApp(): Promise<void> {
-  try {
-    // expo-sqlite leaves it open on a restart, and then nothing can be saved.
-    sqliteDb.closeSync();
-  } catch {
-    // Closed already: Done was tapped twice.
-  }
-  await reloadAppAsync('Account deleted');
 }

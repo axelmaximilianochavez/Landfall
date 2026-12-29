@@ -19,6 +19,7 @@ export function WeatherCard({ lat, lng, date }: { lat: number; lng: number; date
   return (
     <View className="bg-card gap-4 rounded-lg p-4">
       <LoadBoundary
+        name="weather"
         skeleton={<WeatherSkeleton />}
         failed={(_, retry) => <TryAgain problem={t('Weather is unavailable right now.')} onPress={retry} />}
       >

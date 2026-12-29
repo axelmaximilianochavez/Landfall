@@ -5,6 +5,7 @@ import { Button } from '@/components/atoms/button';
 import { DashedButton } from '@/components/atoms/dashed-button';
 import { Icon } from '@/components/atoms/icon';
 import { Text } from '@/components/atoms/text';
+import { PartBoundary } from '@/components/molecules/part-boundary';
 import { PersonAvatar } from '@/components/molecules/person-avatar';
 import { Section } from '@/components/molecules/section';
 import { ItemPhotos } from '@/components/organisms/item/item-photos';
@@ -47,7 +48,9 @@ function Details({ trip }: { trip: FullTrip }) {
       {photos && (trip.albumUrl || !locked) ? <AlbumCard trip={trip} /> : null}
       {ownPhotos ? (
         <Section big title={t('Photos')}>
-          <ItemPhotos tripId={trip.id} itemId={null} kind={null} people={trip.people} />
+          <PartBoundary name="photos">
+            <ItemPhotos tripId={trip.id} itemId={null} kind={null} people={trip.people} />
+          </PartBoundary>
         </Section>
       ) : null}
       {destinations ? (

@@ -5,6 +5,7 @@ import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import { Text } from '@/components/atoms/text';
 import { EmptyState } from '@/components/molecules/empty-state';
+import { PartBoundary } from '@/components/molecules/part-boundary';
 import { TimelineItemCard } from '@/components/organisms/item/timeline-item-card';
 import type { FullTrip } from '@/db/queries/trip';
 import { useT } from '@/lib/i18n';
@@ -42,13 +43,15 @@ export function TimelineTab({ trip, newIds }: { trip: FullTrip; newIds: Set<stri
                   {day.label}
                 </Text>
                 {day.items.map((item) => (
-                  <TimelineItemCard
-                    key={item.id}
-                    item={item}
-                    isNew={newIds.has(item.id)}
-                    onPress={() => router.push(`${page}/item/${item.id}`)}
-                    onLongPress={locked ? undefined : () => router.push(`${page}/edit/${item.id}`)}
-                  />
+                  // A friend with a newer app can add something this one does not know yet.
+                  <PartBoundary key={item.id} name="timeline item">
+                    <TimelineItemCard
+                      item={item}
+                      isNew={newIds.has(item.id)}
+                      onPress={() => router.push(`${page}/item/${item.id}`)}
+                      onLongPress={locked ? undefined : () => router.push(`${page}/edit/${item.id}`)}
+                    />
+                  </PartBoundary>
                 ))}
               </View>
             ))}

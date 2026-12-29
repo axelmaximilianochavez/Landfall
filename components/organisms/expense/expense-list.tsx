@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Chip } from '@/components/atoms/chip';
 import { Text } from '@/components/atoms/text';
+import { PartBoundary } from '@/components/molecules/part-boundary';
 import { ExpenseRow } from '@/components/organisms/expense/expense-row';
 import { DeleteExpenseDialog } from '@/components/organisms/trip/trip-confirm';
 import { deleteExpense } from '@/db/queries/expense';
@@ -71,15 +72,16 @@ export function ExpenseList({
             </Text>
           </View>
           {spent.map((expense) => (
-            <ExpenseRow
-              key={expense.id}
-              expense={expense}
-              isNew={newIds.has(expense.id)}
-              payer={people.find((person) => person.id === expense.paidByPersonId)}
-              baseCurrency={baseCurrency}
-              selfPersonId={selfPersonId}
-              onDelete={() => deleting.ask(expense)}
-            />
+            <PartBoundary key={expense.id} name="expense row">
+              <ExpenseRow
+                expense={expense}
+                isNew={newIds.has(expense.id)}
+                payer={people.find((person) => person.id === expense.paidByPersonId)}
+                baseCurrency={baseCurrency}
+                selfPersonId={selfPersonId}
+                onDelete={() => deleting.ask(expense)}
+              />
+            </PartBoundary>
           ))}
         </View>
       ))}

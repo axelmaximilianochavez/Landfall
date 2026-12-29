@@ -2,6 +2,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/atoms/text';
 import { DetailList } from '@/components/molecules/detail-list';
+import { PartBoundary } from '@/components/molecules/part-boundary';
 import { PersonChip } from '@/components/molecules/person-avatar';
 import { PlaceMap } from '@/components/molecules/place-map';
 import { FlightRouteMap } from '@/components/organisms/item/flight-route-map';
@@ -63,12 +64,14 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
             </>
           ) : null}
           {flight?.fromLat != null && flight.fromLon != null && flight.toLat != null && flight.toLon != null ? (
-            <FlightRouteMap
-              from={{ latitude: flight.fromLat, longitude: flight.fromLon }}
-              to={{ latitude: flight.toLat, longitude: flight.toLon }}
-              fromLabel={flight.from}
-              toLabel={flight.to}
-            />
+            <PartBoundary name="flight map">
+              <FlightRouteMap
+                from={{ latitude: flight.fromLat, longitude: flight.fromLon }}
+                to={{ latitude: flight.toLat, longitude: flight.toLon }}
+                fromLabel={flight.from}
+                toLabel={flight.to}
+              />
+            </PartBoundary>
           ) : null}
           {problem ? <Text variant="error">{problem}</Text> : null}
 
@@ -77,7 +80,9 @@ export function ItemDetail({ trip, item }: { trip: FullTrip; item: TimelineItem 
           {item.notes ? <Text variant="hand">{item.notes}</Text> : null}
 
           {isPlace && featureOn(trip, 'photos') ? (
-            <ItemPhotos tripId={trip.id} itemId={item.id} kind={item.kind} people={trip.people} />
+            <PartBoundary name="photos">
+              <ItemPhotos tripId={trip.id} itemId={item.id} kind={item.kind} people={trip.people} />
+            </PartBoundary>
           ) : null}
         </View>
       </ScrollView>

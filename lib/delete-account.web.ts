@@ -2,5 +2,3 @@
 export async function deleteAccount(): Promise<void> {
   throw new Error('Not on web.');
 }
-
-export const restartApp = async () => window.location.reload();

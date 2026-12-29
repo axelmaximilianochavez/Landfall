@@ -4,6 +4,7 @@ import { FlatList, View } from 'react-native';
 import { Button } from '@/components/atoms/button';
 import { Text } from '@/components/atoms/text';
 import { EmptyState } from '@/components/molecules/empty-state';
+import { PartBoundary } from '@/components/molecules/part-boundary';
 import { InboxButton } from '@/components/organisms/home/inbox-button';
 import { TripCard, TripCardSkeleton } from '@/components/organisms/home/trip-card';
 import { TripConfirm } from '@/components/organisms/trip/trip-confirm';
@@ -58,11 +59,13 @@ export function TripsList({
           )
         }
         renderItem={({ item }) => (
-          <TripCard
-            trip={item}
-            newCount={unread.filter((row) => row.tripId === item.id).length}
-            onLongPress={() => deleting.ask(item)}
-          />
+          <PartBoundary name="event card">
+            <TripCard
+              trip={item}
+              newCount={unread.filter((row) => row.tripId === item.id).length}
+              onLongPress={() => deleting.ask(item)}
+            />
+          </PartBoundary>
         )}
       />
 

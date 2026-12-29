@@ -53,6 +53,7 @@ export default function JoinTrip() {
 
   return (
     <LoadBoundary
+      name="invite"
       skeleton={<InviteSkeleton />}
       failed={(error) => <Notice title={t("This invite can't be opened")} message={messageOf(error)} />}
     >

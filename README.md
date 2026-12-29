@@ -102,6 +102,7 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 | Data | `expo-sqlite`, [Drizzle ORM](https://orm.drizzle.team) with `drizzle-kit` migrations, Drizzle Studio plugin |
 | Online data | [TanStack Query](https://tanstack.com/query) 5, for everything a screen asks the internet ([`api/`](api)), with React Suspense and skeletons while it loads |
 | Maps and drawing | `react-native-maps`, `react-native-svg` |
+| Errors | React error boundaries around the app, every screen and the parts that can fail alone. They are only logged on the phone for now ([`lib/error.ts`](lib/error.ts)) |
 | Motion | Reanimated 4, Gesture Handler, `expo-haptics` |
 | Device | `expo-notifications`, `expo-image-picker`, `expo-media-library`, `expo-location`, `expo-clipboard` |
 | Fonts | Inter, Space Grotesk, JetBrains Mono, Caveat (Expo Google Fonts) |
@@ -236,7 +237,7 @@ Landfall/
 │           └── settle.tsx    # Settle up: who pays who
 ├── components/               # What you see, from small to big
 │   ├── atoms/                # One thing each: text, button, icon, avatar, chip, input, skeleton
-│   ├── molecules/            # A few atoms together: field, sheet, dialog, list card, tab bar
+│   ├── molecules/            # A few atoms together: field, sheet, dialog, list card, error boundary
 │   ├── organisms/            # Whole parts of the app, in one folder per feature
 │   │   ├── account/          # Sign-in button, Account and Settings tabs, reminders
 │   │   ├── home/             # List of events, bell, home tab bar
@@ -245,7 +246,7 @@ Landfall/
 │   │   ├── expense/          # Expenses, splits, balances, settle up
 │   │   ├── people/           # People on the event and invites
 │   │   └── photo/            # Add and see a photo
-│   └── templates/            # Page frames: a form page, a home tab, a message page
+│   └── templates/            # Page frames: a form page, a home tab, a message page, a broken page
 ├── api/                      # Everything a screen asks the internet: the call and its TanStack Query hook
 │   ├── query-client.ts       # How long answers are kept, and when to try again
 │   ├── weather.ts            # Open-Meteo: useWeather

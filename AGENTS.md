@@ -43,6 +43,13 @@ Loading:
 - Something you pressed says so in its own button (`Sending…`), with no skeleton.
 - What is on the phone already (events, expenses) is there in a moment, so it gets no skeleton.
 
+When something breaks:
+
+- An error while drawing is caught by the nearest boundary. The whole app and every screen have one already (`app/_layout.tsx`), so a new screen needs nothing.
+- Put a `PartBoundary` around a part that can fail alone: a tab, a map, photos, and each row of a list that friends fill in. Give it a `name` for the log.
+- A boundary does not see an error in a tap, a promise or an effect's callback. Those need `try/catch`, and `messageOf(error)` for the text.
+- Every caught error goes through `logError()` in `lib/error.ts`. No names, emails, places or money in an error message.
+
 Rules for styles:
 
 - Use classes: `bg-card`, `text-muted-foreground`, `gap-3`. Never a colour or a size of your own, like `#FF6A3D` or `text-[14px]`.

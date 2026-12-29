@@ -7,10 +7,13 @@ import { Text } from '@/components/atoms/text';
 import { Row, Rows } from '@/components/molecules/rows';
 import { Sheet, SheetTitle } from '@/components/molecules/sheet';
 import { useTrips } from '@/db/queries/trips';
-import { deleteAccount, restartApp } from '@/lib/delete-account';
+import { deleteAccount } from '@/lib/delete-account';
 import { messageOf } from '@/lib/error';
 import { plural, useT } from '@/lib/i18n';
+import { restartApp } from '@/lib/restart-app';
 import { friendsOn } from '@/lib/trip-friends';
+
+const restart = () => restartApp('Account deleted');
 
 /** Says what goes and what stays, then deletes the account. */
 export function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -36,12 +39,12 @@ export function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onC
 
   if (step === 'deleted') {
     return (
-      <Sheet visible={visible} onClose={restartApp}>
+      <Sheet visible={visible} onClose={restart}>
         <SheetTitle
           title={t('Your account is deleted')}
           message={t('Thank you for using Landfall. You can come back any time.')}
         />
-        <Button size="block" onPress={restartApp}>
+        <Button size="block" onPress={restart}>
           <Text>{t('Done')}</Text>
         </Button>
       </Sheet>

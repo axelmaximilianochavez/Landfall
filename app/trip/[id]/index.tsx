@@ -5,6 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/atoms/button';
 import { Text } from '@/components/atoms/text';
+import { ErrorBoundary } from '@/components/molecules/error-boundary';
+import { PartBoundary } from '@/components/molecules/part-boundary';
 import { MoneyFooter, MoneyTab, type MoneyView } from '@/components/organisms/trip/money-tab';
 import { PeopleTab } from '@/components/organisms/trip/people-tab';
 import { TimelineTab } from '@/components/organisms/trip/timeline-tab';
@@ -75,27 +77,39 @@ function TripPages({ trip, unread }: { trip: FullTrip; unread: Unread }) {
 
         {/* The map is the whole area and pans by itself, so it lives outside
             the scroll view the other tabs share. */}
-        {tab === 'route' ? <TripRouteMap tripId={trip.id} items={trip.items} /> : null}
+        {tab === 'route' ? (
+          <PartBoundary name="route map" fills>
+            <TripRouteMap tripId={trip.id} items={trip.items} />
+          </PartBoundary>
+        ) : null}
 
         <ScrollView
           className={tab === 'route' ? 'hidden' : undefined}
           contentContainerClassName="gap-5.5 px-5 pb-6 pt-4.5"
         >
-          {tab === 'timeline' ? <TimelineTab trip={trip} newIds={newIds} /> : null}
-          {tab === 'people' ? <PeopleTab trip={trip} /> : null}
-          {tab === 'money' ? (
-            <MoneyTab
-              trip={trip}
-              view={moneyView}
-              newIds={newIds}
-              newIn={{ expenses: newOf('expense').length > 0, balances: newOf('settlement').length > 0 }}
-              onView={setMoneyView}
-            />
-          ) : null}
+          {/* The key gives each tab its own, so one that broke does not hide the others. */}
+          <PartBoundary key={tab} name={tab}>
+            {tab === 'timeline' ? <TimelineTab trip={trip} newIds={newIds} /> : null}
+            {tab === 'people' ? <PeopleTab trip={trip} /> : null}
+            {tab === 'money' ? (
+              <MoneyTab
+                trip={trip}
+                view={moneyView}
+                newIds={newIds}
+                newIn={{ expenses: newOf('expense').length > 0, balances: newOf('settlement').length > 0 }}
+                onView={setMoneyView}
+              />
+            ) : null}
+          </PartBoundary>
         </ScrollView>
       </SafeAreaView>
 
-      {tab === 'money' ? <MoneyFooter trip={trip} /> : null}
+      {tab === 'money' ? (
+        // The tab above it says that the money is not working.
+        <ErrorBoundary name="money footer" fallback={() => null}>
+          <MoneyFooter trip={trip} />
+        </ErrorBoundary>
+      ) : null}
       {tab === 'timeline' && !trip.lockedAt ? (
         // Floating add button (design canvas 1b).
         <Button

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PartBoundary } from '@/components/molecules/part-boundary';
 import { AccountView } from '@/components/organisms/account/account-view';
 import { SettingsView } from '@/components/organisms/account/settings-view';
 import { HomeTabBar, type HomeTab } from '@/components/organisms/home/home-tab-bar';
@@ -19,9 +20,12 @@ export default function Dashboard() {
       <View className="flex-1">
         {tab === 'trips' ? <TripsBackdrop /> : null}
         <SafeAreaView edges={['top']} className="flex-1">
-          {tab === 'trips' ? <TripsList trips={trips} loading={loading} error={error} /> : null}
-          {tab === 'account' ? <AccountView /> : null}
-          {tab === 'settings' ? <SettingsView /> : null}
+          {/* The key gives each tab its own, so one that broke does not hide the others. */}
+          <PartBoundary key={tab} name={tab} fills>
+            {tab === 'trips' ? <TripsList trips={trips} loading={loading} error={error} /> : null}
+            {tab === 'account' ? <AccountView /> : null}
+            {tab === 'settings' ? <SettingsView /> : null}
+          </PartBoundary>
         </SafeAreaView>
       </View>
       <HomeTabBar active={tab} onChange={setTab} />
