@@ -10,6 +10,7 @@ import { ListCard } from '@/components/molecules/list-card';
 import { PersonAvatar } from '@/components/molecules/person-avatar';
 import { SendOption } from '@/components/molecules/send-option';
 import { Sheet, SheetTitle } from '@/components/molecules/sheet';
+import { SubmitButton } from '@/components/molecules/submit-button';
 import type { FullTrip } from '@/db/queries/trip';
 import { messageOf } from '@/lib/error';
 import { useT } from '@/lib/i18n';
@@ -59,6 +60,9 @@ export function RequestSheet({
   // The notification is out. WhatsApp may still come after it.
   const [sent, setSent] = useState(false);
   const text = message.trim();
+  let missing: string | null = null;
+  if (!text) missing = t('Write a message.');
+  else if (!notify && !whatsApp) missing = t('Pick how to send it.');
 
   const sendNotification = async (payerId: string) => {
     try {
@@ -148,9 +152,12 @@ export function RequestSheet({
           <Text>{t('Done')}</Text>
         </Button>
       ) : (
-        <Button size="block" disabled={!(notify || whatsApp) || !text || sending} onPress={send}>
-          <Text>{sending ? t('Sending…') : t('Send request')}</Text>
-        </Button>
+        <SubmitButton
+          label={sending ? t('Sending…') : t('Send request')}
+          missing={missing}
+          busy={sending}
+          onPress={send}
+        />
       )}
     </Sheet>
   );

@@ -9,6 +9,7 @@ import { FormHeader } from '@/components/molecules/page-header';
 import { PersonChip } from '@/components/molecules/person-avatar';
 import { Section } from '@/components/molecules/section';
 import { SegmentedControl } from '@/components/molecules/segmented-control';
+import { SubmitButton } from '@/components/molecules/submit-button';
 import { DestinationChips } from '@/components/organisms/item/destination-chips';
 import { ITEM_FIELDS } from '@/components/organisms/item/item-fields';
 import { SaveChangesDialog, TripConfirm } from '@/components/organisms/trip/trip-confirm';
@@ -65,9 +66,11 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
                 <Text>{t('Remove from event')}</Text>
               </Button>
             ) : null}
-            <Button size="block" onPress={pressSave} disabled={!form.canSave}>
-              <Text>{item ? t('Save changes') : t('Add to event')}</Text>
-            </Button>
+            <SubmitButton
+              label={item ? t('Save changes') : t('Add to event')}
+              missing={form.missing}
+              onPress={pressSave}
+            />
           </>
         }
       >

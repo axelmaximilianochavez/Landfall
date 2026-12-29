@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button } from '@/components/atoms/button';
-import { Text } from '@/components/atoms/text';
 import { TextButton } from '@/components/atoms/text-button';
 import { DateField } from '@/components/molecules/date-field';
 import { FieldRow, TextField } from '@/components/molecules/field';
 import { Sheet, SheetTitle } from '@/components/molecules/sheet';
+import { SubmitButton } from '@/components/molecules/submit-button';
 import type { NewDestination } from '@/db/queries/trips';
 import { useT } from '@/lib/i18n';
 
@@ -94,9 +93,11 @@ export function DestinationSheet({
         />
       </FieldRow>
 
-      <Button size="block" disabled={!trimmedName} onPress={submit}>
-        <Text>{initial ? t('Done') : t('Add destination')}</Text>
-      </Button>
+      <SubmitButton
+        label={initial ? t('Done') : t('Add destination')}
+        missing={trimmedName ? null : t('Add a name.')}
+        onPress={submit}
+      />
       {initial && onRemove ? (
         <View className="items-center">
           <TextButton className="font-body-semibold text-owed-strong" onPress={onRemove}>

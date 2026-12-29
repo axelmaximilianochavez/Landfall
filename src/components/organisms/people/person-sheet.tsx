@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
 import { getInvite } from '@/api/invites/invites';
-import { Button } from '@/components/atoms/button';
 import { Text } from '@/components/atoms/text';
 import { Field, TextField } from '@/components/molecules/field';
 import { ListCard } from '@/components/molecules/list-card';
 import { SendOption } from '@/components/molecules/send-option';
 import { Sheet, SheetTitle } from '@/components/molecules/sheet';
+import { SubmitButton } from '@/components/molecules/submit-button';
 import type { Person } from '@/db/schema';
 import { savedInvite } from '@/db/sync/saved-invites';
 import { messageOf } from '@/lib/error';
@@ -46,7 +46,7 @@ export function PersonSheet({
   const email = typedEmail.trim();
   // A crude check on purpose: rejecting valid-but-unusual addresses is worse
   // than letting a typo through.
-  const canSend = !busy && (!byEmail || /\S+@\S+\.\S+/.test(email));
+  const missing = byEmail && !/\S+@\S+\.\S+/.test(email) ? t('Add a full email address.') : null;
 
   const send = async () => {
     setBusy(true);
@@ -108,15 +108,18 @@ export function PersonSheet({
           autoCapitalize="none"
           autoComplete="email"
           returnKeyType="done"
-          onSubmitEditing={() => canSend && send()}
+          onSubmitEditing={() => !missing && !busy && send()}
         />
       ) : null}
 
       {problem ? <Text variant="error">{problem}</Text> : null}
 
-      <Button size="block" disabled={!canSend} onPress={send}>
-        <Text>{busy ? t('Getting the link…') : byEmail ? t('Open email') : t('Open WhatsApp')}</Text>
-      </Button>
+      <SubmitButton
+        label={busy ? t('Getting the link…') : byEmail ? t('Open email') : t('Open WhatsApp')}
+        missing={missing}
+        busy={busy}
+        onPress={send}
+      />
     </Sheet>
   );
 }

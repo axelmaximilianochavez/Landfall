@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { useFlightLookup } from '@/api/flights/flights';
 import type { FlightInfo } from '@/api/flights/flights-types';
 import { createItem, updateItem, type FullTrip, type TimelineItem } from '@/db/queries/trip';
+import { useT } from '@/lib/i18n';
 import {
   applyFlightInfo,
   formStateFromItem,
   isTransitKind,
   itemPayloadFromState,
+  missingInItem,
   type ItemFormState,
 } from '@/lib/item-form';
 import { pinOf, type PickedPlace } from '@/lib/pin';
@@ -22,6 +24,7 @@ type DateKey = 'date' | 'time' | 'endDate' | 'endTime';
 
 /** Everything the item form knows and can do. The form itself only draws it. */
 export function useItemForm(trip: FullTrip, item?: TimelineItem) {
+  const t = useT();
   const [state, setState] = useState(() => formStateFromItem(item));
   const patch = (changes: Partial<ItemFormState>) => setState((now) => ({ ...now, ...changes }));
   const { kind, code, date } = state;
@@ -99,7 +102,8 @@ export function useItemForm(trip: FullTrip, item?: TimelineItem) {
       else if (found.length) setLegs(found);
     },
 
-    canSave: values.title.length > 0,
+    /** What to fill in first. null: it can be saved. */
+    missing: missingInItem(t, state),
     changed: draft !== firstDraft,
     /** true once it is saved. */
     save: () =>

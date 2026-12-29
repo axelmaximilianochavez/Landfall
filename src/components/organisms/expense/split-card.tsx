@@ -11,7 +11,7 @@ import { zeroIn } from '@/components/organisms/expense/amount-card';
 import type { Person } from '@/db/schema';
 import type { ExpenseFormModel } from '@/hooks/use-expense-form';
 import { currencySymbol } from '@/lib/currencies';
-import type { SplitMode } from '@/lib/expense-form';
+import { leftToSplit, type SplitMode } from '@/lib/expense-form';
 import { useT, type Label } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
 import { nameOrYou } from '@/lib/person';
@@ -101,7 +101,6 @@ function ExactAmount({
 
 function LeftToSplit({ leftMinor, currency }: { leftMinor: number; currency: string }) {
   const t = useT();
-  const amount = formatMoney(Math.abs(leftMinor), currency);
   if (leftMinor === 0) {
     return (
       <Text variant="caption" className="text-settled-strong">
@@ -109,9 +108,5 @@ function LeftToSplit({ leftMinor, currency }: { leftMinor: number; currency: str
       </Text>
     );
   }
-  return (
-    <Text variant="error">
-      {leftMinor > 0 ? t('{amount} left to split.', { amount }) : t('{amount} more than the total.', { amount })}
-    </Text>
-  );
+  return <Text variant="error">{leftToSplit(t, leftMinor, currency)}</Text>;
 }

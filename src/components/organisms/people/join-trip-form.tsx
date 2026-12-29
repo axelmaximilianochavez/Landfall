@@ -3,7 +3,6 @@ import { Pressable, View } from 'react-native';
 
 import type { InvitePreview } from '@/api/invites/invites-types';
 import { Avatar, AvatarStack } from '@/components/atoms/avatar';
-import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import { IconCircle } from '@/components/atoms/icon-circle';
 import { LandfallLogo } from '@/components/atoms/landfall-logo';
@@ -13,6 +12,7 @@ import { ConfirmDialog } from '@/components/molecules/confirm-dialog';
 import { TextField } from '@/components/molecules/field';
 import { Rows } from '@/components/molecules/rows';
 import { Section } from '@/components/molecules/section';
+import { SubmitButton } from '@/components/molecules/submit-button';
 import { FormScreen } from '@/components/templates/form-screen';
 import { formatTripDates } from '@/lib/date';
 import { haptics } from '@/lib/haptics';
@@ -50,14 +50,17 @@ export function JoinTripForm({
 
   const me = typed.find((person) => person.id === pick);
   const twin = similarName(typed, name);
-  const ready = !!me || (pick === NEW && !!name.trim());
+  let missing: string | null = null;
+  // Also when the one you picked has just joined from another phone.
+  if (!me && pick !== NEW) missing = t('Pick who you are.');
+  else if (!me && !name.trim()) missing = t('Add your name.');
 
   const join = (meId: string | null) => {
     setAsking(false);
     onJoin(name.trim(), meId);
   };
   const submit = () => {
-    if (busy || !ready) return;
+    if (busy || missing) return;
     if (!me && twin) return setAsking(true);
     join(me?.id ?? null);
   };
@@ -109,11 +112,12 @@ export function JoinTripForm({
           </Text>
         ) : null}
 
-        <Button size="block" onPress={submit} disabled={busy || !ready}>
-          <Text numberOfLines={1} className="shrink">
-            {busy ? t('Joining…') : me ? t('Join as {name}', { name: me.name }) : t('Join event')}
-          </Text>
-        </Button>
+        <SubmitButton
+          label={busy ? t('Joining…') : me ? t('Join as {name}', { name: me.name }) : t('Join event')}
+          missing={missing}
+          busy={busy}
+          onPress={submit}
+        />
 
         <Text variant="caption" className="text-center">
           {t('Anyone in an event can add and change things.')}

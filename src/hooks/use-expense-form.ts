@@ -9,6 +9,7 @@ import {
   cleanAmount,
   expenseFormState,
   inCurrency,
+  missingInExpense,
   onDay,
   sharesAsText,
   splitOf,
@@ -16,12 +17,14 @@ import {
   type SplitMode,
 } from '@/lib/expense-form';
 import { sameNameExpense } from '@/lib/expense-name';
+import { useT } from '@/lib/i18n';
 import { isRatePending, parseAmountToMinor, RATE_PENDING, rateToMicros, toBaseMinor } from '@/lib/money';
 import { dropPhoto, keepPhoto } from '@/lib/photo-capture';
 import { trySave } from '@/lib/save';
 
 /** Everything the expense form knows and can do. The form itself only draws it. */
 export function useExpenseForm(trip: FullTrip, expense?: TripExpense) {
+  const t = useT();
   const [state, setState] = useState(() => expenseFormState(trip, expense));
   const [saving, setSaving] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -53,8 +56,7 @@ export function useExpenseForm(trip: FullTrip, expense?: TripExpense) {
 
   // Two expenses with one name are easy to mix up, or the same thing added twice.
   const twin = sameNameExpense(trip.expenses, state.description, expense);
-  const canSave =
-    !!amountMinor && amountMinor > 0 && state.description.trim().length > 0 && !twin && split.ready && !!payerId;
+  const missing = missingInExpense(t, state, { amountMinor, split, payerId, nameTaken: !!twin });
 
   // What the form holds now, to notice when an edit changed nothing.
   const draft = JSON.stringify([
@@ -112,7 +114,7 @@ export function useExpenseForm(trip: FullTrip, expense?: TripExpense) {
 
   /** true once it is saved. */
   const save = async (): Promise<boolean> => {
-    if (!canSave || saving || !amountMinor || !payerId) return false;
+    if (missing || saving || !amountMinor || !payerId) return false;
     setSaving(true);
     let photoUri: string | null | undefined;
     try {
@@ -167,7 +169,8 @@ export function useExpenseForm(trip: FullTrip, expense?: TripExpense) {
     rateLoading: foreign && !!amountMinor && keptRate === null && rate === undefined,
     /** Nobody could tell the rate: it is added later. */
     rateMissing: foreign && !!amountMinor && keptRate === null && rate === null,
-    canSave,
+    /** What to fill in first. null: it can be saved. */
+    missing,
     changed: draft !== firstDraft,
     saving,
     photoFailed,

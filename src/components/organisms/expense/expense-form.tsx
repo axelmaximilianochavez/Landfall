@@ -11,6 +11,7 @@ import { CurrencyPicker } from '@/components/molecules/currency-picker';
 import { DateField } from '@/components/molecules/date-field';
 import { Field, FieldRow, TextField } from '@/components/molecules/field';
 import { FormHeader } from '@/components/molecules/page-header';
+import { SubmitButton } from '@/components/molecules/submit-button';
 import { AmountCard } from '@/components/organisms/expense/amount-card';
 import { BookingChips } from '@/components/organisms/expense/booking-chips';
 import { ExpensePhotoField } from '@/components/organisms/expense/expense-photo-field';
@@ -48,7 +49,6 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
 
   // An edit reaches every friend on the event, so it asks first.
   const pressSave = () => {
-    if (!form.canSave) return;
     if (expense && !form.changed) router.back();
     else if (expense && friendsOn(trip.people).length) setAsking('save');
     else save();
@@ -71,9 +71,12 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
                 <Text>{t('Delete expense')}</Text>
               </Button>
             ) : null}
-            <Button size="block" onPress={pressSave} disabled={!form.canSave || form.saving}>
-              <Text>{form.saving ? t('Saving…') : editing ? t('Save changes') : t('Save expense')}</Text>
-            </Button>
+            <SubmitButton
+              label={form.saving ? t('Saving…') : editing ? t('Save changes') : t('Save expense')}
+              missing={form.missing}
+              busy={form.saving}
+              onPress={pressSave}
+            />
           </>
         }
       >

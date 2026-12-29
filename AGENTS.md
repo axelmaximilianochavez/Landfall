@@ -43,6 +43,11 @@ Answers from the internet:
 - Look at a real answer first, also for odd cases like the last day or nothing found.
 - The sync does the same in `src/db/sync/`: its schemas are in `sync-types.ts`. The check of a synced row is made from its table, so a new column needs nothing more. One wrong row waits, and the others come in.
 
+Forms:
+
+- What a form holds, its rules and what it saves are in `src/lib/<name>-form.ts`, its state in `src/hooks/use-<name>-form.ts`, and the component only draws it. A form with two or three fields can keep them in the component.
+- The main button is a `SubmitButton`. Give it `missing`: one short line that says what to fill in first, in the order of the fields. Only a button that waits for a change (`Save changes` with nothing changed) is grey without a line.
+
 Loading:
 
 - Something from the internet shows a `Skeleton` while it loads, in the shape of the real thing, so nothing jumps. Its `Bone`s are shapes, its `TextBone`s are lines of text.

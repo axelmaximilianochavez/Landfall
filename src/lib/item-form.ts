@@ -3,6 +3,7 @@ import type { TimelineItem } from '@/db/queries/trip';
 import type { ItemDetails, ItemKind } from '@/db/schema';
 
 import { atClock, formatClock, toISODate } from './date';
+import type { T } from './i18n';
 
 type FlightDetails = Extract<ItemDetails, { kind: 'flight' }>;
 
@@ -262,6 +263,15 @@ const blank = (value: string) => value.trim() || undefined;
 function titleFromState({ kind, from, to, code, name }: ItemFormState): string {
   if (!isTransitKind(kind)) return name.trim();
   return from.trim() && to.trim() ? `${from.trim()} → ${to.trim()}` : code.trim();
+}
+
+/** What stops it from being saved: it has no name yet. null: nothing. */
+export function missingInItem(t: T, state: ItemFormState): string | null {
+  if (titleFromState(state)) return null;
+  if (!isTransitKind(state.kind)) return t('Add a name.');
+  return state.kind === 'flight'
+    ? t('Add the flight number, or both From and To.')
+    : t('Add the operator, or both From and To.');
 }
 
 function endFromState({ kind, date, time, endDate, endTime }: ItemFormState): Date | null {

@@ -2,7 +2,8 @@ import type { FullTrip, TripExpense } from '@/db/queries/trip';
 import type { ItemKind } from '@/db/schema';
 
 import { fromISODate, toISODate } from './date';
-import { asCategory, minorToInput, parseAmountToMinor, sanitizeAmountInput, type ExpenseCategory } from './money';
+import type { T } from './i18n';
+import { asCategory, formatMoney, minorToInput, parseAmountToMinor, sanitizeAmountInput, type ExpenseCategory } from './money';
 import { splitEqually, type Share } from './split';
 
 /** 'equal' shares the total evenly. 'exact' uses an amount typed for each person. */
@@ -91,7 +92,6 @@ export type Split = {
   exactShares: Share[];
   /** Still to share out with typed amounts. Below zero: more than the total. */
   leftMinor: number;
-  ready: boolean;
 };
 
 /** Who pays how much, from what the form holds. */
@@ -111,8 +111,33 @@ export function splitOf(state: ExpenseFormState, personIds: string[], amountMino
     equalShares: amountMinor ? splitEqually(amountMinor, coveredIds) : [],
     exactShares,
     leftMinor,
-    ready: state.splitMode === 'equal' ? coveredIds.length > 0 : exactShares.length > 0 && leftMinor === 0,
   };
+}
+
+/** Typed amounts that do not add up: how much is left, or too much. */
+export function leftToSplit(t: T, leftMinor: number, currency: string): string {
+  const amount = formatMoney(Math.abs(leftMinor), currency);
+  return leftMinor > 0 ? t('{amount} left to split.', { amount }) : t('{amount} more than the total.', { amount });
+}
+
+/** What stops an expense from being saved, first field first. null: nothing. */
+export function missingInExpense(
+  t: T,
+  state: ExpenseFormState,
+  { amountMinor, split, payerId, nameTaken }: {
+    amountMinor: number | null;
+    split: Split;
+    payerId: string | undefined;
+    nameTaken: boolean;
+  }
+): string | null {
+  if (!amountMinor) return t('Add an amount.');
+  if (!state.description.trim()) return t('Say what it was for.');
+  if (nameTaken) return t('This name is already used. Pick another one.');
+  if (!payerId) return t('Pick who paid.');
+  if (!split.coveredIds.length) return t('Pick who it is for.');
+  if (state.splitMode === 'exact' && split.leftMinor !== 0) return leftToSplit(t, split.leftMinor, state.currency);
+  return null;
 }
 
 /** `day` at the clock time of `time`, so the order within a day does not change. */

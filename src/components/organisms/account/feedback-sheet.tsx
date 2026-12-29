@@ -5,6 +5,7 @@ import { Button } from '@/components/atoms/button';
 import { Input } from '@/components/atoms/input';
 import { Text } from '@/components/atoms/text';
 import { Sheet, SheetTitle } from '@/components/molecules/sheet';
+import { SubmitButton } from '@/components/molecules/submit-button';
 import { messageOf } from '@/lib/error';
 import { useT } from '@/lib/i18n';
 
@@ -48,9 +49,12 @@ export function FeedbackSheet({ visible, onClose }: { visible: boolean; onClose:
             className="max-h-56 min-h-32"
           />
           {error ? <Text variant="error">{messageOf(error)}</Text> : null}
-          <Button size="block" disabled={!text || sending} onPress={() => mutate(text, { onSuccess: () => setMessage('') })}>
-            <Text>{sending ? t('Sending…') : t('Send')}</Text>
-          </Button>
+          <SubmitButton
+            label={sending ? t('Sending…') : t('Send')}
+            missing={text ? null : t('Write a message.')}
+            busy={sending}
+            onPress={() => mutate(text, { onSuccess: () => setMessage('') })}
+          />
         </>
       )}
     </Sheet>
