@@ -82,6 +82,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
           text={state.amountText}
           currency={state.currency}
           note={amountNote}
+          noteLoading={form.rateLoading}
           autoFocus={!editing}
           onChange={form.changeAmount}
         />

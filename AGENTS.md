@@ -32,8 +32,16 @@ A folder may only use the ones below it in this table. Types are free to use any
 | A small piece used in many places | `components/molecules/` | Gets everything by props, never reads the database |
 | One basic element | `components/atoms/` | Text, button, icon. Styles come from variants |
 | State of a form or screen | `hooks/use-….ts` | No JSX |
-| Something from the internet | `api/<service>.ts` | The call and its hook in one file: `useQuery` to read, `useMutation` to send. Pick a `staleTime`, and no `retry` when a call can cost money. Events do not go here: read them from `db/queries/`. Sync is in `db/sync/`, sign-in in `lib/auth.ts` |
+| Something from the internet | `api/<service>.ts` | The call and its hook in one file: `useQuery` to read, `useMutation` to send. Pick a `staleTime`, and no `retry` when a call can cost money. Waiting for it: see Loading below. Events do not go here: read them from `db/queries/`. Sync is in `db/sync/`, sign-in in `lib/auth.ts` |
 | A rule or a calculation | `lib/` | No React when possible, so it can be tested |
+
+Loading:
+
+- Something from the internet shows a `Skeleton` while it loads, in the shape of the real thing, so nothing jumps. Its `Bone`s are shapes, its `TextBone`s are lines of text.
+- A card or page that is nothing without the answer reads it with `useSuspenseQuery`, inside a `LoadBoundary`. It needs a way to try again.
+- A form uses `useQuery`: you can go on typing while one part of it loads.
+- Something you pressed says so in its own button (`Sending…`), with no skeleton.
+- What is on the phone already (events, expenses) is there in a moment, so it gets no skeleton.
 
 Rules for styles:
 

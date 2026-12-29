@@ -1,14 +1,12 @@
 import type { PostgrestError } from '@supabase/supabase-js';
-import { skipToken, useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 
 import { isOnTrip } from '@/db/queries/trip';
 import { requestSync } from '@/db/sync';
 import { KEEP_IF_LEFT_MS, savedInvite, saveInvite } from '@/db/sync/saved-invites';
-import type { AuthUser } from '@/lib/auth';
 import { messageOf } from '@/lib/error';
 import { getT } from '@/lib/i18n';
 import { newId } from '@/lib/id';
-import { isInviteToken } from '@/lib/invite';
 import { supabase } from '@/lib/supabase';
 
 import { queryClient } from './query-client';
@@ -150,17 +148,17 @@ export function useInviteLink(tripId: string) {
   };
 }
 
-/** The event behind an invite link. The server only shows it to someone signed in. */
-export function useInvitePreview(token: string, user: AuthUser | null | undefined) {
-  return useQuery({
-    queryKey: ['invite', token, user?.id],
-    queryFn:
-      user && isInviteToken(token)
-        ? async () => {
-            const preview = await previewInvite(token);
-            return { ...preview, joined: isOnTrip(preview.tripId, user.id) };
-          }
-        : skipToken,
+/**
+ * The event behind an invite link. The server only shows it to someone signed
+ * in. Needs a LoadBoundary around it.
+ */
+export function useInvitePreview(token: string, userId: string) {
+  return useSuspenseQuery({
+    queryKey: ['invite', token, userId],
+    queryFn: async () => {
+      const preview = await previewInvite(token);
+      return { ...preview, joined: isOnTrip(preview.tripId, userId) };
+    },
     // Private: forget it when the page closes, and ask again the next time.
     gcTime: 0,
   });

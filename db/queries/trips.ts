@@ -10,7 +10,7 @@ import { expenses, people, photos, segments, trips, type EventKind, type Person,
 import { trashPhotos } from './trash';
 
 export type TripWithPeople = Trip & { people: Person[] };
-export type TripsResult = { data: TripWithPeople[]; error?: Error };
+export type TripsResult = { data: TripWithPeople[]; loading?: boolean; error?: Error };
 
 /**
  * Live list of trips with their travellers, for the avatar stack on each card.
@@ -31,7 +31,7 @@ export function useTrips(): TripsResult {
       }),
     TRIPS_TABLES
   );
-  return { data: (data ?? []) as TripWithPeople[], error };
+  return { data: (data ?? []) as TripWithPeople[], loading: !data && !error, error };
 }
 
 /** A leg of the trip: a country, a city, or a single neighbourhood. */

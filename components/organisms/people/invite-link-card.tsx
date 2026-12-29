@@ -1,11 +1,13 @@
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Pressable, Share, View } from 'react-native';
+import { Share, View } from 'react-native';
 
 import { useInviteLink } from '@/api/invites';
 import { Button } from '@/components/atoms/button';
+import { Skeleton, TextBone } from '@/components/atoms/skeleton';
 import { Text } from '@/components/atoms/text';
 import { TextButton } from '@/components/atoms/text-button';
+import { TryAgain } from '@/components/molecules/try-again';
 import { InviteQrSheet } from '@/components/organisms/people/invite-qr-sheet';
 import { useFlash } from '@/hooks/use-flash';
 import { haptics } from '@/lib/haptics';
@@ -51,15 +53,15 @@ export function InviteLinkCard({ tripId, tripTitle }: { tripId: string; tripTitl
 
       <View className="bg-card rounded-md px-4 py-3.25">
         {problem ? (
-          <Pressable onPress={retry} accessibilityRole="button">
-            <Text variant="muted">
-              {problem} {t('Tap to try again.')}
-            </Text>
-          </Pressable>
-        ) : (
+          <TryAgain problem={problem} onPress={retry} />
+        ) : token ? (
           <Text variant="monoMd" numberOfLines={1}>
-            {token ? inviteLabel(token) : t('Making a link…')}
+            {inviteLabel(token)}
           </Text>
+        ) : (
+          <Skeleton label={t('Making a link…')}>
+            <TextBone variant="monoMd" chars={36} />
+          </Skeleton>
         )}
       </View>
 
@@ -75,16 +77,11 @@ export function InviteLinkCard({ tripId, tripTitle }: { tripId: string; tripTitl
         <Text>{t('Show QR')}</Text>
       </Button>
 
+      {problem ? null : (
+        <Text variant="caption">{t('Anyone with this link can join. New link stops the old one.')}</Text>
+      )}
       {token ? (
-        <>
-          <Text variant="caption">{t('Anyone with this link can join. New link stops the old one.')}</Text>
-          <InviteQrSheet
-            visible={showQr}
-            token={token}
-            tripTitle={tripTitle}
-            onClose={() => setShowQr(false)}
-          />
-        </>
+        <InviteQrSheet visible={showQr} token={token} tripTitle={tripTitle} onClose={() => setShowQr(false)} />
       ) : null}
     </View>
   );

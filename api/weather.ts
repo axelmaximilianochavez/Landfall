@@ -10,7 +10,7 @@
  * outside that is answered locally rather than spending a call on an error.
  */
 
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 
 import { addDays, toISODate } from '@/lib/date';
 
@@ -122,5 +122,6 @@ export const weatherQuery = (lat: number, lng: number, date: string | null) =>
     retry: 1,
   });
 
-/** The weather for a place on `date`, or right now when `date` is null. */
-export const useWeather = (lat: number, lng: number, date: string | null) => useQuery(weatherQuery(lat, lng, date));
+/** The weather for a place on `date`, or right now when `date` is null. Needs a LoadBoundary around it. */
+export const useWeather = (lat: number, lng: number, date: string | null) =>
+  useSuspenseQuery(weatherQuery(lat, lng, date));

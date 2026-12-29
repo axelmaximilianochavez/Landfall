@@ -13,13 +13,13 @@ import { useTrips } from '@/db/queries/trips';
 export default function Dashboard() {
   const [tab, setTab] = useState<HomeTab>('trips');
   // Read here, so the list is ready when you come back to its tab.
-  const { data: trips, error } = useTrips();
+  const { data: trips, loading, error } = useTrips();
   return (
     <View className="bg-background flex-1">
       <View className="flex-1">
         {tab === 'trips' ? <TripsBackdrop /> : null}
         <SafeAreaView edges={['top']} className="flex-1">
-          {tab === 'trips' ? <TripsList trips={trips} error={error} /> : null}
+          {tab === 'trips' ? <TripsList trips={trips} loading={loading} error={error} /> : null}
           {tab === 'account' ? <AccountView /> : null}
           {tab === 'settings' ? <SettingsView /> : null}
         </SafeAreaView>

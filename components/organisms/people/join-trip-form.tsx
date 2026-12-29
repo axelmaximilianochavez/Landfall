@@ -7,6 +7,7 @@ import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import { IconCircle } from '@/components/atoms/icon-circle';
 import { LandfallLogo } from '@/components/atoms/landfall-logo';
+import { Bone, Skeleton, TextBone } from '@/components/atoms/skeleton';
 import { Text } from '@/components/atoms/text';
 import { ConfirmDialog } from '@/components/molecules/confirm-dialog';
 import { TextField } from '@/components/molecules/field';
@@ -134,6 +135,43 @@ export function JoinTripForm({
         />
       ) : null}
     </>
+  );
+}
+
+/** The same page, while the server is asked what the invite is for. */
+export function InviteSkeleton() {
+  const t = useT();
+  return (
+    <FormScreen contentClassName="gap-6 px-6 pb-6 pt-8">
+      <View className="items-center gap-3">
+        <LandfallLogo size={44} />
+        <Text variant="eyebrow">{t("YOU'RE INVITED TO")}</Text>
+      </View>
+      <Skeleton label={t('Opening your invite…')}>
+        <View className="-mt-3 gap-6">
+          <View className="items-center gap-3">
+            <TextBone variant="display" chars={10} className="self-center" />
+            <TextBone variant="muted" chars={16} className="self-center" />
+            <View className="mt-1 items-center gap-2">
+              <Bone className="h-8 w-19 rounded-full" />
+              <TextBone variant="caption" chars={22} className="self-center" />
+            </View>
+          </View>
+          <View className="gap-3">
+            <TextBone variant="label" chars={20} />
+            <Rows>
+              {[8, 6, 14].map((chars) => (
+                <View key={chars} className="bg-card min-h-16 flex-row items-center gap-3.5 rounded-xs px-4 py-3">
+                  <Bone className="size-10 rounded-full" />
+                  <TextBone variant="body" chars={chars} className="self-center" />
+                </View>
+              ))}
+            </Rows>
+          </View>
+          <Bone className="h-13 rounded-lg" />
+        </View>
+      </Skeleton>
+    </FormScreen>
   );
 }
 

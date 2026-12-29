@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { AvatarStack } from '@/components/atoms/avatar';
 import { Icon } from '@/components/atoms/icon';
 import { NewCount } from '@/components/atoms/new-mark';
+import { Bone, Skeleton, TextBone } from '@/components/atoms/skeleton';
 import { Text } from '@/components/atoms/text';
 import type { TripWithPeople } from '@/db/queries/trips';
 import { countdownLabel, formatTripDates } from '@/lib/date';
@@ -61,5 +62,23 @@ export function TripCard({
       </View>
       <NewCount count={newCount} className="absolute -right-1.5 -top-1.75" />
     </Pressable>
+  );
+}
+
+/** The shape of a TripCard. */
+export function TripCardSkeleton() {
+  return (
+    <View className="bg-card rounded-3xl p-4.5">
+      <Skeleton>
+        <View className="flex-row items-start justify-between gap-3">
+          <View className="flex-1 gap-1.25">
+            <TextBone variant="eyebrow" chars={16} />
+            <TextBone variant="h2" chars={11} />
+            <TextBone variant="muted" chars={24} />
+          </View>
+          <Bone className="h-8 w-14 rounded-full" />
+        </View>
+      </Skeleton>
+    </View>
   );
 }

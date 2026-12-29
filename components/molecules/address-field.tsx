@@ -3,6 +3,7 @@ import { Keyboard, Pressable, View } from 'react-native';
 
 import { usePlaceSearch, type Suggestion } from '@/api/places';
 import { Input } from '@/components/atoms/input';
+import { Skeleton, TextBone } from '@/components/atoms/skeleton';
 import { Text } from '@/components/atoms/text';
 import { Field } from '@/components/molecules/field';
 import { Divided } from '@/components/molecules/list-card';
@@ -41,7 +42,7 @@ export function AddressField({
   const [focused, setFocused] = useState(false);
   const isPicked = !!picked && picked.address === value;
   const query = useDebouncedValue(value, DEBOUNCE_MS).trim();
-  const { suggestions, failed, finding, pick, clearProblem } = usePlaceSearch(
+  const { suggestions, searching, failed, finding, pick, clearProblem } = usePlaceSearch(
     query,
     focused && !isPicked && query.length >= MIN_CHARS
   );
@@ -81,6 +82,21 @@ export function AddressField({
         <Text variant="error">
           {t('Address search is unavailable right now. You can still type it in.')}
         </Text>
+      ) : null}
+
+      {searching ? (
+        <View className="bg-card border-input overflow-hidden rounded-md border">
+          <Skeleton label={t('Searching…')}>
+            <Divided>
+              {[16, 11, 14].map((chars) => (
+                <View key={chars} className="gap-0.5 px-4 py-3">
+                  <TextBone variant="body" chars={chars} />
+                  <TextBone variant="caption" chars={chars * 2} />
+                </View>
+              ))}
+            </Divided>
+          </Skeleton>
+        </View>
       ) : null}
 
       {suggestions.length ? (

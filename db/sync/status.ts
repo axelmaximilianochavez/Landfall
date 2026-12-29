@@ -23,6 +23,10 @@ export const setSyncStatus = store.set;
 /** The current sync status, for screens. */
 export const useSyncStatus = store.useValue;
 
+/** The first download since the app opened is not done, so "no events" may not be true yet. */
+export const isFirstSync = ({ state, lastSyncedAt }: SyncStatus): boolean =>
+  !lastSyncedAt && (state === 'idle' || state === 'syncing');
+
 /** One line for the Account tab. */
 export function describeSync(t: T, status: SyncStatus): string {
   if (status.state === 'signed-out') return t('Sign in with Google to share your events.');

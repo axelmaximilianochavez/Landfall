@@ -5,16 +5,26 @@ import { Button } from '@/components/atoms/button';
 import { Text } from '@/components/atoms/text';
 import { EmptyState } from '@/components/molecules/empty-state';
 import { InboxButton } from '@/components/organisms/home/inbox-button';
-import { TripCard } from '@/components/organisms/home/trip-card';
+import { TripCard, TripCardSkeleton } from '@/components/organisms/home/trip-card';
 import { TripConfirm } from '@/components/organisms/trip/trip-confirm';
 import { deleteTrip, type TripWithPeople } from '@/db/queries/trips';
 import { useUnread } from '@/db/queries/unread';
+import { isFirstSync, useSyncStatus } from '@/db/sync';
 import { useAsking } from '@/hooks/use-asking';
 import { useT } from '@/lib/i18n';
 
 /** The Events tab on the home screen. */
-export function TripsList({ trips, error }: { trips: TripWithPeople[]; error?: Error }) {
+export function TripsList({
+  trips,
+  loading,
+  error,
+}: {
+  trips: TripWithPeople[];
+  loading?: boolean;
+  error?: Error;
+}) {
   const t = useT();
+  const firstSync = isFirstSync(useSyncStatus());
   const unread = useUnread();
   const deleting = useAsking<TripWithPeople>();
 
@@ -39,7 +49,13 @@ export function TripsList({ trips, error }: { trips: TripWithPeople[]; error?: E
           </View>
         }
         ListEmptyComponent={
-          error ? <EmptyState title={t('Something went wrong')} message={error.message} /> : <NoEvents />
+          error ? (
+            <EmptyState title={t('Something went wrong')} message={error.message} />
+          ) : loading || firstSync ? (
+            <EventsSkeleton />
+          ) : (
+            <NoEvents />
+          )
         }
         renderItem={({ item }) => (
           <TripCard
@@ -63,6 +79,23 @@ export function TripsList({ trips, error }: { trips: TripWithPeople[]; error?: E
         }}
       />
     </>
+  );
+}
+
+/** While your events come from the server, for example on a new phone. */
+function EventsSkeleton() {
+  const t = useT();
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={t('Getting your events…')}
+      className="gap-4.5"
+    >
+      <TripCardSkeleton />
+      <TripCardSkeleton />
+      <TripCardSkeleton />
+    </View>
   );
 }
 

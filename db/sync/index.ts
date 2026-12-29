@@ -16,7 +16,7 @@ import { supabaseRemote } from './remote';
 import { getSyncStatus, setSyncStatus, type SyncStatus } from './status';
 import { SYNC_TABLES } from './tables';
 
-export { describeSync, useSyncStatus, type SyncStatus } from './status';
+export { describeSync, isFirstSync, useSyncStatus, type SyncStatus } from './status';
 
 // How often to look for friends' changes while the app is open.
 const PULL_EVERY_MS = 60_000;

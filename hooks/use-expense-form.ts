@@ -155,6 +155,7 @@ export function useExpenseForm(trip: FullTrip, expense?: TripExpense) {
       foreign && amountMinor && rateToBaseMicros !== RATE_PENDING
         ? toBaseMinor(amountMinor, { currency, rateToBaseMicros }, base)
         : null,
+    rateLoading: foreign && !!amountMinor && keptRate === null && rate === undefined,
     /** Nobody could tell the rate: it is added later. */
     rateMissing: foreign && !!amountMinor && keptRate === null && rate === null,
     canSave,

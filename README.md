@@ -100,7 +100,7 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 | Navigation | [Expo Router](https://docs.expo.dev/router/introduction/) (file-based, typed routes), React Navigation bottom tabs |
 | Styling | [NativeWind](https://www.nativewind.dev) 4 (Tailwind CSS for React Native), shadcn-style UI components with `class-variance-authority` and `tailwind-merge` |
 | Data | `expo-sqlite`, [Drizzle ORM](https://orm.drizzle.team) with `drizzle-kit` migrations, Drizzle Studio plugin |
-| Online data | [TanStack Query](https://tanstack.com/query) 5, for everything a screen asks the internet ([`api/`](api)) |
+| Online data | [TanStack Query](https://tanstack.com/query) 5, for everything a screen asks the internet ([`api/`](api)), with React Suspense and skeletons while it loads |
 | Maps and drawing | `react-native-maps`, `react-native-svg` |
 | Motion | Reanimated 4, Gesture Handler, `expo-haptics` |
 | Device | `expo-notifications`, `expo-image-picker`, `expo-media-library`, `expo-location`, `expo-clipboard` |
@@ -235,7 +235,7 @@ Landfall/
 │           ├── expense/      # See, add or edit an expense
 │           └── settle.tsx    # Settle up: who pays who
 ├── components/               # What you see, from small to big
-│   ├── atoms/                # One thing each: text, button, icon, avatar, chip, input
+│   ├── atoms/                # One thing each: text, button, icon, avatar, chip, input, skeleton
 │   ├── molecules/            # A few atoms together: field, sheet, dialog, list card, tab bar
 │   ├── organisms/            # Whole parts of the app, in one folder per feature
 │   │   ├── account/          # Sign-in button, Account and Settings tabs, reminders

@@ -176,6 +176,7 @@ export function usePlaceSearch(query: string, active: boolean) {
 
   return {
     suggestions: (enabled && search.data) || [],
+    searching: enabled && search.isPending,
     failed: (enabled && search.isError) || details.isError,
     /** The picked one is being found on the map. */
     finding: details.isPending,

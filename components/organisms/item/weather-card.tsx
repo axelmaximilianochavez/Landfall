@@ -2,7 +2,10 @@ import { View } from 'react-native';
 
 import { useWeather, type Weather } from '@/api/weather';
 import { Icon, type IconName } from '@/components/atoms/icon';
+import { Bone, Skeleton, TextBone } from '@/components/atoms/skeleton';
 import { Text } from '@/components/atoms/text';
+import { LoadBoundary } from '@/components/molecules/load-boundary';
+import { TryAgain } from '@/components/molecules/try-again';
 import { useT } from '@/lib/i18n';
 import { formatDayLabel } from '@/lib/timeline';
 import { describeWeather } from '@/lib/weather-codes';
@@ -13,28 +16,57 @@ import { describeWeather } from '@/lib/weather-codes';
  */
 export function WeatherCard({ lat, lng, date }: { lat: number; lng: number; date: string | null }) {
   const t = useT();
-  const { data, isPending, isError } = useWeather(lat, lng, date);
-
   return (
     <View className="bg-card gap-4 rounded-lg p-4">
-      {isPending ? (
-        <Text variant="muted">{t('Checking the weather…')}</Text>
-      ) : isError ? (
-        <Text variant="muted">{t('Weather is unavailable right now.')}</Text>
-      ) : data.weather ? (
-        <WeatherBody weather={data.weather} />
-      ) : (
-        <Text variant="muted">
-          {data.availableFrom
-            ? t('Too far ahead for a forecast — it opens on {date}.', {
-                date: formatDayLabel(t, data.availableFrom),
-              })
-            : t('No weather for that date.')}
-        </Text>
-      )}
+      <LoadBoundary
+        skeleton={<WeatherSkeleton />}
+        failed={(_, retry) => <TryAgain problem={t('Weather is unavailable right now.')} onPress={retry} />}
+      >
+        <WeatherAnswer lat={lat} lng={lng} date={date} />
+      </LoadBoundary>
       {/* Required by Open-Meteo's CC-BY 4.0 licence. */}
       <Text variant="caption">{t('Weather data by Open-Meteo.com')}</Text>
     </View>
+  );
+}
+
+function WeatherAnswer({ lat, lng, date }: { lat: number; lng: number; date: string | null }) {
+  const t = useT();
+  const { weather, availableFrom } = useWeather(lat, lng, date).data;
+  if (weather) return <WeatherBody weather={weather} />;
+  return (
+    <Text variant="muted">
+      {availableFrom
+        ? t('Too far ahead for a forecast — it opens on {date}.', { date: formatDayLabel(t, availableFrom) })
+        : t('No weather for that date.')}
+    </Text>
+  );
+}
+
+/** The shape of WeatherBody. */
+function WeatherSkeleton() {
+  const t = useT();
+  return (
+    <Skeleton label={t('Checking the weather…')}>
+      <View className="gap-4">
+        <View className="flex-row items-center gap-4">
+          <Bone className="size-11 rounded-full" />
+          <View className="flex-1 gap-0.75">
+            <TextBone variant="eyebrow" chars={16} />
+            <Bone className="h-7 w-14" />
+            <TextBone variant="muted" chars={9} />
+          </View>
+          <View className="items-end gap-1.5">
+            <TextBone variant="monoMd" chars={5} />
+            <TextBone variant="monoMd" chars={5} />
+          </View>
+        </View>
+        <View className="border-border flex-row justify-between border-t pt-3">
+          <Bone className="h-5 w-28" />
+          <Bone className="h-5 w-28" />
+        </View>
+      </View>
+    </Skeleton>
   );
 }
 

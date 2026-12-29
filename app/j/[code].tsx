@@ -1,14 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useInvitePreview, useJoinEvent } from '@/api/invites';
 import { Button } from '@/components/atoms/button';
 import { LandfallLogo } from '@/components/atoms/landfall-logo';
 import { Text } from '@/components/atoms/text';
+import { LoadBoundary } from '@/components/molecules/load-boundary';
 import { GoogleSignIn } from '@/components/organisms/account/google-sign-in';
-import { JoinTripForm } from '@/components/organisms/people/join-trip-form';
+import { InviteSkeleton, JoinTripForm } from '@/components/organisms/people/join-trip-form';
 import { useAuthUser, type AuthUser } from '@/lib/auth';
 import { formatTripDates } from '@/lib/date';
 import { messageOf } from '@/lib/error';
@@ -27,19 +28,6 @@ export default function JoinTrip() {
   const stored = useAuthUser();
   const [justSignedIn, setJustSignedIn] = useState<AuthUser | null>(null);
   const user = justSignedIn ?? stored;
-  const { profile } = useProfile();
-
-  const { data: trip, error: problem } = useInvitePreview(code, user);
-  const join = useJoinEvent();
-
-  const pressJoin = (name: string, meId: string | null) =>
-    join.mutate(
-      { token: code, name, meId },
-      {
-        // If the download failed, the dashboard shows the trip after the next sync.
-        onSuccess: ({ tripId, downloaded }) => router.replace(downloaded ? `/trip/${tripId}` : '/dashboard'),
-      }
-    );
 
   if (!isInviteToken(code)) {
     return (
@@ -47,7 +35,7 @@ export default function JoinTrip() {
     );
   }
 
-  if (user === undefined) return <Loading />;
+  if (user === undefined) return <InviteSkeleton />;
 
   if (!user) {
     return (
@@ -63,9 +51,24 @@ export default function JoinTrip() {
     );
   }
 
-  if (problem) return <Notice title={t("This invite can't be opened")} message={messageOf(problem)} />;
+  return (
+    <LoadBoundary
+      skeleton={<InviteSkeleton />}
+      failed={(error) => <Notice title={t("This invite can't be opened")} message={messageOf(error)} />}
+    >
+      <Invite token={code} user={user} />
+    </LoadBoundary>
+  );
+}
 
-  if (!trip || !profile) return <Loading />;
+/** The event you are invited to, for someone signed in. */
+function Invite({ token, user }: { token: string; user: AuthUser }) {
+  const t = useT();
+  const { data: trip } = useInvitePreview(token, user.id);
+  const { profile } = useProfile();
+  const join = useJoinEvent();
+
+  if (!profile) return <InviteSkeleton />;
 
   if (trip.joined) {
     return (
@@ -80,6 +83,15 @@ export default function JoinTrip() {
     );
   }
 
+  const pressJoin = (name: string, meId: string | null) =>
+    join.mutate(
+      { token, name, meId },
+      {
+        // If the download failed, the dashboard shows the trip after the next sync.
+        onSuccess: ({ tripId, downloaded }) => router.replace(downloaded ? `/trip/${tripId}` : '/dashboard'),
+      }
+    );
+
   return (
     <JoinTripForm
       trip={trip}
@@ -89,18 +101,6 @@ export default function JoinTrip() {
       error={join.error ? messageOf(join.error) : null}
       onJoin={pressJoin}
     />
-  );
-}
-
-function Loading() {
-  const t = useT();
-  return (
-    <SafeAreaView className="bg-background flex-1 items-center justify-center gap-3">
-      <ActivityIndicator />
-      <Text variant="muted">
-        {t('Opening your invite…')}
-      </Text>
-    </SafeAreaView>
   );
 }
 

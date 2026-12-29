@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { Skeleton, TextBone } from '@/components/atoms/skeleton';
 import { Text } from '@/components/atoms/text';
 import { currencySymbol, decimalsFor } from '@/lib/currencies';
 import { useT } from '@/lib/i18n';
@@ -12,6 +13,7 @@ export function AmountCard({
   text,
   currency,
   note,
+  noteLoading,
   autoFocus,
   onChange,
 }: {
@@ -19,6 +21,7 @@ export function AmountCard({
   currency: string;
   /** Under the amount: what it is in the event's own currency. */
   note: string | null;
+  noteLoading: boolean;
   autoFocus: boolean;
   onChange: (text: string) => void;
 }) {
@@ -45,6 +48,10 @@ export function AmountCard({
         <Text variant="monoMd" className="text-muted-foreground">
           {note}
         </Text>
+      ) : noteLoading ? (
+        <Skeleton label={t('Getting the rate…')}>
+          <TextBone variant="monoMd" chars={9} />
+        </Skeleton>
       ) : null}
       <TextInput
         ref={input}
