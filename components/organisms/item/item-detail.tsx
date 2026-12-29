@@ -13,13 +13,12 @@ import type { ItemKind } from '@/db/schema';
 import { useFlightRefresh } from '@/hooks/use-flight-refresh';
 import { formatClock, toISODate } from '@/lib/date';
 import { featureOn } from '@/lib/features';
-import { flightStatus } from '@/lib/flight-lookup';
 import { useT, type Label, type T } from '@/lib/i18n';
-import { distanceOf, joinFacts } from '@/lib/item-text';
+import { distanceOf, flightStatus, joinFacts } from '@/lib/item-text';
 import { formatInBase } from '@/lib/money';
 import { openPlace, searchMaps } from '@/lib/open-link';
 import { displayNameOf } from '@/lib/person';
-import { pinOf } from '@/lib/places';
+import { pinOf } from '@/lib/pin';
 import { formatDayLabel } from '@/lib/timeline';
 
 const PEOPLE_TITLE: Record<ItemKind, Label> = {

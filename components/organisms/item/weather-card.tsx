@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { useWeather, type Weather } from '@/api/weather';
 import { Icon, type IconName } from '@/components/atoms/icon';
 import { Text } from '@/components/atoms/text';
 import { useT } from '@/lib/i18n';
 import { formatDayLabel } from '@/lib/timeline';
-import { describeWeather, getWeather, type WeatherResult } from '@/lib/weather';
+import { describeWeather } from '@/lib/weather-codes';
 
 /**
  * Weather at a pinned stay or place: on its day when it has one, otherwise
@@ -13,39 +13,24 @@ import { describeWeather, getWeather, type WeatherResult } from '@/lib/weather';
  */
 export function WeatherCard({ lat, lng, date }: { lat: number; lng: number; date: string | null }) {
   const t = useT();
-  // Kept with the request it answers, so a stale answer for another item can
-  // never show, and nothing needs resetting when the props change.
-  const requestKey = `${lat},${lng},${date ?? 'now'}`;
-  const [answer, setAnswer] = useState<{ key: string; result: WeatherResult }>();
-
-  useEffect(() => {
-    let active = true;
-    getWeather(lat, lng, date).then((result) => {
-      if (active) setAnswer({ key: `${lat},${lng},${date ?? 'now'}`, result });
-    });
-    return () => {
-      active = false;
-    };
-  }, [lat, lng, date]);
-
-  const result = answer?.key === requestKey ? answer.result : undefined;
+  const { data, isPending, isError } = useWeather(lat, lng, date);
 
   return (
     <View className="bg-card gap-4 rounded-lg p-4">
-      {!result ? (
+      {isPending ? (
         <Text variant="muted">{t('Checking the weather…')}</Text>
-      ) : !result.ok ? (
-        <Text variant="muted">
-          {result.availableFrom
-            ? t('Too far ahead for a forecast — it opens on {date}.', {
-                date: formatDayLabel(t, result.availableFrom),
-              })
-            : result.reason === 'out-of-range'
-              ? t('No weather for that date.')
-              : t('Weather is unavailable right now.')}
-        </Text>
+      ) : isError ? (
+        <Text variant="muted">{t('Weather is unavailable right now.')}</Text>
+      ) : data.weather ? (
+        <WeatherBody weather={data.weather} />
       ) : (
-        <WeatherBody result={result} />
+        <Text variant="muted">
+          {data.availableFrom
+            ? t('Too far ahead for a forecast — it opens on {date}.', {
+                date: formatDayLabel(t, data.availableFrom),
+              })
+            : t('No weather for that date.')}
+        </Text>
       )}
       {/* Required by Open-Meteo's CC-BY 4.0 licence. */}
       <Text variant="caption">{t('Weather data by Open-Meteo.com')}</Text>
@@ -53,7 +38,7 @@ export function WeatherCard({ lat, lng, date }: { lat: number; lng: number; date
   );
 }
 
-function WeatherBody({ result: { weather } }: { result: Extract<WeatherResult, { ok: true }> }) {
+function WeatherBody({ weather }: { weather: Weather }) {
   const t = useT();
   const condition = describeWeather(weather.code);
   const icon = weather.isNow && !weather.isDay ? (condition.nightIcon ?? condition.icon) : condition.icon;

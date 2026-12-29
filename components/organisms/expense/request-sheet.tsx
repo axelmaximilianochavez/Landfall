@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useAskToPay, type AskResult } from '@/api/ask-to-pay';
 import { Button } from '@/components/atoms/button';
 import { Text } from '@/components/atoms/text';
 import { Field, TextField } from '@/components/molecules/field';
@@ -10,7 +11,6 @@ import { SendOption } from '@/components/molecules/send-option';
 import { Sheet, SheetTitle } from '@/components/molecules/sheet';
 import type { FullTrip } from '@/db/queries/trip';
 import { messageOf } from '@/lib/error';
-import { askToPay, type AskResult } from '@/lib/friend-alerts';
 import { useT } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
 import { nameOrYou } from '@/lib/person';
@@ -54,15 +54,14 @@ export function RequestSheet({
   const [notify, setNotify] = useState(joined);
   const [whatsApp, setWhatsApp] = useState(!joined);
   const [problem, setProblem] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
+  const { mutateAsync: askToPay, isPending: sending } = useAskToPay();
   // The notification is out. WhatsApp may still come after it.
   const [sent, setSent] = useState(false);
   const text = message.trim();
 
   const sendNotification = async (payerId: string) => {
-    setSending(true);
     try {
-      const result = await askToPay(trip.id, payerId, text);
+      const result = await askToPay({ tripId: trip.id, payerId, message: text });
       if (result === 'sent') {
         setSent(true);
         return true;
@@ -72,8 +71,6 @@ export function RequestSheet({
       setWhatsApp(true);
     } catch (error) {
       setProblem(messageOf(error));
-    } finally {
-      setSending(false);
     }
     return false;
   };

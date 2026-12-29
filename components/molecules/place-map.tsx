@@ -1,8 +1,8 @@
 import { Pressable } from 'react-native';
 
+import { staticMapUrl } from '@/api/places';
 import { PhotoFrame } from '@/components/atoms/photo-frame';
 import { useT } from '@/lib/i18n';
-import { staticMapUrl } from '@/lib/places';
 import { useIsDark } from '@/theme';
 
 /** A picture of the map around a pinned place. Tapping it opens the place in Maps. */

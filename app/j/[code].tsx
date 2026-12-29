@@ -1,15 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useInvitePreview, useJoinEvent } from '@/api/invites';
 import { Button } from '@/components/atoms/button';
 import { LandfallLogo } from '@/components/atoms/landfall-logo';
 import { Text } from '@/components/atoms/text';
 import { GoogleSignIn } from '@/components/organisms/account/google-sign-in';
 import { JoinTripForm } from '@/components/organisms/people/join-trip-form';
-import { isOnTrip } from '@/db/queries/trip';
-import { joinWithInvite, previewInvite, type InvitePreview } from '@/db/sync/invites';
 import { useAuthUser, type AuthUser } from '@/lib/auth';
 import { formatTripDates } from '@/lib/date';
 import { messageOf } from '@/lib/error';
@@ -30,38 +29,19 @@ export default function JoinTrip() {
   const user = justSignedIn ?? stored;
   const { profile } = useProfile();
 
-  const [trip, setTrip] = useState<(InvitePreview & { joined: boolean }) | { error: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { data: trip, error: problem } = useInvitePreview(code, user);
+  const join = useJoinEvent();
 
-  const validCode = isInviteToken(code);
+  const pressJoin = (name: string, meId: string | null) =>
+    join.mutate(
+      { token: code, name, meId },
+      {
+        // If the download failed, the dashboard shows the trip after the next sync.
+        onSuccess: ({ tripId, downloaded }) => router.replace(downloaded ? `/trip/${tripId}` : '/dashboard'),
+      }
+    );
 
-  // Fetch the trip once signed in. The server only shows it to a signed-in user.
-  useEffect(() => {
-    if (!user || !validCode) return;
-    let active = true;
-    previewInvite(code)
-      .then((preview) => active && setTrip({ ...preview, joined: isOnTrip(preview.tripId, user.id) }))
-      .catch((e: unknown) => active && setTrip({ error: messageOf(e) }));
-    return () => {
-      active = false;
-    };
-  }, [user, code, validCode]);
-
-  const join = async (name: string, meId: string | null) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const { tripId, downloaded } = await joinWithInvite(code, name, meId);
-      // If the download failed, the dashboard shows the trip after the next sync.
-      router.replace(downloaded ? `/trip/${tripId}` : '/dashboard');
-    } catch (e) {
-      setError(messageOf(e));
-      setBusy(false);
-    }
-  };
-
-  if (!validCode) {
+  if (!isInviteToken(code)) {
     return (
       <Notice title={t('This invite link is broken')} message={t('Ask for the link again, and open it the whole way.')} />
     );
@@ -83,9 +63,9 @@ export default function JoinTrip() {
     );
   }
 
-  if (!trip || !profile) return <Loading />;
+  if (problem) return <Notice title={t("This invite can't be opened")} message={messageOf(problem)} />;
 
-  if ('error' in trip) return <Notice title={t("This invite can't be opened")} message={trip.error} />;
+  if (!trip || !profile) return <Loading />;
 
   if (trip.joined) {
     return (
@@ -104,9 +84,10 @@ export default function JoinTrip() {
     <JoinTripForm
       trip={trip}
       defaultName={profile.name || user.name}
-      busy={busy}
-      error={error}
-      onJoin={join}
+      // Still busy after it worked, until the event opens.
+      busy={join.isPending || join.isSuccess}
+      error={join.error ? messageOf(join.error) : null}
+      onJoin={pressJoin}
     />
   );
 }

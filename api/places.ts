@@ -10,24 +10,27 @@
  *   Essentials fields. Adding `displayName` or `googleMapsUri` moves the whole
  *   call to Enterprise + Atmosphere pricing — the name comes from the
  *   suggestion instead, and the Maps link is built from the place id.
- * - The caller debounces and skips short input (components/molecules/address-field.tsx),
- *   and results are cached per query so retyping costs nothing.
+ * - The field waits for you to stop typing and skips short input
+ *   (components/molecules/address-field.tsx), and results are kept, so
+ *   retyping costs nothing.
  *
  * The key comes from EXPO_PUBLIC_GOOGLE_MAPS_KEY and ships in the bundle, like
  * the AeroDataBox key — restrict it to these APIs and cap its daily quota in
  * the Google Cloud console. See .env.example.
  */
 
-import { light } from '@/theme/palette';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useRef } from 'react';
 
-import { getT } from './i18n';
-import { DARK_MAP_QUERY } from './map-style';
+import { getT, useT } from '@/lib/i18n';
+import { newId } from '@/lib/id';
+import { DARK_MAP_QUERY } from '@/lib/map-style';
+import type { PickedPlace } from '@/lib/pin';
+import { light } from '@/theme/palette';
 
 const BASE = 'https://places.googleapis.com/v1';
 
-export function placesKey(): string | undefined {
-  return process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY || undefined;
-}
+const placesKey = () => process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY || undefined;
 
 export type Suggestion = {
   placeId: string;
@@ -36,29 +39,6 @@ export type Suggestion = {
   /** '88 Changgyeonggung-ro, Jongno District, Seoul' */
   secondaryText: string;
 };
-
-/** What a picked suggestion resolves to — the shape of a `places` row. */
-export type PickedPlace = {
-  name: string;
-  address: string;
-  lat: number;
-  lng: number;
-  googlePlaceId: string;
-};
-
-/** A saved place as a pin, or null when it was typed by hand and is nowhere on the map. */
-export function pinOf(
-  place: { name: string; address: string | null; lat: number | null; lng: number | null; googlePlaceId: string | null } | null
-): PickedPlace | null {
-  if (place?.lat == null || place.lng == null) return null;
-  return {
-    name: place.name,
-    address: place.address ?? '',
-    lat: place.lat,
-    lng: place.lng,
-    googlePlaceId: place.googlePlaceId ?? '',
-  };
-}
 
 type AutocompleteResponse = {
   suggestions?: {
@@ -70,22 +50,13 @@ type AutocompleteResponse = {
   }[];
 };
 
-// Same query, same answers, within one app run. Keyed by the trimmed,
-// lower-cased text so "Gwangjang " and "gwangjang" are one request.
-const cache = new Map<string, Suggestion[]>();
-
-export async function autocomplete(
+async function autocomplete(
   input: string,
   sessionToken: string,
   signal?: AbortSignal
 ): Promise<Suggestion[]> {
   const key = placesKey();
   if (!key) return [];
-
-  const languageCode = getT().language;
-  const cacheKey = `${languageCode}:${input.trim().toLowerCase()}`;
-  const cached = cache.get(cacheKey);
-  if (cached) return cached;
 
   const response = await fetch(`${BASE}/places:autocomplete`, {
     method: 'POST',
@@ -98,12 +69,12 @@ export async function autocomplete(
       'X-Goog-FieldMask':
         'suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat',
     },
-    body: JSON.stringify({ input: input.trim(), sessionToken, languageCode }),
+    body: JSON.stringify({ input: input.trim(), sessionToken, languageCode: getT().language }),
   });
   if (!response.ok) throw new Error(`Autocomplete failed (${response.status})`);
 
   const payload = (await response.json()) as AutocompleteResponse;
-  const suggestions = (payload.suggestions ?? []).flatMap(({ placePrediction: p }) =>
+  return (payload.suggestions ?? []).flatMap(({ placePrediction: p }) =>
     p?.placeId
       ? [
           {
@@ -114,8 +85,6 @@ export async function autocomplete(
         ]
       : []
   );
-  cache.set(cacheKey, suggestions);
-  return suggestions;
 }
 
 /**
@@ -123,7 +92,7 @@ export async function autocomplete(
  *
  * The field mask is the price: keep it to Essentials fields.
  */
-export async function placeDetails(suggestion: Suggestion, sessionToken: string): Promise<PickedPlace> {
+async function placeDetails(suggestion: Suggestion, sessionToken: string): Promise<PickedPlace> {
   const key = placesKey();
   if (!key) throw new Error('No Google Maps key configured.');
 
@@ -157,17 +126,6 @@ export async function placeDetails(suggestion: Suggestion, sessionToken: string)
 }
 
 /**
- * A Google Maps link that opens the exact place — the Maps app on Android and
- * on iOS when installed, the website otherwise. Built here rather than
- * requested, since `googleMapsUri` is a Pro field.
- */
-export function mapsUrlFor(place: { name: string; lat: number; lng: number; googlePlaceId?: string | null }) {
-  const query = encodeURIComponent(`${place.lat},${place.lng}`);
-  const id = place.googlePlaceId ? `&query_place_id=${encodeURIComponent(place.googlePlaceId)}` : '';
-  return `https://www.google.com/maps/search/?api=1&query=${query}${id}`;
-}
-
-/**
  * A small map image centred on the place (Maps Static API).
  *
  * Billed per image load, so the caller must cache it on disk — expo-image
@@ -187,4 +145,42 @@ export function staticMapUrl(
     `?center=${center}&zoom=15&size=${Math.min(640, Math.round(width))}x${Math.min(640, Math.round(height))}&scale=2` +
     `&markers=color:${light.place.replace('#', '0x')}%7C${center}${isDark ? DARK_MAP_QUERY : ''}&key=${encodeURIComponent(key)}`
   );
+}
+
+/**
+ * Google's suggestions for `query`, while `active`. Picking one finds it on the
+ * map and ends the billing session. A failed call is never tried again on its
+ * own: it can cost money.
+ */
+export function usePlaceSearch(query: string, active: boolean) {
+  const { language } = useT();
+  // One token from the first request until a pick ends the session.
+  const session = useRef<string | null>(null);
+  const enabled = active && !!placesKey();
+
+  const search = useQuery({
+    // "Gwangjang" and "gwangjang" are one request.
+    queryKey: ['places', language, query.toLowerCase()],
+    // A newer query cancels the one in flight.
+    queryFn: ({ signal }) => autocomplete(query, (session.current ??= newId()), signal),
+    enabled,
+    staleTime: Infinity,
+  });
+
+  const details = useMutation({
+    mutationFn: (suggestion: Suggestion) => placeDetails(suggestion, session.current ?? newId()),
+    onSuccess: () => {
+      session.current = null;
+    },
+  });
+
+  return {
+    suggestions: (enabled && search.data) || [],
+    failed: (enabled && search.isError) || details.isError,
+    /** The picked one is being found on the map. */
+    finding: details.isPending,
+    pick: (suggestion: Suggestion, onFound: (place: PickedPlace) => void) =>
+      details.mutate(suggestion, { onSuccess: onFound }),
+    clearProblem: details.reset,
+  };
 }

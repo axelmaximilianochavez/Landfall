@@ -4,6 +4,7 @@ import { Caveat_500Medium } from '@expo-google-fonts/caveat';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono';
 import { SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,6 +14,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { queryClient } from '@/api/query-client';
 import { Text } from '@/components/atoms/text';
 import { FriendAlerts } from '@/components/organisms/account/friend-alerts';
 import { Reminders } from '@/components/organisms/account/reminders';
@@ -82,30 +84,32 @@ export default function RootLayout() {
   // React Navigation treats the first screen as the initial route.
   // The root view lets swipe gestures work anywhere (expense list rows).
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <StatusBar style="auto" />
-      {/* After migrations, since it reads the itinerary. */}
-      <Reminders />
-      <FriendAlerts />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: background } }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
-        <Stack.Screen name="dashboard" options={{ animation: 'fade' }} />
-        <Stack.Screen name="inbox" />
-        <Stack.Screen name="trip/[id]/index" />
-        <Stack.Screen name="trip/[id]/details" />
-        <Stack.Screen name="trip/[id]/destinations" />
-        <Stack.Screen name="trip/new" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="trip/[id]/add" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="trip/[id]/item/[itemId]" />
-        <Stack.Screen name="trip/[id]/edit/[itemId]" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="trip/[id]/expense/new" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="trip/[id]/expense/[expenseId]" />
-        <Stack.Screen name="trip/[id]/expense/edit/[expenseId]" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="trip/[id]/settle" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="join" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="j/[code]" />
-      </Stack>
-    </GestureHandlerRootView>
+    <QueryClientProvider client={queryClient}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <StatusBar style="auto" />
+        {/* After migrations, since it reads the itinerary. */}
+        <Reminders />
+        <FriendAlerts />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: background } }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+          <Stack.Screen name="dashboard" options={{ animation: 'fade' }} />
+          <Stack.Screen name="inbox" />
+          <Stack.Screen name="trip/[id]/index" />
+          <Stack.Screen name="trip/[id]/details" />
+          <Stack.Screen name="trip/[id]/destinations" />
+          <Stack.Screen name="trip/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="trip/[id]/add" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="trip/[id]/item/[itemId]" />
+          <Stack.Screen name="trip/[id]/edit/[itemId]" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="trip/[id]/expense/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="trip/[id]/expense/[expenseId]" />
+          <Stack.Screen name="trip/[id]/expense/edit/[expenseId]" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="trip/[id]/settle" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="join" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="j/[code]" />
+        </Stack>
+      </GestureHandlerRootView>
+    </QueryClientProvider>
   );
 }

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import type { InvitePreview } from '@/api/invites';
 import { Avatar, AvatarStack } from '@/components/atoms/avatar';
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
@@ -12,7 +13,6 @@ import { TextField } from '@/components/molecules/field';
 import { Rows } from '@/components/molecules/rows';
 import { Section } from '@/components/molecules/section';
 import { FormScreen } from '@/components/templates/form-screen';
-import type { InvitePreview } from '@/db/sync/invites';
 import { formatTripDates } from '@/lib/date';
 import { haptics } from '@/lib/haptics';
 import { plural, useT } from '@/lib/i18n';

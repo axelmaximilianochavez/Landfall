@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { useEffect } from 'react';
 
+import { getRate } from '@/api/exchange-rate';
 import { toISODate } from '@/lib/date';
-import { getRate } from '@/lib/fx';
 import { getT } from '@/lib/i18n';
 import { newId, pairId } from '@/lib/id';
 import { RATE_PENDING, rateToMicros } from '@/lib/money';
@@ -180,9 +180,10 @@ export function useFillPendingRates(list: PendingCandidate[], baseCurrency: stri
   useEffect(() => {
     for (const expense of list) {
       if (expense.rateToBaseMicros !== RATE_PENDING || expense.currency === baseCurrency) continue;
-      getRate(expense.currency, baseCurrency, toISODate(expense.spentAt)).then((rate) => {
-        if (rate) setExpenseRate(expense.id, rateToMicros(rate));
-      });
+      getRate(expense.currency, baseCurrency, toISODate(expense.spentAt)).then(
+        (rate) => setExpenseRate(expense.id, rateToMicros(rate)),
+        () => {}
+      );
     }
   }, [list, baseCurrency]);
 }

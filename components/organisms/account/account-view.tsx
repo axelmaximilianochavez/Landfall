@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { queryClient } from '@/api/query-client';
 import { Button } from '@/components/atoms/button';
 import { Text } from '@/components/atoms/text';
 import { Section } from '@/components/molecules/section';
@@ -52,6 +53,8 @@ export function AccountView() {
         size="block"
         onPress={async () => {
           await signOut();
+          // What was searched is not for the next person on this phone.
+          queryClient.clear();
           router.replace('/');
         }}
       >

@@ -28,7 +28,7 @@ export type ItemDetails =
       baggageAllowance?: string;
 
       /**
-       * Filled by the AeroDataBox lookup (lib/flight-lookup.ts). Cached rather
+       * Filled by the AeroDataBox lookup (api/flights.ts). Cached rather
        * than fetched on render: the free plan is rate limited, and a flight's
        * airline and aircraft do not change. Refreshed on demand from the
        * detail screen, which is when a gate or terminal change matters.

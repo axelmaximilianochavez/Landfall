@@ -10,32 +10,21 @@
  * Both are mid-market rates. A card usually charges 1.6–3% more.
  */
 
-import { toISODate } from './date';
+import { queryOptions, useQuery } from '@tanstack/react-query';
+
+import { toISODate } from '@/lib/date';
+
+import { MINUTE, queryClient } from './query-client';
 
 const FRANKFURTER = 'https://api.frankfurter.dev/v1';
 const BACKUP = 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api';
 
-// One answer per pair and day for the life of the app run. A past day's
-// rate never changes.
-const cache = new Map<string, Promise<number | null>>();
-
-/** 1 `from` in `to` on `date` ('YYYY-MM-DD'). Null when no source answers. */
-export function getRate(from: string, to: string, date: string): Promise<number | null> {
-  if (from === to) return Promise.resolve(1);
-
-  const key = `${from}-${to}-${date}`;
-  const hit = cache.get(key);
-  if (hit) return hit;
-
-  const request = fetchFrankfurter(from, to, date).then(
-    (rate) => rate ?? fetchBackup(from, to, date)
-  );
-  cache.set(key, request);
-  // A failure (offline, say) should be retried next time, not remembered.
-  request.then((rate) => {
-    if (rate === null) cache.delete(key);
-  });
-  return request;
+/** 1 `from` in `to` on `date` ('YYYY-MM-DD'). Throws when no source answers. */
+async function fetchRate(from: string, to: string, date: string): Promise<number> {
+  if (from === to) return 1;
+  const rate = (await fetchFrankfurter(from, to, date)) ?? (await fetchBackup(from, to, date));
+  if (rate === null) throw new Error(`No rate from ${from} to ${to}`);
+  return rate;
 }
 
 async function fetchFrankfurter(from: string, to: string, date: string): Promise<number | null> {
@@ -65,4 +54,25 @@ async function fetchBackup(from: string, to: string, date: string): Promise<numb
 
 function validRate(rate: unknown): number | null {
   return typeof rate === 'number' && Number.isFinite(rate) && rate > 0 ? rate : null;
+}
+
+const rateQuery = (from: string, to: string, date: string) =>
+  queryOptions({
+    queryKey: ['rate', from, to, date],
+    queryFn: () => fetchRate(from, to, date),
+    // A past day's rate never changes.
+    staleTime: date < toISODate(new Date()) ? Infinity : 60 * MINUTE,
+    retry: 1,
+  });
+
+/** The rate, outside a component. Throws when no source answers. */
+export const getRate = (from: string, to: string, date: string) => queryClient.fetchQuery(rateQuery(from, to, date));
+
+/**
+ * How much 1 `from` was in `to` on that day. undefined: still loading, or not
+ * needed. null: nobody could say, for example offline.
+ */
+export function useExchangeRate(from: string, to: string, day: string, needed: boolean): number | null | undefined {
+  const { data, isError } = useQuery({ ...rateQuery(from, to, day), enabled: needed });
+  return data ?? (isError ? null : undefined);
 }

@@ -100,6 +100,7 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 | Navigation | [Expo Router](https://docs.expo.dev/router/introduction/) (file-based, typed routes), React Navigation bottom tabs |
 | Styling | [NativeWind](https://www.nativewind.dev) 4 (Tailwind CSS for React Native), shadcn-style UI components with `class-variance-authority` and `tailwind-merge` |
 | Data | `expo-sqlite`, [Drizzle ORM](https://orm.drizzle.team) with `drizzle-kit` migrations, Drizzle Studio plugin |
+| Online data | [TanStack Query](https://tanstack.com/query) 5, for everything a screen asks the internet ([`api/`](api)) |
 | Maps and drawing | `react-native-maps`, `react-native-svg` |
 | Motion | Reanimated 4, Gesture Handler, `expo-haptics` |
 | Device | `expo-notifications`, `expo-image-picker`, `expo-media-library`, `expo-location`, `expo-clipboard` |
@@ -111,15 +112,15 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 
 | Service | Used for | Key | Cost | Code |
 |---|---|---|---|---|
-| [AeroDataBox](https://aerodatabox.com) (RapidAPI) | Flight lookup by flight number | AeroDataBox key | RapidAPI plan | [`lib/flight-lookup.ts`](lib/flight-lookup.ts) |
-| [Google Places API (New)](https://developers.google.com/maps/documentation/places/web-service/op-overview) | Address search and place details | Google key | Pay as you go | [`lib/places.ts`](lib/places.ts) |
-| [Google Maps Static API](https://developers.google.com/maps/documentation/maps-static/overview) | Small map image on a place | Google key | Pay as you go | [`lib/places.ts`](lib/places.ts) |
+| [AeroDataBox](https://aerodatabox.com) (RapidAPI) | Flight lookup by flight number | AeroDataBox key | RapidAPI plan | [`api/flights.ts`](api/flights.ts) |
+| [Google Places API (New)](https://developers.google.com/maps/documentation/places/web-service/op-overview) | Address search and place details | Google key | Pay as you go | [`api/places.ts`](api/places.ts) |
+| [Google Maps Static API](https://developers.google.com/maps/documentation/maps-static/overview) | Small map image on a place | Google key | Pay as you go | [`api/places.ts`](api/places.ts) |
 | [Maps SDK for Android](https://developers.google.com/maps/documentation/android-sdk/overview) | Route map on Android | Google key | Free for mobile maps | [`app.config.js`](app.config.js) |
 | [Sign in with Google](https://developer.android.com/identity/sign-in/credential-manager-siwg) | Log in (Android Credential Manager) | Web client ID | Free | [`lib/auth.ts`](lib/auth.ts) |
 | [Supabase](https://supabase.com) | Accounts, shared events and photos, and notifications about friends' changes | Project URL + publishable key | Free plan | [`lib/supabase.ts`](lib/supabase.ts) |
-| [Open-Meteo](https://open-meteo.com) | Weather forecast | No key | Free for non-commercial use (CC BY 4.0) | [`lib/weather.ts`](lib/weather.ts) |
-| [Frankfurter](https://frankfurter.dev) | Exchange rate for an expense in another currency | No key | Free, no monthly limit | [`lib/fx.ts`](lib/fx.ts) |
-| [currency-api](https://github.com/fawazahmed0/exchange-api) (jsDelivr) | Backup rates, for currencies Frankfurter does not have | No key | Free | [`lib/fx.ts`](lib/fx.ts) |
+| [Open-Meteo](https://open-meteo.com) | Weather forecast | No key | Free for non-commercial use (CC BY 4.0) | [`api/weather.ts`](api/weather.ts) |
+| [Frankfurter](https://frankfurter.dev) | Exchange rate for an expense in another currency | No key | Free, no monthly limit | [`api/exchange-rate.ts`](api/exchange-rate.ts) |
+| [currency-api](https://github.com/fawazahmed0/exchange-api) (jsDelivr) | Backup rates, for currencies Frankfurter does not have | No key | Free | [`api/exchange-rate.ts`](api/exchange-rate.ts) |
 
 On iOS the route map uses Apple Maps, so it needs no key. See [Environment variables](#environment-variables) for where the keys go.
 
@@ -128,7 +129,7 @@ On iOS the route map uses Apple Maps, so it needs no key. See [Environment varia
 > - allow the key to call only **Places API (New)**, **Maps Static API** and **Maps SDK for Android**
 > - set a daily quota, so a bug or a leaked key cannot run up a bill
 
-**Keeping Google costs low.** Address search uses one session token per search and asks only for the cheapest fields (address and location). It also waits for you to stop typing and caches results. See the comment at the top of [`lib/places.ts`](lib/places.ts).
+**Keeping Google costs low.** Address search uses one session token per search and asks only for the cheapest fields (address and location). It also waits for you to stop typing and caches results. See the comment at the top of [`api/places.ts`](api/places.ts).
 
 **Open-Meteo licence.** The "Weather data by Open-Meteo.com" line on the weather card is required by the CC BY 4.0 licence. Keep it.
 
@@ -245,6 +246,15 @@ Landfall/
 │   │   ├── people/           # People on the event and invites
 │   │   └── photo/            # Add and see a photo
 │   └── templates/            # Page frames: a form page, a home tab, a message page
+├── api/                      # Everything a screen asks the internet: the call and its TanStack Query hook
+│   ├── query-client.ts       # How long answers are kept, and when to try again
+│   ├── weather.ts            # Open-Meteo: useWeather
+│   ├── exchange-rate.ts      # Frankfurter, currency-api: useExchangeRate
+│   ├── places.ts             # Google Places and Static Maps: usePlaceSearch
+│   ├── flights.ts            # AeroDataBox: useFlightLookup
+│   ├── invites.ts            # Supabase: useInviteLink, useInvitePreview, useJoinEvent
+│   ├── feedback.ts           # Supabase: useSendFeedback
+│   └── ask-to-pay.ts         # Supabase: useAskToPay
 ├── hooks/                    # State of a screen or form (use-expense-form.ts, use-item-form.ts)
 ├── theme/
 │   ├── palette.js            # Every colour, for light and for dark
@@ -264,10 +274,6 @@ Landfall/
 │   └── tests/                # Database tests (pgTAP)
 ├── test/                     # App tests (node --test; shims/ stand in for Expo modules)
 ├── lib/                      # Logic with no UI
-│   ├── flight-lookup.ts      # AeroDataBox client
-│   ├── places.ts             # Google Places and Static Maps client
-│   ├── weather.ts            # Open-Meteo client
-│   ├── fx.ts                 # Exchange rates (Frankfurter, currency-api)
 │   ├── auth.ts               # Sign in with Google, then Supabase
 │   ├── supabase.ts           # Supabase client
 │   ├── split.ts, money.ts    # Expense splits, money in minor units
@@ -330,6 +336,7 @@ erDiagram
 | Splits are worked out once and saved | The person who pays the extra yen never changes, so totals always match |
 | Reminders come from a pure function of the itinerary | The rules can be tested without a phone; the app only syncs the result with the scheduled notifications |
 | Custom live queries ([`db/live.ts`](db/live.ts)) | Drizzle's `useLiveQuery` only watches one table; screens with related data need to update when any of their tables changes |
+| TanStack Query is only for answers from the internet, never for events | Events are already on the phone, and live queries keep them fresh. A second copy could show old data |
 | The flight map is drawn as SVG, not map tiles | No provider or key needed, and it looks the same on iOS, Android and web |
 | The English text is the key of a translation (`t('Settle up')`) | The code stays easy to read, and the type check fails when a language misses a text |
 | Colours and sizes are in one folder ([`theme/`](theme)), read by Tailwind and by the icons | A screen only says `bg-card` or `text-title`, and both themes work |

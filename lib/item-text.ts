@@ -3,7 +3,7 @@ import type { ItemDetails } from '@/db/schema';
 
 import { formatDuration, formatMinutes, nightsBetween, toISODate } from './date';
 import { flagOf } from './flag';
-import type { T } from './i18n';
+import type { Label, T } from './i18n';
 
 export type FlightDetails = Extract<ItemDetails, { kind: 'flight' }>;
 
@@ -63,4 +63,24 @@ export function flightFacts(t: T, flight: FlightFacts): string {
 /** '🇯🇵 Tokyo Narita → 🇸🇬 Singapore Changi'. `from` and `to` are for an airport without a name. */
 export function flightAirports(flight: FlightFacts, from?: string, to?: string): string {
   return `${flagOf(flight.countryFrom)} ${flight.airportFromName ?? from ?? ''} → ${flagOf(flight.countryTo)} ${flight.airportToName ?? to ?? ''}`;
+}
+
+const STATUS: Record<string, Label> = {
+  Expected: 'Expected',
+  CheckIn: 'Check-in open',
+  Boarding: 'Boarding',
+  GateClosed: 'Gate closed',
+  Departed: 'Departed',
+  EnRoute: 'En route',
+  Delayed: 'Delayed',
+  Approaching: 'Approaching',
+  Arrived: 'Arrived',
+  Diverted: 'Diverted',
+  Canceled: 'Cancelled',
+  CanceledUncertain: 'Maybe cancelled',
+};
+
+/** 'EnRoute' -> 'En route'. A status we do not know is shown as it is. */
+export function flightStatus(t: T, status: string): string {
+  return STATUS[status] ? t(STATUS[status]) : status;
 }

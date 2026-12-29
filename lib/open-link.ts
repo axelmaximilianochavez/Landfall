@@ -1,7 +1,7 @@
 import * as WebBrowser from 'expo-web-browser';
 import { Linking, Platform } from 'react-native';
 
-import { mapsUrlFor } from './places';
+import { mapsUrlFor } from './pin';
 
 const openOutside = (url: string) => void Linking.openURL(url).catch(() => {});
 

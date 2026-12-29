@@ -1,8 +1,7 @@
 import { useState } from 'react';
 
-import { useFlightLookup } from '@/hooks/use-flight-lookup';
+import { useFlightLookup, type FlightInfo } from '@/api/flights';
 import { createItem, updateItem, type FullTrip, type TimelineItem } from '@/db/queries/trip';
-import type { FlightInfo } from '@/lib/flight-lookup';
 import {
   applyFlightInfo,
   formStateFromItem,
@@ -10,7 +9,7 @@ import {
   itemPayloadFromState,
   type ItemFormState,
 } from '@/lib/item-form';
-import { pinOf, type PickedPlace } from '@/lib/places';
+import { pinOf, type PickedPlace } from '@/lib/pin';
 import { segmentForDate } from '@/lib/timeline';
 
 type TextKey = Exclude<

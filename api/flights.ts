@@ -7,7 +7,10 @@
  * holds the key. See .env.example.
  */
 
-import { getT, type Label, type T } from './i18n';
+import { useMutation } from '@tanstack/react-query';
+
+import { messageOf } from '@/lib/error';
+import { getT } from '@/lib/i18n';
 
 const HOST = 'aerodatabox.p.rapidapi.com';
 
@@ -163,10 +166,6 @@ function toFlightInfo(flight: ApiFlight, now: Date = new Date()): FlightInfo {
   };
 }
 
-export type LookupResult =
-  | { ok: true; flights: FlightInfo[] }
-  | { ok: false; reason: 'no-key' | 'not-found' | 'rate-limited' | 'failed'; message: string };
-
 /** '2026-09-10' — the API wants a plain local date. */
 function isValidDate(date: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(date);
@@ -177,73 +176,55 @@ function isValidDate(date: string): boolean {
  *
  * A number can return more than one leg (a tag flight, or the return), so this
  * hands back all of them and lets the caller choose rather than guessing.
+ * Throws with a text to show when it did not work.
  */
-export async function lookupFlight(
-  flightNumber: string,
-  date: string,
-  fetchImpl: typeof fetch = fetch
-): Promise<LookupResult> {
+export async function lookupFlight(flightNumber: string, date: string): Promise<FlightInfo[]> {
   const t = getT();
   const key = process.env.EXPO_PUBLIC_AERODATABOX_KEY;
-  if (!key) {
-    return { ok: false, reason: 'no-key', message: t('No flight lookup key configured.') };
-  }
+  if (!key) throw new Error(t('No flight lookup key configured.'));
 
   const number = flightNumber.replace(/\s+/g, '').toUpperCase();
-  if (!number || !isValidDate(date)) {
-    return { ok: false, reason: 'failed', message: t('Enter a flight number and a date first.') };
-  }
+  if (!number || !isValidDate(date)) throw new Error(t('Enter a flight number and a date first.'));
 
   const url =
     `https://${HOST}/flights/number/${encodeURIComponent(number)}/${date}` +
     '?withAircraftImage=false&withLocation=false&withFlightPlan=false&dateLocalRole=Both';
 
+  const response = await fetch(url, {
+    headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': HOST },
+  }).catch(() => {
+    throw new Error(t('Could not reach the flight service.'));
+  });
+  // The free plan limits per second as well as per month.
+  if (response.status === 429) throw new Error(t('Too many lookups just now — try again in a moment.'));
+  if (!response.ok && response.status !== 404) {
+    throw new Error(t('Lookup failed ({status}).', { status: response.status }));
+  }
+
+  const flights = response.status === 404 ? [] : await readFlights(response);
+  if (!flights.length) throw new Error(t('No {number} found on that date.', { number }));
+  return flights;
+}
+
+async function readFlights(response: Response): Promise<FlightInfo[]> {
   try {
-    const response = await fetchImpl(url, {
-      method: 'GET',
-      headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': HOST },
-    });
-
-    const notFound = { ok: false, reason: 'not-found', message: t('No {number} found on that date.', { number }) } as const;
-    if (response.status === 404) return notFound;
-    // The free plan limits per second as well as per month.
-    if (response.status === 429) {
-      return {
-        ok: false,
-        reason: 'rate-limited',
-        message: t('Too many lookups just now — try again in a moment.'),
-      };
-    }
-    if (!response.ok) {
-      return { ok: false, reason: 'failed', message: t('Lookup failed ({status}).', { status: response.status }) };
-    }
-
     const payload = (await response.json()) as ApiFlight[] | ApiFlight;
-    const list = Array.isArray(payload) ? payload : [payload];
-    const flights = list.filter(Boolean).map((flight) => toFlightInfo(flight));
-
-    return flights.length ? { ok: true, flights } : notFound;
+    return [payload].flat().filter(Boolean).map((flight) => toFlightInfo(flight));
   } catch {
-    return { ok: false, reason: 'failed', message: t('Could not reach the flight service.') };
+    throw new Error(getT()('Could not reach the flight service.'));
   }
 }
 
-const STATUS: Record<string, Label> = {
-  Expected: 'Expected',
-  CheckIn: 'Check-in open',
-  Boarding: 'Boarding',
-  GateClosed: 'Gate closed',
-  Departed: 'Departed',
-  EnRoute: 'En route',
-  Delayed: 'Delayed',
-  Approaching: 'Approaching',
-  Arrived: 'Arrived',
-  Diverted: 'Diverted',
-  Canceled: 'Cancelled',
-  CanceledUncertain: 'Maybe cancelled',
-};
-
-/** 'EnRoute' -> 'En route'. A status we do not know is shown as it is. */
-export function flightStatus(t: T, status: string): string {
-  return STATUS[status] ? t(STATUS[status]) : status;
+/** Asks for a flight by its number and day, only when you press the button: the free plan is limited. */
+export function useFlightLookup() {
+  const lookup = useMutation({
+    mutationFn: ({ code, date }: { code: string; date: string }) => lookupFlight(code, date),
+  });
+  return {
+    busy: lookup.isPending,
+    problem: lookup.error ? messageOf(lookup.error) : null,
+    /** Every leg with that number. Empty when it did not work: `problem` says why. */
+    find: (code: string, date: string) => lookup.mutateAsync({ code, date }).catch((): FlightInfo[] => []),
+    clearProblem: lookup.reset,
+  };
 }

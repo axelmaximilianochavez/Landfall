@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { askToPay, clearFriendAlerts, setFriendAlerts } from '../lib/friend-alerts';
+import { askToPay } from '../api/ask-to-pay';
+import { clearFriendAlerts, setFriendAlerts } from '../lib/friend-alerts';
 import { listenForTaps } from '../lib/notify';
 import { phone, shown, tap } from './shims/expo-notifications';
 
@@ -67,10 +68,10 @@ test("a tap on a friend's change opens the trip, a reminder its item, a payment 
 });
 
 test('asking a friend to pay passes on what the server says', async () => {
-  assert.equal(await askToPay('trip-1', 'ben', 'Hi Ben'), 'too_soon');
+  assert.equal(await askToPay({ tripId: 'trip-1', payerId: 'ben', message: 'Hi Ben' }), 'too_soon');
   assert.deepEqual(asked, ['ask_to_pay trip-1 ben Hi Ben']);
   online = false;
-  await assert.rejects(askToPay('trip-1', 'ben', 'Hi Ben'), /connection/);
+  await assert.rejects(askToPay({ tripId: 'trip-1', payerId: 'ben', message: 'Hi Ben' }), /connection/);
 });
 
 test('opening a trip removes only its own messages from the phone', async () => {

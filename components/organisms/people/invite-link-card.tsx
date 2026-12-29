@@ -2,12 +2,12 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Pressable, Share, View } from 'react-native';
 
+import { useInviteLink } from '@/api/invites';
 import { Button } from '@/components/atoms/button';
 import { Text } from '@/components/atoms/text';
 import { TextButton } from '@/components/atoms/text-button';
 import { InviteQrSheet } from '@/components/organisms/people/invite-qr-sheet';
 import { useFlash } from '@/hooks/use-flash';
-import { useInviteLink } from '@/hooks/use-invite-link';
 import { haptics } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { inviteLabel, inviteMessage, inviteUrl } from '@/lib/invite';

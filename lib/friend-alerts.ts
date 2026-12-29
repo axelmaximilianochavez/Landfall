@@ -53,15 +53,3 @@ export async function setFriendAlerts(on: boolean): Promise<'on' | 'off' | 'bloc
   await AsyncStorage.setItem(KEY, token);
   return 'on';
 }
-
-export type AskResult = 'sent' | 'no_phone' | 'too_soon';
-
-/**
- * Sends "Ana asks you to pay" with your text to a friend's phone. What the
- * answers mean is in the server's ask_to_pay (*_payment_alerts.sql).
- */
-export async function askToPay(tripId: string, payerId: string, message: string): Promise<AskResult> {
-  const { data, error } = await supabase().rpc('ask_to_pay', { on_trip: tripId, payer_id: payerId, message });
-  if (error) throw new Error(getT()("Couldn't send it. Check your connection and try again."));
-  return data as AskResult;
-}

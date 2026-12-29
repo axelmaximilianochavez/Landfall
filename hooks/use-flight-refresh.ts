@@ -1,4 +1,4 @@
-import { useFlightLookup } from '@/hooks/use-flight-lookup';
+import { useFlightLookup } from '@/api/flights';
 import { updateItemDetails, type TimelineItem } from '@/db/queries/trip';
 import { toISODate } from '@/lib/date';
 

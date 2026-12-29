@@ -6,7 +6,7 @@ export const KEEP_IF_LEFT_MS = 3 * 24 * 60 * 60 * 1000;
 
 /**
  * The trip's invite link saved on this phone, if it still has 3+ days left.
- * No network, so the card can show it at once (see db/sync/invites.ts).
+ * No network, so the card can show it at once (see api/invites.ts).
  */
 export function savedInvite(tripId: string): string | null {
   const value = getState(db, `invite:${tripId}`);

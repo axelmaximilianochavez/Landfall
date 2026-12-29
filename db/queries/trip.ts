@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, getTableName, isNull } from 'drizzle-orm';
 
 import { newId, pairId } from '@/lib/id';
-import type { PickedPlace } from '@/lib/places';
+import type { PickedPlace } from '@/lib/pin';
 import { changedStops, type Stop } from '@/lib/stops';
 
 import { db, type Tx } from '../client';

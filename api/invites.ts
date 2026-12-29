@@ -1,11 +1,17 @@
 import type { PostgrestError } from '@supabase/supabase-js';
+import { skipToken, useMutation, useQuery } from '@tanstack/react-query';
 
+import { isOnTrip } from '@/db/queries/trip';
+import { requestSync } from '@/db/sync';
+import { KEEP_IF_LEFT_MS, savedInvite, saveInvite } from '@/db/sync/saved-invites';
+import type { AuthUser } from '@/lib/auth';
+import { messageOf } from '@/lib/error';
 import { getT } from '@/lib/i18n';
 import { newId } from '@/lib/id';
+import { isInviteToken } from '@/lib/invite';
 import { supabase } from '@/lib/supabase';
 
-import { requestSync } from './index';
-import { KEEP_IF_LEFT_MS, saveInvite } from './saved-invites';
+import { queryClient } from './query-client';
 
 /** What an invite link shows before you join (public.invite_preview). */
 export type InvitePreview = {
@@ -61,7 +67,7 @@ function save(tripId: string, row: { token: string; expires_at: string }): strin
 }
 
 /** Stops every link for the trip, then makes a new one. */
-export async function resetInvite(tripId: string): Promise<string> {
+async function resetInvite(tripId: string): Promise<string> {
   const { error } = await supabase()
     .from('trip_invites')
     .update({ revoked_at: new Date().toISOString() })
@@ -71,7 +77,7 @@ export async function resetInvite(tripId: string): Promise<string> {
   return getInvite(tripId);
 }
 
-export async function previewInvite(token: string): Promise<InvitePreview> {
+async function previewInvite(token: string): Promise<InvitePreview> {
   const { data, error } = await supabase().rpc('invite_preview', { invite_token: token });
   if (error) throw inviteError(error);
   return {
@@ -88,11 +94,11 @@ export async function previewInvite(token: string): Promise<InvitePreview> {
  * (a typed name) picked as "that's me". `downloaded` is false when the
  * download failed: the trip still comes with the next sync.
  */
-export async function joinWithInvite(
-  token: string,
-  name: string,
-  meId: string | null
-): Promise<{ tripId: string; downloaded: boolean }> {
+async function joinWithInvite({ token, name, meId }: {
+  token: string;
+  name: string;
+  meId: string | null;
+}): Promise<{ tripId: string; downloaded: boolean }> {
   const { data, error } = await supabase().rpc('join_trip', {
     invite_token: token,
     my_person_id: newId(),
@@ -111,3 +117,54 @@ function inviteError(error: PostgrestError): Error {
   if (error.code === '42501') return new Error(t('Sign in to join an event'));
   return new Error(t('Could not reach Landfall. Check your connection and try again.'));
 }
+
+/**
+ * The invite link of an event. The one saved on this phone shows at once, while
+ * the server is asked: it may have been replaced on another phone. If that
+ * fails, the saved one stays. With no token and no problem it is still loading.
+ */
+export function useInviteLink(tripId: string) {
+  const queryKey = ['invite-link', tripId];
+  const link = useQuery({
+    queryKey,
+    queryFn: () => getInvite(tripId),
+    initialData: () => savedInvite(tripId) ?? undefined,
+    gcTime: 0,
+  });
+  const renew = useMutation({
+    mutationFn: () => resetInvite(tripId),
+    // So an answer with the old link cannot come in after the new one.
+    onMutate: () => queryClient.cancelQueries({ queryKey }),
+    onSuccess: (token) => queryClient.setQueryData(queryKey, token),
+  });
+
+  // While a new link is made the old one may be dead already, so it is hidden.
+  const token = renew.isPending || renew.isError ? undefined : link.data;
+  const error = renew.error ?? (token ? null : link.error);
+  return {
+    token,
+    problem: error ? messageOf(error) : undefined,
+    retry: () => void (renew.isError ? renew.mutate() : link.refetch()),
+    /** A new link. The old one stops working. */
+    renew: () => renew.mutate(),
+  };
+}
+
+/** The event behind an invite link. The server only shows it to someone signed in. */
+export function useInvitePreview(token: string, user: AuthUser | null | undefined) {
+  return useQuery({
+    queryKey: ['invite', token, user?.id],
+    queryFn:
+      user && isInviteToken(token)
+        ? async () => {
+            const preview = await previewInvite(token);
+            return { ...preview, joined: isOnTrip(preview.tripId, user.id) };
+          }
+        : skipToken,
+    // Private: forget it when the page closes, and ask again the next time.
+    gcTime: 0,
+  });
+}
+
+/** Joins an event with its invite link. */
+export const useJoinEvent = () => useMutation({ mutationFn: joinWithInvite });

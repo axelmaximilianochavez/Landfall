@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { getInvite } from '@/api/invites';
 import { Button } from '@/components/atoms/button';
 import { Text } from '@/components/atoms/text';
 import { Field, TextField } from '@/components/molecules/field';
@@ -7,7 +8,6 @@ import { ListCard } from '@/components/molecules/list-card';
 import { SendOption } from '@/components/molecules/send-option';
 import { Sheet, SheetTitle } from '@/components/molecules/sheet';
 import type { Person } from '@/db/schema';
-import { getInvite } from '@/db/sync/invites';
 import { savedInvite } from '@/db/sync/saved-invites';
 import { messageOf } from '@/lib/error';
 import { useT } from '@/lib/i18n';

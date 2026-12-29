@@ -27,7 +27,7 @@ const SYMBOLS: Record<string, string> = {
 
 /**
  * Currencies you can log an expense in. The first 30 are the ones Frankfurter
- * has (lib/fx.ts); the rest come from the backup source.
+ * has (api/exchange-rate.ts); the rest come from the backup source.
  */
 export const CURRENCIES: { code: string; name: Label }[] = [
   { code: 'AUD', name: 'Australian dollar' },

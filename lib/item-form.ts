@@ -1,8 +1,8 @@
+import type { FlightInfo } from '@/api/flights';
 import type { TimelineItem } from '@/db/queries/trip';
 import type { ItemDetails, ItemKind } from '@/db/schema';
 
 import { atClock, formatClock, toISODate } from './date';
-import type { FlightInfo } from './flight-lookup';
 
 type FlightDetails = Extract<ItemDetails, { kind: 'flight' }>;
 

@@ -9,17 +9,8 @@ import type { FullTrip, TimelineItem } from '@/db/queries/trip';
 import type { ItemDetails } from '@/db/schema';
 import { formatClock, formatDayMonth, toISODate } from '@/lib/date';
 import { featureOn } from '@/lib/features';
-import { flightStatus } from '@/lib/flight-lookup';
 import { plural, useT } from '@/lib/i18n';
-import {
-  codeOf,
-  durationOf,
-  flightAirports,
-  flightFacts,
-  joinFacts,
-  nightsOf,
-  type FlightDetails,
-} from '@/lib/item-text';
+import { codeOf, durationOf, flightAirports, flightFacts, flightStatus, joinFacts, nightsOf, type FlightDetails } from '@/lib/item-text';
 import { openLink } from '@/lib/open-link';
 import { formatDayLabel, formatItemTime } from '@/lib/timeline';
 import { ITEM_LOOK } from '@/theme/looks';

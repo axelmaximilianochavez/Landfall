@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { useExchangeRate } from '@/hooks/use-exchange-rate';
+import { useExchangeRate } from '@/api/exchange-rate';
 import { createExpense, updateExpense } from '@/db/queries/expense';
 import type { FullTrip, TimelineItem, TripExpense } from '@/db/queries/trip';
 import { toISODate } from '@/lib/date';

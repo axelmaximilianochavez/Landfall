@@ -1,10 +1,10 @@
 import { Pressable, View } from 'react-native';
 
+import type { FlightInfo } from '@/api/flights';
 import { Button } from '@/components/atoms/button';
 import { Text } from '@/components/atoms/text';
 import type { ItemFormModel } from '@/hooks/use-item-form';
 import { formatMinutes } from '@/lib/date';
-import type { FlightInfo } from '@/lib/flight-lookup';
 import { useT } from '@/lib/i18n';
 import { flightAirports, flightFacts } from '@/lib/item-text';
 

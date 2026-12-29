@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { sendFeedback } from '../lib/feedback';
+import { sendFeedback } from '../api/feedback';
 import { setLanguage } from '../lib/i18n';
 
 process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://server.test';

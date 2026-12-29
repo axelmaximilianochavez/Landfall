@@ -1,44 +1,26 @@
 import { useState } from 'react';
 
+import { FEEDBACK_MAX, useSendFeedback } from '@/api/feedback';
 import { Button } from '@/components/atoms/button';
 import { Input } from '@/components/atoms/input';
 import { Text } from '@/components/atoms/text';
 import { Sheet, SheetTitle } from '@/components/molecules/sheet';
 import { messageOf } from '@/lib/error';
-import { FEEDBACK_MAX, sendFeedback } from '@/lib/feedback';
 import { useT } from '@/lib/i18n';
 
 /** Write to the people who make Landfall. A text you did not send yet stays. */
 export function FeedbackSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const t = useT();
   const [message, setMessage] = useState('');
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const { mutate, reset, isPending: sending, isSuccess: sent, error } = useSendFeedback();
   const text = message.trim();
-
-  const send = async () => {
-    setSending(true);
-    setProblem(null);
-    try {
-      await sendFeedback(text);
-      setMessage('');
-      setSent(true);
-    } catch (error) {
-      setProblem(messageOf(error));
-    } finally {
-      setSending(false);
-    }
-  };
 
   return (
     <Sheet
       visible={visible}
       onClose={onClose}
-      onShow={() => {
-        setSent(false);
-        setProblem(null);
-      }}
+      // Still sending from before: wait, so it cannot go out twice.
+      onShow={() => sending || reset()}
     >
       <SheetTitle
         title={t('Send feedback')}
@@ -65,8 +47,8 @@ export function FeedbackSheet({ visible, onClose }: { visible: boolean; onClose:
             editable={!sending}
             className="max-h-56 min-h-32"
           />
-          {problem ? <Text variant="error">{problem}</Text> : null}
-          <Button size="block" disabled={!text || sending} onPress={send}>
+          {error ? <Text variant="error">{messageOf(error)}</Text> : null}
+          <Button size="block" disabled={!text || sending} onPress={() => mutate(text, { onSuccess: () => setMessage('') })}>
             <Text>{sending ? t('Sending…') : t('Send')}</Text>
           </Button>
         </>
