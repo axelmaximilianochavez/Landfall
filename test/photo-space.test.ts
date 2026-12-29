@@ -24,6 +24,8 @@ test('the last answer is saved, and stays when there is no internet', async () =
     throw new TypeError('Network request failed');
   };
   await assert.rejects(loadPhotoSpace());
+  globalThis.fetch = async () => Response.json({ photos: 'many' });
+  await assert.rejects(loadPhotoSpace());
   assert.deepEqual(savedPhotoSpace(), { photos: 48, bytes: 12_400_000 });
 });
 

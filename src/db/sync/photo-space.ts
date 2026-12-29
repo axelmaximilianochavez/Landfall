@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 
 import { logError } from '@/lib/error';
+import { readAnswer } from '@/lib/online';
 import { serverError, supabase } from '@/lib/supabase';
 
 import { db } from '../client';
 import { getState, setState } from './engine';
 import { useSyncStatus } from './status';
-
-/** What the uploaded photos of your events take in the cloud. */
-export type PhotoSpace = { photos: number; bytes: number };
+import { photoSpace, type PhotoSpace } from './sync-types';
 
 const KEY = 'photo_space';
 
@@ -20,10 +19,11 @@ export function savedPhotoSpace(): PhotoSpace | null {
 
 /** Asks the server (*_photo_space.sql), and saves the answer. */
 export async function loadPhotoSpace(): Promise<PhotoSpace> {
-  const { data, error } = await supabase().rpc('my_photo_space').single<PhotoSpace>();
+  const { data, error } = await supabase().rpc('my_photo_space').single();
   if (error) throw serverError(error);
-  setState(db, KEY, JSON.stringify(data));
-  return data;
+  const space = readAnswer(photoSpace, data);
+  setState(db, KEY, JSON.stringify(space));
+  return space;
 }
 
 /** The saved answer at once, then a new one after each sync and upload. */

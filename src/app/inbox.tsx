@@ -6,11 +6,12 @@ import { Row, Rows } from '@/components/molecules/rows';
 import { Section } from '@/components/molecules/section';
 import { Page } from '@/components/templates/page';
 import { loadInbox, seeInbox, useInbox } from '@/db/sync/inbox';
+import type { Notice } from '@/db/sync/sync-types';
 import { formatRelativeTime } from '@/lib/date';
 import { logError } from '@/lib/error';
 import { clearFriendAlerts } from '@/lib/friend-alerts';
 import { useT } from '@/lib/i18n';
-import { noticeDetail, noticeTarget, noticeTitle, type Notice } from '@/lib/notices';
+import { noticeDetail, noticeTarget, noticeTitle } from '@/lib/notices';
 import { openTrip } from '@/lib/open-trip';
 
 type Look = Pick<ComponentProps<typeof Row>, 'icon' | 'tint'>;

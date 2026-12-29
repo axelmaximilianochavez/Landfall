@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
+import { z } from 'zod';
 
 import { deleteBackups } from '@/db/backup';
 import { db } from '@/db/client';
@@ -11,6 +12,7 @@ import { disconnectGoogle } from './auth';
 import { ExpectedError, logError } from './error';
 import { notificationsSupported } from './friend-alerts';
 import { getT } from './i18n';
+import { readAnswer } from './online';
 import { deleteKeptPhotos } from './photo-capture';
 import { photoStorage } from './photo-storage';
 import { getSession, serverError, supabase } from './supabase';
@@ -31,9 +33,10 @@ export async function deleteAccount(): Promise<void> {
     try {
       await eraseAccount({
         async deleteAccount() {
-          const { data: files, error } = await supabase().rpc('delete_my_account');
+          const { data, error } = await supabase().rpc('delete_my_account');
           if (error) throw serverError(error);
-          return files;
+          // A list we cannot read is not a deleted account: it throws, and the phone stays as it is.
+          return readAnswer(z.array(z.string()), data);
         },
         removeFiles: photoStorage.remove,
       });

@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 
-import type { Notice } from '@/lib/notices';
+import { readAnswer } from '@/lib/online';
 import { createStore } from '@/lib/store';
 import { serverError, supabase } from '@/lib/supabase';
 
 import { db } from '../client';
 import { getState, setState } from './engine';
+import { noticesAnswer, type Notice } from './sync-types';
 
 const KEY = 'inbox';
 
@@ -25,7 +26,7 @@ export async function loadInbox(): Promise<void> {
   const { data, error } = await supabase().rpc('my_inbox');
   if (error) throw serverError(error);
   if (marks !== before) return loadInbox();
-  keep((data ?? []) as Notice[]);
+  keep(readAnswer(noticesAnswer, data));
 }
 
 /** For when nobody is signed in. */

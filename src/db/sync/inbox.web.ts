@@ -1,5 +1,5 @@
 // Web does not sync (see index.web.ts), so nothing arrives.
-import type { Notice } from '@/lib/notices';
+import type { Notice } from './sync-types';
 
 const NONE: Notice[] = [];
 

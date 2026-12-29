@@ -1,11 +1,14 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
+import { prettifyError } from 'zod';
 
+import { logError } from '@/lib/error';
 import { getT } from '@/lib/i18n';
 import { pairId } from '@/lib/id';
 
 import type * as schema from '../schema';
 import { noteNews } from './news';
+import type { ChangedRow } from './sync-types';
 import { SYNC_TABLES, toPhone, toServer, type Row, type TableSpec } from './tables';
 
 /**
@@ -31,7 +34,7 @@ export interface Remote {
   /** Inserts or updates rows. Throws RejectedError if the server says no. */
   upsert(table: string, rows: Row[]): Promise<void>;
   /** Rows changed after `after`, oldest first, at most `limit`. */
-  changes(table: string, after: Cursor, limit: number): Promise<Row[]>;
+  changes(table: string, after: Cursor, limit: number): Promise<ChangedRow[]>;
   /** Trips the signed-in user is a member of. */
   myTripIds(): Promise<string[]>;
 }
@@ -238,7 +241,7 @@ export async function pull(db: Db, remote: Remote, userId: string): Promise<numb
       complete &&= result.complete;
       if (rows.length) {
         const last = rows[rows.length - 1];
-        after = { at: last.server_updated_at as string, id: last.id as string };
+        after = { at: last.server_updated_at, id: last.id };
         newest = after;
       }
       if (rows.length < PAGE) break;
@@ -261,7 +264,7 @@ export async function pull(db: Db, remote: Remote, userId: string): Promise<numb
 function save(
   db: Db,
   spec: TableSpec,
-  rows: Row[],
+  rows: ChangedRow[],
   userId: string,
   again: boolean,
   joining: Set<string>
@@ -280,9 +283,17 @@ function save(
     );
 
     for (const row of rows) {
-      const old = mine.get(row.id as string);
+      const old = mine.get(row.id);
       const age = old ? (row.updated_at as number) - (old.updated_at as number) : 1;
       if (age < 0 || (age === 0 && !again)) continue;
+
+      // A wrong row is not saved. The next sync asks for it again.
+      const wrong = spec.answer.safeParse(row).error;
+      if (wrong) {
+        logError(new Error(`${spec.name}: ${prettifyError(wrong)}`), 'sync row');
+        complete = false;
+        continue;
+      }
 
       const values = toPhone(spec, row);
       if (spec.name === 'people') values.is_self = row.user_id === userId ? 1 : 0;

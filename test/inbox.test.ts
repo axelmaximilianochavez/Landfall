@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
+import type { Notice } from '../src/db/sync/sync-types';
 import { setLanguage, getT } from '../src/lib/i18n';
-import { noticeDetail, noticeTarget, noticeTitle, type Notice } from '../src/lib/notices';
+import { noticeDetail, noticeTarget, noticeTitle } from '../src/lib/notices';
 import { setupDatabase } from './db';
 
 process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://server.test';
@@ -44,6 +45,11 @@ test('the list is saved on the phone, and stays when there is no internet', asyn
   assert.deepEqual(saved(), ['3 new', '2 new', '1']);
   online = false;
   await assert.rejects(loadInbox());
+  assert.deepEqual(saved(), ['3 new', '2 new', '1']);
+  // Also when the answer is wrong.
+  online = true;
+  list = [line({ names: null as never })];
+  await assert.rejects(loadInbox(), /Something went wrong/);
   assert.deepEqual(saved(), ['3 new', '2 new', '1']);
 });
 

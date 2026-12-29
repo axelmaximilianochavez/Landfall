@@ -41,6 +41,7 @@ Answers from the internet:
 - Do not write the type of an answer by hand: `type X = z.infer<typeof x>`. Types that only our app makes, like `FlightInfo`, need no schema.
 - Put only the fields we use in a schema. One that can be missing is `.nullish()`, so it does not break the rest.
 - Look at a real answer first, also for odd cases like the last day or nothing found.
+- The sync does the same in `src/db/sync/`: its schemas are in `sync-types.ts`. The check of a synced row is made from its table, so a new column needs nothing more. One wrong row waits, and the others come in.
 
 Loading:
 

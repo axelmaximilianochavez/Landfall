@@ -1,4 +1,5 @@
 import { getTableColumns, getTableName } from 'drizzle-orm';
+import { z, type ZodType } from 'zod';
 
 import {
   expenseShares,
@@ -16,11 +17,24 @@ import {
 /** A row as SQLite or the server gives it: column name -> value. */
 export type Row = Record<string, unknown>;
 
-type Kind = 'boolean' | 'json' | 'plain';
+/** Each kind of column, as the server sends it. */
+const ANSWERS = {
+  string: z.string(),
+  number: z.number(),
+  date: z.number(), // milliseconds
+  boolean: z.boolean(),
+  json: z.unknown(),
+};
+type Kind = keyof typeof ANSWERS;
 
 export type TableSpec = {
   name: string;
   columns: { name: string; kind: Kind }[];
+  /**
+   * Checks a row from the server. Other columns are fine, and so is a word we do
+   * not know, like a new `kind`: a friend's newer app can send both.
+   */
+  answer: ZodType<Row>;
   /**
    * Join tables: one row per (parent, person), see lib/id.ts pairId.
    * `parent` is the column, `table` the parent's table.
@@ -58,15 +72,14 @@ export const SYNC_TABLES: TableSpec[] = [
   const name = getTableName(table);
   const columns = Object.values(getTableColumns(table))
     .filter((column) => !PHONE_ONLY.has(`${name}.${column.name}`))
-    .map((column) => ({ name: column.name, kind: kindOf(column.columnType) }));
-  return { name, columns, ...(PAIRS[name] ? { pair: PAIRS[name] } : {}) };
+    .map((column) => ({ name: column.name, kind: column.dataType as Kind, required: column.notNull }));
+  const answer = z.looseObject(
+    Object.fromEntries(
+      columns.map(({ name, kind, required }) => [name, required ? ANSWERS[kind] : ANSWERS[kind].nullish()])
+    )
+  );
+  return { name, columns, answer, ...(PAIRS[name] ? { pair: PAIRS[name] } : {}) };
 });
-
-function kindOf(columnType: string): Kind {
-  if (columnType === 'SQLiteBoolean') return 'boolean';
-  if (columnType === 'SQLiteTextJson') return 'json';
-  return 'plain';
-}
 
 /** A phone row as the server wants it: true/false, and JSON as an object. */
 export function toServer(spec: TableSpec, row: Row): Row {

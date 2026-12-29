@@ -1,9 +1,10 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 
+import { readAnswer } from '@/lib/online';
 import { serverError, supabase } from '@/lib/supabase';
 
 import { RejectedError, type Remote } from './engine';
-import type { Row } from './tables';
+import { changedRows, memberRows } from './sync-types';
 
 /** The real server: Supabase, as the signed-in user, so RLS applies. */
 export function supabaseRemote(userId: string): Remote {
@@ -26,13 +27,13 @@ export function supabaseRemote(userId: string): Remote {
         .order('id')
         .limit(limit);
       if (error) throw toError(error);
-      return data as Row[];
+      return readAnswer(changedRows, data);
     },
 
     async myTripIds() {
       const { data, error } = await client.from('trip_members').select('trip_id').eq('user_id', userId);
       if (error) throw toError(error);
-      return data.map((row) => row.trip_id as string);
+      return readAnswer(memberRows, data).map((row) => row.trip_id);
     },
   };
 }

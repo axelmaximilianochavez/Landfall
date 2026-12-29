@@ -1,26 +1,7 @@
+import type { Notice } from '@/db/sync/sync-types';
+
 import type { T } from './i18n';
 import type { TripTarget } from './open-trip';
-
-/** One line of the inbox, as the server gives it (my_inbox in *_inbox.sql). */
-export type Notice = {
-  id: number;
-  at: string;
-  seen: boolean;
-  /** What happened, like 'expense_added'. */
-  what: string;
-  /** Who did it. */
-  who: string | null;
-  event: string;
-  /** Null when the event is deleted. */
-  event_id: string | null;
-  /** How many things it is about, and the names of the first ones. */
-  count: number;
-  names: string[];
-  /** The expense or item a tap opens, when there is just one. */
-  thing: string | null;
-  /** The friend's own words, when they ask you to pay. */
-  message: string | null;
-};
 
 /** "Ana added 2 expenses". */
 export function noticeTitle(t: T, { what, who: name, count: n }: Notice): string {

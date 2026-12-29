@@ -5,21 +5,27 @@ import type { Row } from '../src/db/sync/tables';
 
 const MIGRATIONS = new URL('../supabase/migrations/', import.meta.url);
 
-/** 'table.column' of every whole-number column on the server, read from the migrations. */
-function wholeNumberColumns(): Set<string> {
-  const types = new Map<string, string>();
+/** 'table.column' -> its type on the server, and if it always has a value. Read from the migrations. */
+export function serverColumns(): Map<string, { type: string; required: boolean }> {
+  const columns = new Map<string, { type: string; required: boolean }>();
   for (const file of readdirSync(MIGRATIONS).sort()) {
     const sql = readFileSync(new URL(file, MIGRATIONS), 'utf8');
     for (const [, table, body] of sql.matchAll(/(?:create|alter) table public\.(\w+)([^;]*);/g)) {
-      for (const [, column, type] of body.matchAll(/^\s+(?:alter column )?(\w+) (?:type )?(\w+)/gm)) {
-        types.set(`${table}.${column}`, type);
+      for (const [, column, type, rest] of body.matchAll(/^\s+(?:(?:add|alter) column )?(\w+) (?:type )?(\w+)(.*)/gm)) {
+        const name = `${table}.${column}`;
+        const old = columns.get(name);
+        if (type === 'drop' && old) old.required = false;
+        else if (old) old.type = type;
+        else columns.set(name, { type, required: /not null|primary key/.test(rest) });
       }
     }
   }
-  return new Set([...types].filter(([, type]) => type === 'integer' || type === 'bigint').map(([name]) => name));
+  return columns;
 }
 
-const WHOLE_NUMBERS = wholeNumberColumns();
+const WHOLE_NUMBERS = new Set(
+  [...serverColumns()].filter(([, { type }]) => type === 'integer' || type === 'bigint').map(([name]) => name)
+);
 /** Columns an older app does not send yet, and what the server puts there. */
 const DEFAULTS: Record<string, Row> = {
   trips: { kind: 'trip', has_timeline: true, has_expenses: true, has_photos: true },
