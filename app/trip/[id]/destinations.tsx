@@ -16,6 +16,7 @@ import { saveStops, type FullTrip } from '@/db/queries/trip';
 import type { NewDestination } from '@/db/queries/trips';
 import { useT } from '@/lib/i18n';
 import { newId } from '@/lib/id';
+import { trySave } from '@/lib/save';
 import { changedStops, followOrder, moveTo, type Stop } from '@/lib/stops';
 import { friendsOn } from '@/lib/trip-friends';
 
@@ -49,8 +50,7 @@ function DestinationsForm({ trip }: { trip: FullTrip }) {
   };
 
   const save = () => {
-    saveStops(trip.id, before, stops);
-    router.back();
+    if (trySave(() => saveStops(trip.id, before, stops))) router.back();
   };
 
   return (

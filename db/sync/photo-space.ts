@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import { supabase } from '@/lib/supabase';
+import { logError } from '@/lib/error';
+import { serverError, supabase } from '@/lib/supabase';
 
 import { db } from '../client';
 import { getState, setState } from './engine';
@@ -20,7 +21,7 @@ export function savedPhotoSpace(): PhotoSpace | null {
 /** Asks the server (*_photo_space.sql), and saves the answer. */
 export async function loadPhotoSpace(): Promise<PhotoSpace> {
   const { data, error } = await supabase().rpc('my_photo_space').single<PhotoSpace>();
-  if (error) throw new Error(error.message);
+  if (error) throw serverError(error);
   setState(db, KEY, JSON.stringify(data));
   return data;
 }
@@ -39,7 +40,7 @@ export function usePhotoSpace(): PhotoSpace | null {
         if (active) setSpace(next);
       })
       // Offline: the saved answer stays.
-      .catch(() => {});
+      .catch((error) => logError(error, 'photo space'));
     return () => {
       active = false;
     };

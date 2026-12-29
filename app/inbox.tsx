@@ -7,6 +7,7 @@ import { Section } from '@/components/molecules/section';
 import { Page } from '@/components/templates/page';
 import { loadInbox, seeInbox, useInbox } from '@/db/sync/inbox';
 import { formatRelativeTime } from '@/lib/date';
+import { logError } from '@/lib/error';
 import { clearFriendAlerts } from '@/lib/friend-alerts';
 import { useT } from '@/lib/i18n';
 import { noticeDetail, noticeTarget, noticeTitle, type Notice } from '@/lib/notices';
@@ -41,7 +42,7 @@ export default function Inbox() {
   useEffect(() => {
     clearFriendAlerts().catch(() => {});
     // Offline: the saved list stays.
-    loadInbox().catch(() => {});
+    loadInbox().catch((error) => logError(error, 'inbox'));
     // On the way out, so "New" stays while you read.
     return () => {
       seeInbox().catch(() => {});

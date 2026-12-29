@@ -13,8 +13,9 @@
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 
 import { addDays, toISODate } from '@/lib/date';
+import { fetchInTime } from '@/lib/online';
 
-import { MINUTE } from './query-client';
+import { MINUTE, retryOnce } from './query-client';
 
 const BASE = 'https://api.open-meteo.com/v1/forecast';
 /** The API's own window, checked against a live request: today −92 … today +15. */
@@ -83,7 +84,7 @@ async function getWeather(lat: number, lng: number, date: string | null): Promis
     params.set('forecast_days', '1');
   }
 
-  const response = await fetch(`${BASE}?${params.toString()}`);
+  const response = await fetchInTime(`${BASE}?${params.toString()}`);
   if (!response.ok) throw new Error(`Weather failed (${response.status})`);
   const data = (await response.json()) as ApiResponse;
   const daily = data.daily;
@@ -119,7 +120,7 @@ export const weatherQuery = (lat: number, lng: number, date: string | null) =>
     queryFn: () => getWeather(lat, lng, date),
     staleTime: 30 * MINUTE,
     refetchOnWindowFocus: true,
-    retry: 1,
+    retry: retryOnce,
   });
 
 /** The weather for a place on `date`, or right now when `date` is null. Needs a LoadBoundary around it. */

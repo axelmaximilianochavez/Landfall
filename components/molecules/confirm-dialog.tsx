@@ -39,9 +39,10 @@ export function ConfirmDialog({
   message?: string;
   /** Who else this affects, in its own box. See TripConfirm. */
   note?: string | null;
-  confirmLabel: string;
+  /** Leave it out for a message with only a button to close it. */
+  confirmLabel?: string;
   cancelLabel?: string;
-  onConfirm: () => void;
+  onConfirm?: () => void;
   onCancel: () => void;
   /** Tapping outside, or Android's back. Same as `onCancel` if left out. */
   onDismiss?: () => void;
@@ -98,11 +99,13 @@ export function ConfirmDialog({
             ) : null}
           </View>
 
-          <DialogButton
-            label={confirmLabel}
-            className={deleting ? 'text-owed-strong' : 'text-transit-strong'}
-            onPress={onConfirm}
-          />
+          {confirmLabel && onConfirm ? (
+            <DialogButton
+              label={confirmLabel}
+              className={deleting ? 'text-owed-strong' : 'text-transit-strong'}
+              onPress={onConfirm}
+            />
+          ) : null}
           <DialogButton label={cancelLabel ?? t('Keep it')} onPress={onCancel} />
         </Pressable>
       </Pressable>

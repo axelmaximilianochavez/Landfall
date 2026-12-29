@@ -10,6 +10,7 @@ import { renameSelf } from '@/db/queries/account';
 import { useT } from '@/lib/i18n';
 import { countryName, guessCountry, splitE164, toE164, type CountryCode } from '@/lib/phone';
 import type { Profile } from '@/lib/profile';
+import { trySave } from '@/lib/save';
 
 /** Who you are, with a name and a phone number you can change. */
 export function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (next: Profile) => Promise<void> }) {
@@ -29,9 +30,8 @@ export function ProfileCard({ profile, onSave }: { profile: Profile; onSave: (ne
   const changed = !phoneUnfinished && (next.name !== profile.name || next.phone !== profile.phone);
 
   const save = () => {
-    onSave(next);
     // An empty name would leave "" on every event; "Me" is the existing default.
-    if (next.name !== profile.name) renameSelf(next.name || t('Me'));
+    if (next.name === profile.name || trySave(() => renameSelf(next.name || t('Me')))) onSave(next);
   };
 
   return (

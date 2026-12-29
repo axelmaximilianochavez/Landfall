@@ -8,11 +8,12 @@ import { withoutSync } from '@/db/sync';
 import { getState } from '@/db/sync/engine';
 
 import { disconnectGoogle } from './auth';
+import { ExpectedError, logError } from './error';
 import { notificationsSupported } from './friend-alerts';
 import { getT } from './i18n';
 import { deleteKeptPhotos } from './photo-capture';
 import { photoStorage } from './photo-storage';
-import { supabase } from './supabase';
+import { getSession, serverError, supabase } from './supabase';
 
 /**
  * Deletes your account on the server, then everything on this phone. What
@@ -23,21 +24,21 @@ import { supabase } from './supabase';
  */
 export async function deleteAccount(): Promise<void> {
   const t = getT();
-  const { data } = await supabase().auth.getSession();
-  const user = data.session?.user;
-  if (!user) throw new Error(t('Log out, sign in again, and then delete your account.'));
+  const user = (await getSession())?.user;
+  if (!user) throw new ExpectedError(t('Log out, sign in again, and then delete your account.'));
 
   await withoutSync(async () => {
     try {
       await eraseAccount({
         async deleteAccount() {
           const { data: files, error } = await supabase().rpc('delete_my_account');
-          if (error) throw error;
+          if (error) throw serverError(error);
           return files;
         },
         removeFiles: photoStorage.remove,
       });
-    } catch {
+    } catch (error) {
+      logError(error, 'delete account');
       throw new Error(t('Could not delete your account. Check your connection and try again.'));
     }
     await erasePhone(user.id);

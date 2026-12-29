@@ -6,6 +6,7 @@ import { setFeature } from '@/db/queries/trips';
 import { useAsking } from '@/hooks/use-asking';
 import { FEATURE_LOOK, FEATURES, featureOn, featureUsed, type Feature } from '@/lib/features';
 import { useT } from '@/lib/i18n';
+import { trySave } from '@/lib/save';
 import { friendsOn } from '@/lib/trip-friends';
 
 /** Turns the parts of an event on and off. One with something in it stays on. */
@@ -35,7 +36,7 @@ export function FeatureRows({ trip }: { trip: FullTrip }) {
                   label={t(label)}
                   onChange={(on) => {
                     if (friendsOn(trip.people).length) change.ask({ feature, on });
-                    else setFeature(trip.id, feature, on);
+                    else trySave(() => setFeature(trip.id, feature, on));
                   }}
                 />
               }
@@ -52,7 +53,7 @@ export function FeatureRows({ trip }: { trip: FullTrip }) {
         cancelLabel={t('Cancel')}
         onCancel={change.close}
         onConfirm={() => {
-          setFeature(trip.id, asked, turnOn);
+          trySave(() => setFeature(trip.id, asked, turnOn));
           change.close();
         }}
       />

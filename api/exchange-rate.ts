@@ -13,8 +13,9 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import { toISODate } from '@/lib/date';
+import { fetchInTime } from '@/lib/online';
 
-import { MINUTE, queryClient } from './query-client';
+import { MINUTE, queryClient, retryOnce } from './query-client';
 
 const FRANKFURTER = 'https://api.frankfurter.dev/v1';
 const BACKUP = 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api';
@@ -29,7 +30,7 @@ async function fetchRate(from: string, to: string, date: string): Promise<number
 
 async function fetchFrankfurter(from: string, to: string, date: string): Promise<number | null> {
   try {
-    const response = await fetch(`${FRANKFURTER}/${date}?from=${from}&to=${to}`);
+    const response = await fetchInTime(`${FRANKFURTER}/${date}?from=${from}&to=${to}`);
     if (!response.ok) return null;
     const data = (await response.json()) as { rates?: Record<string, number> };
     return validRate(data.rates?.[to]);
@@ -42,14 +43,11 @@ async function fetchBackup(from: string, to: string, date: string): Promise<numb
   // Each day is an npm version. Today's may not be out yet, so use latest.
   const version = date >= toISODate(new Date()) ? 'latest' : date;
   const base = from.toLowerCase();
-  try {
-    const response = await fetch(`${BACKUP}@${version}/v1/currencies/${base}.json`);
-    if (!response.ok) return null;
-    const data = (await response.json()) as Record<string, Record<string, number> | undefined>;
-    return validRate(data[base]?.[to.toLowerCase()]);
-  } catch {
-    return null;
-  }
+  // The last source, so its error is the one to throw.
+  const response = await fetchInTime(`${BACKUP}@${version}/v1/currencies/${base}.json`);
+  if (!response.ok) return null;
+  const data = (await response.json()) as Record<string, Record<string, number> | undefined>;
+  return validRate(data[base]?.[to.toLowerCase()]);
 }
 
 function validRate(rate: unknown): number | null {
@@ -62,7 +60,7 @@ const rateQuery = (from: string, to: string, date: string) =>
     queryFn: () => fetchRate(from, to, date),
     // A past day's rate never changes.
     staleTime: date < toISODate(new Date()) ? Infinity : 60 * MINUTE,
-    retry: 1,
+    retry: retryOnce,
   });
 
 /** The rate, outside a component. Throws when no source answers. */

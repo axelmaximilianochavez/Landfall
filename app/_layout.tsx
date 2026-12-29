@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { queryClient } from '@/api/query-client';
 import { ErrorBoundary } from '@/components/molecules/error-boundary';
+import { SaveProblem } from '@/components/molecules/save-problem';
 import { FriendAlerts } from '@/components/organisms/account/friend-alerts';
 import { Reminders } from '@/components/organisms/account/reminders';
 import { BrokenScreen } from '@/components/templates/broken-screen';
@@ -140,6 +141,7 @@ function App() {
           <Stack.Screen name="join" options={{ presentation: 'modal' }} />
           <Stack.Screen name="j/[code]" />
         </Stack>
+        <SaveProblem />
       </GestureHandlerRootView>
     </QueryClientProvider>
   );

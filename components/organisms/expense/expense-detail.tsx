@@ -19,6 +19,7 @@ import { asCategory, formatMoney, formatRate, isRatePending, sharesInBase, toBas
 import { nameOrYou } from '@/lib/person';
 import { dropPhoto } from '@/lib/photo-capture';
 import { usePhotoSource } from '@/lib/photo-source';
+import { trySave } from '@/lib/save';
 import { formatDayLabel } from '@/lib/timeline';
 import { CATEGORY_LOOK } from '@/theme/looks';
 
@@ -154,10 +155,9 @@ function ExpensePhoto({ trip, expense }: Props) {
         <PhotoSheet
           photo={photo}
           people={trip.people}
-          onSaved={(uri) => setPhotoFile('expenses', expense.id, uri)}
+          onSaved={(uri) => trySave(() => setPhotoFile('expenses', expense.id, uri))}
           onRemove={() => {
-            removeExpensePhoto(expense.id);
-            dropPhoto(expense.photoUri);
+            if (trySave(() => removeExpensePhoto(expense.id))) dropPhoto(expense.photoUri);
             close();
           }}
           onClose={close}

@@ -23,6 +23,7 @@ export function AccountView() {
   const { profile, saveProfile } = useProfile();
   const { summary } = useAccountSummary(toISODate(new Date()));
   const [deleting, setDeleting] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   return (
     <HomeTabPage title={t('Account')}>
@@ -51,14 +52,16 @@ export function AccountView() {
       <Button
         variant="outline"
         size="block"
+        disabled={leaving}
         onPress={async () => {
+          setLeaving(true);
           await signOut();
           // What was searched is not for the next person on this phone.
           queryClient.clear();
           router.replace('/');
         }}
       >
-        <Text>{t('Log out')}</Text>
+        <Text>{leaving ? t('Logging out…') : t('Log out')}</Text>
       </Button>
       <Button variant="ghost" size="block" className="-mt-3" onPress={() => setDeleting(true)}>
         <Text className="text-owed-strong">{t('Delete account')}</Text>

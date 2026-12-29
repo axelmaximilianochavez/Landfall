@@ -4,10 +4,10 @@ import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { isOnTrip } from '@/db/queries/trip';
 import { requestSync } from '@/db/sync';
 import { KEEP_IF_LEFT_MS, savedInvite, saveInvite } from '@/db/sync/saved-invites';
-import { messageOf } from '@/lib/error';
+import { ExpectedError, messageOf } from '@/lib/error';
 import { getT } from '@/lib/i18n';
 import { newId } from '@/lib/id';
-import { supabase } from '@/lib/supabase';
+import { getSession, serverError, supabase } from '@/lib/supabase';
 
 import { queryClient } from './query-client';
 
@@ -27,12 +27,10 @@ export type InvitePreview = {
  * make links, so if the trip is not on the server yet, this uploads it first.
  */
 export async function getInvite(tripId: string): Promise<string> {
-  const client = supabase();
-  const { data } = await client.auth.getSession();
-  if (!data.session) throw new Error(getT()('Sign in to invite people.'));
+  if (!(await getSession())) throw new ExpectedError(getT()('Sign in to invite people.'));
 
   const goodUntil = new Date(Date.now() + KEEP_IF_LEFT_MS).toISOString();
-  const found = await client
+  const found = await supabase()
     .from('trip_invites')
     .select('token, expires_at')
     .eq('trip_id', tripId)
@@ -49,7 +47,7 @@ export async function getInvite(tripId: string): Promise<string> {
     await requestSync(false);
     made = await makeInvite(tripId);
     if (made.error?.code === '42501') {
-      throw new Error(getT()('The event is not on the server yet. Try again in a moment.'));
+      throw new ExpectedError(getT()('The event is not on the server yet. Try again in a moment.'));
     }
   }
   if (made.error) throw inviteError(made.error);
@@ -111,9 +109,9 @@ async function joinWithInvite({ token, name, meId }: {
 // Our functions raise P0002 for a bad link and 42501 when signed out.
 function inviteError(error: PostgrestError): Error {
   const t = getT();
-  if (error.code === 'P0002') return new Error(t('This invite link is not valid any more'));
-  if (error.code === '42501') return new Error(t('Sign in to join an event'));
-  return new Error(t('Could not reach Landfall. Check your connection and try again.'));
+  if (error.code === 'P0002') return new ExpectedError(t('This invite link is not valid any more'));
+  if (error.code === '42501') return new ExpectedError(t('Sign in to join an event'));
+  return serverError(error, t('Could not reach Landfall. Check your connection and try again.'));
 }
 
 /**

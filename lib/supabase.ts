@@ -1,8 +1,17 @@
 import 'react-native-url-polyfill/auto';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import {
+  createClient,
+  isAuthRetryableFetchError,
+  type PostgrestError,
+  type Session,
+  type SupabaseClient,
+} from '@supabase/supabase-js';
 import { AppState } from 'react-native';
+
+import { ExpectedError } from './error';
+import { FILE_LIMIT_MS, fetchInTime, noAnswer } from './online';
 
 let client: SupabaseClient | null = null;
 
@@ -31,6 +40,10 @@ export function supabase(): SupabaseClient {
       persistSession: true,
       detectSessionInUrl: false,
     },
+    global: {
+      fetch: (url, init) =>
+        fetchInTime(url, init, String(url).includes('/storage/v1/') ? FILE_LIMIT_MS : undefined),
+    },
   });
 
   // Refresh the session only while the app is open (Supabase's Expo guide).
@@ -42,4 +55,21 @@ export function supabase(): SupabaseClient {
 
   client = next;
   return next;
+}
+
+/**
+ * Who is signed in, or null. Throws noAnswer() when the sign-in is old and
+ * cannot be renewed offline: that is not the same as signed out.
+ */
+export async function getSession(): Promise<Session | null> {
+  const { data, error } = await supabase().auth.getSession();
+  if (isAuthRetryableFetchError(error)) throw noAnswer();
+  return data.session;
+}
+
+/** What the server answered, as an Error to throw. `text` is for people; the log also gets the server's words. */
+export function serverError({ code, message }: PostgrestError, text?: string): Error {
+  // Supabase leaves the code empty when the call never got an answer.
+  if (code === '') return text ? new ExpectedError(text) : noAnswer();
+  return text ? new Error(text, { cause: new Error(`${code}: ${message}`) }) : new Error(message);
 }

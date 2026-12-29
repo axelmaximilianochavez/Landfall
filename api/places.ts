@@ -24,6 +24,7 @@ import { useRef } from 'react';
 
 import { getT, useT } from '@/lib/i18n';
 import { newId } from '@/lib/id';
+import { fetchInTime } from '@/lib/online';
 import { DARK_MAP_QUERY } from '@/lib/map-style';
 import type { PickedPlace } from '@/lib/pin';
 import { light } from '@/theme/palette';
@@ -58,7 +59,7 @@ async function autocomplete(
   const key = placesKey();
   if (!key) return [];
 
-  const response = await fetch(`${BASE}/places:autocomplete`, {
+  const response = await fetchInTime(`${BASE}/places:autocomplete`, {
     method: 'POST',
     signal,
     headers: {
@@ -96,7 +97,7 @@ async function placeDetails(suggestion: Suggestion, sessionToken: string): Promi
   const key = placesKey();
   if (!key) throw new Error('No Google Maps key configured.');
 
-  const response = await fetch(
+  const response = await fetchInTime(
     `${BASE}/places/${encodeURIComponent(suggestion.placeId)}?sessionToken=${encodeURIComponent(sessionToken)}&languageCode=${getT().language}`,
     {
       headers: {

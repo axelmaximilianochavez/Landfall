@@ -19,6 +19,7 @@ import { toISODate } from '@/lib/date';
 import { EVENT_KINDS, type Feature } from '@/lib/features';
 import { useT } from '@/lib/i18n';
 import { useProfile } from '@/lib/profile';
+import { trySave } from '@/lib/save';
 
 export default function NewEvent() {
   const t = useT();
@@ -47,20 +48,22 @@ export default function NewEvent() {
 
   const save = () => {
     if (!canSave) return;
-    const tripId = createTrip({
-      title: title.trim(),
-      kind,
-      features,
-      startDate: oneDay ? day : startDate,
-      endDate: oneDay ? day : endDate,
-      baseCurrency,
-      destinations: withDestinations ? destinations.filter((stop) => stop.name.trim().length > 0) : [],
-      companions,
-      selfName: profile?.name,
-      selfPhoto: profile?.photo,
+    trySave(() => {
+      const tripId = createTrip({
+        title: title.trim(),
+        kind,
+        features,
+        startDate: oneDay ? day : startDate,
+        endDate: oneDay ? day : endDate,
+        baseCurrency,
+        destinations: withDestinations ? destinations.filter((stop) => stop.name.trim().length > 0) : [],
+        companions,
+        selfName: profile?.name,
+        selfPhoto: profile?.photo,
+      });
+      // Straight into the event you just made, and replace so Back returns to the list.
+      router.replace(`/trip/${tripId}`);
     });
-    // Straight into the event you just made, and replace so Back returns to the list.
-    router.replace(`/trip/${tripId}`);
   };
 
   return (

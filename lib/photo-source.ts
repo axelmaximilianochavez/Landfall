@@ -2,7 +2,7 @@ import type { ImageSource } from 'expo-image';
 import { useEffect, useState } from 'react';
 
 import { isOnPhone, PHOTO_BUCKET } from './photo-storage';
-import { supabase } from './supabase';
+import { getSession } from './supabase';
 
 /**
  * Where to load a photo from: the file on this phone, else the cloud. The
@@ -40,8 +40,7 @@ export function usePhotoSource({
 /** Empty when signed out or offline: a photo loaded before still shows. */
 async function accessToken(): Promise<string> {
   try {
-    const { data } = await supabase().auth.getSession();
-    return data.session?.access_token ?? '';
+    return (await getSession())?.access_token ?? '';
   } catch {
     return '';
   }

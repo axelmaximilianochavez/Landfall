@@ -27,6 +27,7 @@ import { freeName } from '@/lib/expense-name';
 import { useT } from '@/lib/i18n';
 import { EXPENSE_CATEGORIES, formatMoney } from '@/lib/money';
 import { displayNameOf } from '@/lib/person';
+import { trySave } from '@/lib/save';
 import { friendsOn } from '@/lib/trip-friends';
 import { CATEGORY_LOOK } from '@/theme/looks';
 
@@ -155,8 +156,7 @@ export function ExpenseForm({ trip, expense }: { trip: FullTrip; expense?: TripE
             people={trip.people}
             onConfirm={() => {
               closeDialog();
-              deleteExpense(expense.id);
-              router.back();
+              if (trySave(() => deleteExpense(expense.id))) router.back();
             }}
             onCancel={closeDialog}
           />

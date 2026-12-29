@@ -111,11 +111,15 @@ test('a rate comes from the backup when the first one does not have it, once', a
 });
 
 test('with no rate anywhere it fails, so the expense waits for the next time', async () => {
-  online(() => null);
-  const failed = assert.rejects(getRate('USD', 'JPY', '2027-01-10'), /No rate/);
-  await settle();
-  await wait(MINUTE);
-  await failed;
+  const failsWith = async (answer: unknown, message: RegExp) => {
+    online(() => answer);
+    const failed = assert.rejects(getRate('USD', 'JPY', '2027-01-10'), message);
+    await settle();
+    await wait(MINUTE);
+    await failed;
+  };
+  await failsWith({}, /No rate/);
+  await failsWith(null, /No answer/);
 });
 
 test('a call that can cost money is never repeated on its own', async () => {

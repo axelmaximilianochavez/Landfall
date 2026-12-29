@@ -7,6 +7,7 @@ import * as Location from 'expo-location';
 import { exifDate } from '@/lib/date';
 import type { Label } from '@/lib/i18n';
 import { newId } from '@/lib/id';
+import { FILE_LIMIT_MS } from '@/lib/online';
 
 type MediaLibrary = typeof import('expo-media-library');
 
@@ -186,13 +187,13 @@ export async function savePhotoToPhone({
   headers,
 }: Pick<ImageSource, 'uri' | 'headers'>): Promise<{ ok: true; uri: string } | { ok: false; reason: PhotoProblem }> {
   if (!photosSupported) return { ok: false, reason: 'unsupported' };
-  const media: MediaLibrary = await import('expo-media-library');
-  const library = await media.requestPermissionsAsync(false, ['photo']);
-  if (!library.granted) return { ok: false, reason: 'library-denied' };
-
   const file = new File(Paths.cache, `${newId()}.jpg`);
   try {
-    await File.downloadFileAsync(uri!, file, { headers });
+    const media: MediaLibrary = await import('expo-media-library');
+    const library = await media.requestPermissionsAsync(false, ['photo']);
+    if (!library.granted) return { ok: false, reason: 'library-denied' };
+
+    await File.downloadFileAsync(uri!, file, { headers, signal: AbortSignal.timeout(FILE_LIMIT_MS) });
     const asset = await saveToAlbum(media, file.uri);
     return { ok: true, uri: await asset.getUri() };
   } catch {

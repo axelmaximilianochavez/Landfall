@@ -11,6 +11,7 @@ import { setTripAlbum, type TripWithPeople } from '@/db/queries/trips';
 import { albumLink } from '@/lib/album';
 import { haptics } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { trySave } from '@/lib/save';
 
 /** The group's Google Photos album: one link, the same for everyone on the event. */
 export function AlbumCard({ trip }: { trip: TripWithPeople }) {
@@ -26,8 +27,7 @@ export function AlbumCard({ trip }: { trip: TripWithPeople }) {
       return;
     }
     setProblem(null);
-    setTripAlbum(trip.id, copied);
-    haptics.done();
+    if (trySave(() => setTripAlbum(trip.id, copied))) haptics.done();
   };
 
   const open = (url: string) => {
@@ -82,7 +82,7 @@ export function AlbumCard({ trip }: { trip: TripWithPeople }) {
         confirmLabel={t('Remove link')}
         onCancel={() => setRemoving(false)}
         onConfirm={() => {
-          setTripAlbum(trip.id, null);
+          trySave(() => setTripAlbum(trip.id, null));
           setRemoving(false);
         }}
       />

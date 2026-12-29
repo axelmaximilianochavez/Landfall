@@ -9,8 +9,9 @@
 
 import { useMutation } from '@tanstack/react-query';
 
-import { messageOf } from '@/lib/error';
+import { ExpectedError, messageOf } from '@/lib/error';
 import { getT } from '@/lib/i18n';
+import { fetchInTime } from '@/lib/online';
 
 const HOST = 'aerodatabox.p.rapidapi.com';
 
@@ -184,25 +185,25 @@ export async function lookupFlight(flightNumber: string, date: string): Promise<
   if (!key) throw new Error(t('No flight lookup key configured.'));
 
   const number = flightNumber.replace(/\s+/g, '').toUpperCase();
-  if (!number || !isValidDate(date)) throw new Error(t('Enter a flight number and a date first.'));
+  if (!number || !isValidDate(date)) throw new ExpectedError(t('Enter a flight number and a date first.'));
 
   const url =
     `https://${HOST}/flights/number/${encodeURIComponent(number)}/${date}` +
     '?withAircraftImage=false&withLocation=false&withFlightPlan=false&dateLocalRole=Both';
 
-  const response = await fetch(url, {
+  const response = await fetchInTime(url, {
     headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': HOST },
   }).catch(() => {
-    throw new Error(t('Could not reach the flight service.'));
+    throw new ExpectedError(t('Could not reach the flight service.'));
   });
   // The free plan limits per second as well as per month.
-  if (response.status === 429) throw new Error(t('Too many lookups just now — try again in a moment.'));
+  if (response.status === 429) throw new ExpectedError(t('Too many lookups just now — try again in a moment.'));
   if (!response.ok && response.status !== 404) {
     throw new Error(t('Lookup failed ({status}).', { status: response.status }));
   }
 
   const flights = response.status === 404 ? [] : await readFlights(response);
-  if (!flights.length) throw new Error(t('No {number} found on that date.', { number }));
+  if (!flights.length) throw new ExpectedError(t('No {number} found on that date.', { number }));
   return flights;
 }
 
@@ -210,8 +211,8 @@ async function readFlights(response: Response): Promise<FlightInfo[]> {
   try {
     const payload = (await response.json()) as ApiFlight[] | ApiFlight;
     return [payload].flat().filter(Boolean).map((flight) => toFlightInfo(flight));
-  } catch {
-    throw new Error(getT()('Could not reach the flight service.'));
+  } catch (cause) {
+    throw new Error(getT()('Could not reach the flight service.'), { cause });
   }
 }
 

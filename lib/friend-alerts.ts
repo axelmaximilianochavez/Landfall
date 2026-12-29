@@ -3,7 +3,7 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
 
 import { getT } from './i18n';
-import { supabase } from './supabase';
+import { serverError, supabase } from './supabase';
 
 /**
  * Expo Go cannot load expo-notifications on Android at all (it throws on
@@ -36,7 +36,7 @@ export async function setFriendAlerts(on: boolean): Promise<'on' | 'off' | 'bloc
     const saved = await AsyncStorage.getItem(KEY);
     if (saved) {
       const { error } = await supabase().rpc('forget_push_phone', { phone_token: saved });
-      if (error) throw new Error(error.message);
+      if (error) throw serverError(error);
       await AsyncStorage.removeItem(KEY);
     }
     return 'off';
@@ -49,7 +49,7 @@ export async function setFriendAlerts(on: boolean): Promise<'on' | 'off' | 'bloc
     phone_token: token,
     phone_language: getT().language,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw serverError(error);
   await AsyncStorage.setItem(KEY, token);
   return 'on';
 }

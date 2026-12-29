@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import type { Notice } from '@/lib/notices';
 import { createStore } from '@/lib/store';
-import { supabase } from '@/lib/supabase';
+import { serverError, supabase } from '@/lib/supabase';
 
 import { db } from '../client';
 import { getState, setState } from './engine';
@@ -23,7 +23,7 @@ function keep(next: Notice[]) {
 export async function loadInbox(): Promise<void> {
   const before = marks;
   const { data, error } = await supabase().rpc('my_inbox');
-  if (error) throw new Error(error.message);
+  if (error) throw serverError(error);
   if (marks !== before) return loadInbox();
   keep((data ?? []) as Notice[]);
 }

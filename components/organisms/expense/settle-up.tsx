@@ -22,6 +22,7 @@ import { plural, useT } from '@/lib/i18n';
 import { formatMoney, isRatePending, personBalances } from '@/lib/money';
 import { paidText, payText } from '@/lib/payment-text';
 import { nameOrYou } from '@/lib/person';
+import { trySave } from '@/lib/save';
 import { settleUp, type Transfer } from '@/lib/settle';
 
 /**
@@ -108,7 +109,8 @@ export function SettleUp({ trip }: { trip: FullTrip }) {
         confirmLabel={t('Undo payment')}
         people={people}
         onConfirm={() => {
-          if (undoing.about) deleteSettlement(undoing.about.id);
+          const { about } = undoing;
+          if (about) trySave(() => deleteSettlement(about.id));
           undoing.close();
         }}
         onCancel={undoing.close}
@@ -128,7 +130,7 @@ function TransferRow({ trip, transfer, onAsk }: { trip: FullTrip; transfer: Tran
 
   const markPaid = () => {
     haptics.press();
-    recordSettlement({ tripId: trip.id, ...transfer, currency: baseCurrency });
+    trySave(() => recordSettlement({ tripId: trip.id, ...transfer, currency: baseCurrency }));
   };
 
   return (

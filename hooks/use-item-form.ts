@@ -10,6 +10,7 @@ import {
   type ItemFormState,
 } from '@/lib/item-form';
 import { pinOf, type PickedPlace } from '@/lib/pin';
+import { trySave } from '@/lib/save';
 import { segmentForDate } from '@/lib/timeline';
 
 type TextKey = Exclude<
@@ -99,10 +100,12 @@ export function useItemForm(trip: FullTrip, item?: TimelineItem) {
 
     canSave: values.title.length > 0,
     changed: draft !== firstDraft,
-    save: () => {
-      if (item) updateItem({ id: item.id, ...values });
-      else createItem({ tripId: trip.id, ...values });
-    },
+    /** true once it is saved. */
+    save: () =>
+      trySave(() => {
+        if (item) updateItem({ id: item.id, ...values });
+        else createItem({ tripId: trip.id, ...values });
+      }),
   };
 }
 

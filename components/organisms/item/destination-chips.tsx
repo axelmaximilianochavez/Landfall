@@ -9,6 +9,7 @@ import { DestinationSheet } from '@/components/organisms/trip/destination-sheet'
 import { addSegment, type FullTrip } from '@/db/queries/trip';
 import type { ItemFormModel } from '@/hooks/use-item-form';
 import { useT } from '@/lib/i18n';
+import { trySave } from '@/lib/save';
 
 /** Which destination the item belongs to, with a + for a new one. */
 export function DestinationChips({ trip, form }: { trip: FullTrip; form: ItemFormModel }) {
@@ -51,7 +52,7 @@ export function DestinationChips({ trip, form }: { trip: FullTrip; form: ItemFor
         suggestedStart={form.state.date}
         onSubmit={(destination) => {
           // The new chip shows up by itself. Picking it makes + mean "add and use this".
-          form.pickSegment(addSegment({ tripId: trip.id, ...destination }));
+          trySave(() => form.pickSegment(addSegment({ tripId: trip.id, ...destination })));
           setAdding(false);
         }}
         onCancel={() => setAdding(false)}

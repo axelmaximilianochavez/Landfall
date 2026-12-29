@@ -17,6 +17,7 @@ import { openPlace } from '@/lib/open-link';
 import { dropPhoto, keepPhoto, type CapturedPhoto } from '@/lib/photo-capture';
 import { MORE_PHOTOS_TIP, photoLimitNote } from '@/lib/photo-limit';
 import { usePhotoSource } from '@/lib/photo-source';
+import { trySave } from '@/lib/save';
 import { formatDayLabel } from '@/lib/timeline';
 import { friendsOn } from '@/lib/trip-friends';
 
@@ -118,8 +119,8 @@ function ItemPhotoSheet({ photo, people, onClose }: { photo: Photo; people: Pers
   const next = title.trim() || null;
 
   const save = () => {
-    if (next !== photo.title) updatePhotoTitle(photo.id, next);
-    onClose();
+    setAsking(false);
+    if (next === photo.title || trySave(() => updatePhotoTitle(photo.id, next))) onClose();
   };
   // A first title is new. Changing one that friends already see asks first.
   const done = () => {
@@ -131,10 +132,9 @@ function ItemPhotoSheet({ photo, people, onClose }: { photo: Photo; people: Pers
     <PhotoSheet
       photo={photo}
       people={people}
-      onSaved={(uri) => setPhotoFile('photos', photo.id, uri)}
+      onSaved={(uri) => trySave(() => setPhotoFile('photos', photo.id, uri))}
       onRemove={() => {
-        removePhoto(photo.id);
-        dropPhoto(photo.uri);
+        if (trySave(() => removePhoto(photo.id))) dropPhoto(photo.uri);
         onClose();
       }}
       onClose={onClose}

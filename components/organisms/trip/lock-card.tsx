@@ -9,6 +9,7 @@ import { setTripLock, type TripWithPeople } from '@/db/queries/trips';
 import { haptics } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { displayNameOf } from '@/lib/person';
+import { trySave } from '@/lib/save';
 import { isCreator, isMyTrip } from '@/lib/trip-friends';
 
 /** Locks the plan, for the person who created the event. Friends only see it while it is locked. */
@@ -22,9 +23,8 @@ export function LockCard({ trip }: { trip: TripWithPeople }) {
   if (!mine && !locked) return null;
 
   const confirm = () => {
-    setTripLock(trip.id, !locked);
     setAsking(false);
-    haptics.done();
+    if (trySave(() => setTripLock(trip.id, !locked))) haptics.done();
   };
 
   return (

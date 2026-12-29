@@ -2,8 +2,9 @@ import { useMutation } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 
 import { appVersion } from '@/lib/app-version';
+import { ExpectedError } from '@/lib/error';
 import { getT } from '@/lib/i18n';
-import { supabase } from '@/lib/supabase';
+import { serverError, supabase } from '@/lib/supabase';
 
 /** Longest message. The server has the same limit (*_feedback.sql). */
 export const FEEDBACK_MAX = 1000;
@@ -23,8 +24,8 @@ export async function sendFeedback(message: string): Promise<void> {
     app_version: appVersion(),
     phone: phoneModel(),
   });
-  if (error) throw new Error(t("Couldn't send it. Check your connection and try again."));
-  if (data === 'too_many') throw new Error(t('You sent a lot of messages today. Please try again tomorrow.'));
+  if (error) throw serverError(error, t("Couldn't send it. Check your connection and try again."));
+  if (data === 'too_many') throw new ExpectedError(t('You sent a lot of messages today. Please try again tomorrow.'));
 }
 
 export const useSendFeedback = () => useMutation({ mutationFn: sendFeedback });

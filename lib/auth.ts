@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { isAuthError } from '@supabase/supabase-js';
+import { isAuthError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import * as Crypto from 'expo-crypto';
 import { useEffect, useState } from 'react';
 import {
@@ -11,6 +11,7 @@ import {
   type OneTapUser,
 } from 'react-native-nitro-google-signin';
 
+import { logError } from './error';
 import { setFriendAlerts } from './friend-alerts';
 import { getT } from './i18n';
 import { supabase } from './supabase';
@@ -80,6 +81,7 @@ export async function signInWithGoogle(): Promise<AuthUser | null> {
     await AsyncStorage.setItem(KEY, JSON.stringify(user));
     return user;
   } catch (error) {
+    if (!isAuthRetryableFetchError(error)) logError(error, 'sign-in');
     throw new Error(signInErrorMessage(error));
   }
 }

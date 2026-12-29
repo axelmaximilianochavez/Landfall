@@ -2,9 +2,9 @@ import { addDatabaseChangeListener } from 'expo-sqlite';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
-import { messageOf } from '@/lib/error';
+import { logError, messageOf } from '@/lib/error';
 import { photoStorage } from '@/lib/photo-storage';
-import { supabase } from '@/lib/supabase';
+import { getSession, supabase } from '@/lib/supabase';
 
 import { backupDatabase } from '../backup';
 import { db } from '../client';
@@ -69,8 +69,7 @@ export async function withoutSync(work: () => Promise<void>): Promise<void> {
 async function runSync(pull: boolean) {
   if (stopped) return;
   try {
-    const { data } = await supabase().auth.getSession();
-    const user = data.session?.user;
+    const user = (await getSession())?.user;
     if (!user) {
       setSyncStatus({ state: 'signed-out' });
       emptyInbox();
@@ -88,10 +87,12 @@ async function runSync(pull: boolean) {
       refused: result.failed,
       reason: result.reason,
     });
+    if (result.reason) logError(new Error(result.reason), 'sync refused');
     photosRunning ??= syncPhotos().finally(() => (photosRunning = null));
     // Everything is synced, so a problem here is not worth a message.
-    if (pull) await loadInbox().catch(() => {});
+    if (pull) await loadInbox().catch((error) => logError(error, 'inbox'));
   } catch (error) {
+    logError(error, 'sync');
     setSyncStatus({ ...getSyncStatus(), state: 'error', error: messageOf(error, String(error)) });
   }
 }
@@ -120,6 +121,7 @@ async function syncPhotos() {
       if (photosLeft !== getSyncStatus().photosLeft) setSyncStatus({ ...getSyncStatus(), photosLeft });
     });
   } catch (error) {
+    if (!stopped) logError(error, 'photos');
     photoError = messageOf(error, String(error));
   }
   if (stopped) return;

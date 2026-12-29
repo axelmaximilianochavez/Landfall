@@ -1,6 +1,7 @@
 import { useFlightLookup } from '@/api/flights';
 import { updateItemDetails, type TimelineItem } from '@/db/queries/trip';
 import { toISODate } from '@/lib/date';
+import { trySave } from '@/lib/save';
 
 /**
  * Checks a saved flight again. By hand, not on its own: the free plan is
@@ -17,7 +18,7 @@ export function useFlightRefresh(item: TimelineItem) {
     // The leg we already have, so the flight back cannot take its place.
     const leg = legs.find(({ fromIata, toIata }) => fromIata === flight.from && toIata === flight.to) ?? legs[0];
     if (!leg) return;
-    updateItemDetails(item.id, {
+    const details = {
       ...flight,
       departureTerminal: leg.fromTerminal ?? flight.departureTerminal,
       arrivalTerminal: leg.toTerminal ?? flight.arrivalTerminal,
@@ -27,7 +28,8 @@ export function useFlightRefresh(item: TimelineItem) {
       revisedArrival: leg.arriveRevisedTime ?? undefined,
       durationMinutes: leg.durationMinutes ?? flight.durationMinutes,
       lookedUpAt: leg.checkedAt,
-    });
+    };
+    trySave(() => updateItemDetails(item.id, details));
   };
 
   return { canRefresh: !!flight?.flightNumber && !!startAt, refreshing: busy, problem, refresh };

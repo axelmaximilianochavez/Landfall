@@ -18,6 +18,7 @@ import {
 import { sameNameExpense } from '@/lib/expense-name';
 import { isRatePending, parseAmountToMinor, RATE_PENDING, rateToMicros, toBaseMinor } from '@/lib/money';
 import { dropPhoto, keepPhoto } from '@/lib/photo-capture';
+import { trySave } from '@/lib/save';
 
 /** Everything the expense form knows and can do. The form itself only draws it. */
 export function useExpenseForm(trip: FullTrip, expense?: TripExpense) {
@@ -136,8 +137,16 @@ export function useExpenseForm(trip: FullTrip, expense?: TripExpense) {
       photoUri,
       notes: state.notes.trim() || null,
     };
-    if (expense) updateExpense({ id: expense.id, ...fields });
-    else createExpense({ tripId: trip.id, ...fields });
+    const saved = trySave(() => {
+      if (expense) updateExpense({ id: expense.id, ...fields });
+      else createExpense({ tripId: trip.id, ...fields });
+    });
+    if (!saved) {
+      setSaving(false);
+      // The next try makes its own copy.
+      dropPhoto(photoUri);
+      return false;
+    }
     // The old photo was replaced or removed: delete it if it was the app's own copy.
     if (newPhoto !== undefined) dropPhoto(expense?.photoUri);
     return true;

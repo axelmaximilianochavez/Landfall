@@ -1,6 +1,8 @@
 import { eq, getTableName, inArray, sql } from 'drizzle-orm';
 import { useEffect } from 'react';
 
+import { logError } from '@/lib/error';
+
 import { db } from '../client';
 import { useLiveTables } from '../live';
 import { expenses, items, people, settlements, unread, type Unread } from '../schema';
@@ -35,6 +37,12 @@ export function markSeen(ids: string[]): void {
 export function useSeen(rows: Unread[]): void {
   const ids = rows.map((row) => row.id).join();
   useEffect(() => {
-    if (ids) markSeen(ids.split(','));
+    if (!ids) return;
+    try {
+      markSeen(ids.split(','));
+    } catch (error) {
+      // They stay new. Not worth breaking the screen.
+      logError(error, 'unread');
+    }
   }, [ids]);
 }

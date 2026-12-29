@@ -3,6 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import type { PhotoFiles } from '@/db/sync/photo-files';
 
+import { ExpectedError } from './error';
 import { getT } from './i18n';
 import { supabase } from './supabase';
 
@@ -51,7 +52,8 @@ export const photoStorage: PhotoFiles = {
       const { error } = await supabase()
         .storage.from(PHOTO_BUCKET)
         .upload(path, await copy.arrayBuffer(), { contentType: 'image/jpeg', cacheControl: '31536000' });
-      if (error) checkUpload(error);
+      // "Already there" is fine: it was uploaded before.
+      if (error && Number(error.statusCode) !== 409) throw storageError(error);
       return true;
     } finally {
       copy.delete();
@@ -60,14 +62,15 @@ export const photoStorage: PhotoFiles = {
 
   async remove(paths) {
     const { error } = await supabase().storage.from(PHOTO_BUCKET).remove(paths);
-    if (error) throw error;
+    if (error) throw storageError(error);
   },
 };
 
-/** "Already there" is fine: it was uploaded before. Other errors are thrown, in simple words. */
-function checkUpload(error: { message: string; statusCode?: string | number }): void {
-  const code = Number(error.statusCode);
-  if (code === 409) return;
-  if (code === 403) throw new Error(getT()('There is no room for more photos in this event.'));
-  throw new Error(error.message);
+/** In simple words. `originalError` is there when the call never got an answer. */
+function storageError(error: { message: string; statusCode?: string | number; originalError?: unknown }): Error {
+  if (error.originalError instanceof ExpectedError) return error.originalError;
+  if (Number(error.statusCode) === 403) {
+    return new ExpectedError(getT()('There is no room for more photos in this event.'));
+  }
+  return new Error(error.message);
 }

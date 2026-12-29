@@ -1,7 +1,12 @@
-import { focusManager, QueryClient } from '@tanstack/react-query';
+import { focusManager, MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { AppState, Platform } from 'react-native';
 
+import { logError } from '@/lib/error';
+
 export const MINUTE = 60_000;
+
+/** `retry` for free calls: one more try, but not when the first was too slow. */
+export const retryOnce = (failures: number, error: Error) => failures < 1 && error.name !== 'AbortError';
 
 /**
  * Keeps answers from the internet for a while: weather, exchange rates, places.
@@ -9,6 +14,9 @@ export const MINUTE = 60_000;
  * In memory only, nothing is saved on the phone.
  */
 export const queryClient = new QueryClient({
+  // The screen shows what went wrong. These are for the log.
+  queryCache: new QueryCache({ onError: (error, { queryKey }) => logError(error, String(queryKey[0])) }),
+  mutationCache: new MutationCache({ onError: (error) => logError(error, 'send') }),
   defaultOptions: {
     queries: {
       // Some calls cost money, so a query must ask for a second try itself.

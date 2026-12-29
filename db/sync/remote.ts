@@ -1,6 +1,6 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 
-import { supabase } from '@/lib/supabase';
+import { serverError, supabase } from '@/lib/supabase';
 
 import { RejectedError, type Remote } from './engine';
 import type { Row } from './tables';
@@ -44,5 +44,5 @@ export function supabaseRemote(userId: string): Remote {
  */
 function toError(error: PostgrestError): Error {
   if (/^[0-9A-Z]{5}$/.test(error.code ?? '')) return new RejectedError(error.message, error.code);
-  return new Error(error.message);
+  return serverError(error);
 }

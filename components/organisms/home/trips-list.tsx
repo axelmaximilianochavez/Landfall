@@ -13,6 +13,7 @@ import { useUnread } from '@/db/queries/unread';
 import { isFirstSync, useSyncStatus } from '@/db/sync';
 import { useAsking } from '@/hooks/use-asking';
 import { useT } from '@/lib/i18n';
+import { trySave } from '@/lib/save';
 
 /** The Events tab on the home screen. */
 export function TripsList({
@@ -77,7 +78,8 @@ export function TripsList({
         confirmLabel={t('Delete event')}
         onCancel={deleting.close}
         onConfirm={() => {
-          if (deleting.about) deleteTrip(deleting.about.id);
+          const { about } = deleting;
+          if (about) trySave(() => deleteTrip(about.id));
           deleting.close();
         }}
       />

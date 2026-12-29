@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useTrips } from '@/db/queries/trips';
 import { requestSync, useSyncStatus } from '@/db/sync';
 import { useNotifyListener } from '@/hooks/use-notify-listener';
+import { logError } from '@/lib/error';
 import { notificationsSupported, setFriendAlerts } from '@/lib/friend-alerts';
 import { useT } from '@/lib/i18n';
 import { loadProfile } from '@/lib/profile';
@@ -29,7 +30,7 @@ export function FriendAlerts() {
         if (hasFriends || !friendAlerts) return setFriendAlerts(friendAlerts);
       })
       // Offline, or a build without Firebase: tried again at the next start.
-      .catch(() => {});
+      .catch((error) => logError(error, 'friend alerts'));
     // The server writes the messages in this language.
   }, [hasFriends, synced, language]);
 

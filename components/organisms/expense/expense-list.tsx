@@ -13,6 +13,7 @@ import { useAsking } from '@/hooks/use-asking';
 import { toISODate } from '@/lib/date';
 import { useT, type Label } from '@/lib/i18n';
 import { asCategory, formatMoney, toBaseMinor, type ExpenseCategory } from '@/lib/money';
+import { trySave } from '@/lib/save';
 import { formatDayLabel } from '@/lib/timeline';
 
 type Filter = 'all' | ExpenseCategory | 'mine';
@@ -102,7 +103,8 @@ export function ExpenseList({
         people={people}
         onCancel={deleting.close}
         onConfirm={() => {
-          if (deleting.about) deleteExpense(deleting.about.id);
+          const { about } = deleting;
+          if (about) trySave(() => deleteExpense(about.id));
           deleting.close();
         }}
       />

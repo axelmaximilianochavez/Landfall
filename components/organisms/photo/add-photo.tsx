@@ -4,6 +4,7 @@ import { Linking, View } from 'react-native';
 import { Button } from '@/components/atoms/button';
 import { Text } from '@/components/atoms/text';
 import { TextButton } from '@/components/atoms/text-button';
+import { logError } from '@/lib/error';
 import { useT } from '@/lib/i18n';
 import {
   PHOTO_PROBLEM,
@@ -69,7 +70,8 @@ export function AddPhoto({
       const result = from === 'camera' ? await takePhoto({ locate }) : await pickPhoto();
       if (result.ok) await onAdd(result.photo);
       else setProblem(result.reason);
-    } catch {
+    } catch (error) {
+      logError(error, 'photo');
       setProblem('failed');
     } finally {
       setBusy(null);

@@ -17,6 +17,7 @@ import { deleteItem, type FullTrip, type TimelineItem } from '@/db/queries/trip'
 import { useItemForm } from '@/hooks/use-item-form';
 import { useT, type Label } from '@/lib/i18n';
 import type { FormKind } from '@/lib/item-form';
+import { trySave } from '@/lib/save';
 import { friendsOn } from '@/lib/trip-friends';
 
 const KINDS: Record<FormKind, { label: Label; add: Label; edit: Label }> = {
@@ -43,8 +44,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
 
   const save = () => {
     setAsking(null);
-    form.save();
-    router.back();
+    if (form.save()) router.back();
   };
 
   // An edit reaches every friend on the event, so it asks first.
@@ -125,8 +125,7 @@ export function ItemForm({ trip, item }: { trip: FullTrip; item?: TimelineItem }
             people={people}
             onConfirm={() => {
               setAsking(null);
-              deleteItem(item.id);
-              router.back();
+              if (trySave(() => deleteItem(item.id))) router.back();
             }}
             onCancel={() => setAsking(null)}
           />

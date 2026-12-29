@@ -48,7 +48,10 @@ When something breaks:
 - An error while drawing is caught by the nearest boundary. The whole app and every screen have one already (`app/_layout.tsx`), so a new screen needs nothing.
 - Put a `PartBoundary` around a part that can fail alone: a tab, a map, photos, and each row of a list that friends fill in. Give it a `name` for the log.
 - A boundary does not see an error in a tap, a promise or an effect's callback. Those need `try/catch`, and `messageOf(error)` for the text.
-- Every caught error goes through `logError()` in `lib/error.ts`. No names, emails, places or money in an error message.
+- A tap that changes the phone's database uses `trySave()` (`lib/save.ts`). It shows "Could not save" and gives back false, so go back or close only when it is true.
+- Every call to the internet uses `fetchInTime()` (`lib/online.ts`), never `fetch`: it stops after 20 seconds. The Supabase client uses it too. Turn a Supabase `error` into something to throw with `serverError()`, and ask who is signed in with `getSession()` (both in `lib/supabase.ts`).
+- Every caught error goes through `logError()` in `lib/error.ts`. TanStack Query does it for its own. No names, emails, places or money in an error message.
+- Throw an `ExpectedError` when nobody has to fix it, like no internet or "this link is not valid any more". People see it, the log does not.
 
 Rules for styles:
 
