@@ -292,6 +292,7 @@ Landfall/
 │   ├── lib/                  # Logic with no UI
 │   │   ├── auth.ts           # Sign in with Google, then Supabase
 │   │   ├── supabase.ts       # Supabase client
+│   │   ├── secure-storage.ts # Keeps the sign-in encrypted on the phone
 │   │   ├── split.ts, money.ts # Expense splits, money in minor units
 │   │   ├── reminders.ts      # Which reminders should exist
 │   │   ├── friend-alerts.ts  # Turns "Ana updated Lisbon" on or off for this phone

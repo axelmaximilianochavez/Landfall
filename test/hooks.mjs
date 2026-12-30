@@ -17,6 +17,7 @@ const shims = {
   'react-native': 'test/shims/react-native.ts',
   'react-native-url-polyfill/auto': 'test/shims/empty.ts',
   '@react-native-async-storage/async-storage': 'test/shims/async-storage.ts',
+  'expo-secure-store': 'test/shims/expo-secure-store.ts',
 };
 const endings = ['', '.ts', '.js', '/index.ts'];
 

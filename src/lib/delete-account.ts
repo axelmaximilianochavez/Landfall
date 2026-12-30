@@ -55,7 +55,7 @@ async function erasePhone(userId: string) {
   const owner = getState(db, 'account_id');
   const steps: (() => unknown)[] = [
     () => supabase().auth.signOut({ scope: 'local' }),
-    // The session, profile and settings.
+    // The profile and settings. The step above took the sign-in.
     () => AsyncStorage.clear(),
     async () => notificationsSupported && (await import('./notify')).clearNotifications(),
     () => Image.clearDiskCache(),

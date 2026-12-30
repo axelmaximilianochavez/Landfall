@@ -1,6 +1,5 @@
 import 'react-native-url-polyfill/auto';
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   createClient,
   isAuthRetryableFetchError,
@@ -12,6 +11,7 @@ import { AppState } from 'react-native';
 
 import { ExpectedError } from './error';
 import { FILE_LIMIT_MS, fetchInTime, noAnswer } from './online';
+import { secureStorage } from './secure-storage';
 
 let client: SupabaseClient | null = null;
 
@@ -35,7 +35,7 @@ export function supabase(): SupabaseClient {
 
   const next = createClient(url, key, {
     auth: {
-      storage: AsyncStorage,
+      storage: secureStorage,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,

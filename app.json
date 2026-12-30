@@ -17,6 +17,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
       "package": "com.axelchavez.landfall"
     },
     "web": {
@@ -39,6 +40,12 @@
         }
       ],
       "expo-sqlite",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "@react-native-community/datetimepicker",
       "expo-font",
       "expo-web-browser",

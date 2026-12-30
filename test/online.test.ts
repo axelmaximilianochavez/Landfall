@@ -3,11 +3,11 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, mock, test } from 'node:test';
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 
 import { ExpectedError } from '../src/lib/error';
 import { fetchInTime } from '../src/lib/online';
+import { secureStorage } from '../src/lib/secure-storage';
 
 // Never answers. /slow starts an answer and does not finish it.
 const calls: string[] = [];
@@ -66,7 +66,7 @@ test('an old sign-in without internet is not the same as signed out', async () =
   assert.equal(await getSession(), null, 'nobody signed in');
 
   const anHourAgo = Math.floor(Date.now() / 1000) - 3600;
-  await AsyncStorage.setItem(
+  await secureStorage.setItem(
     'sb-localhost-auth-token',
     JSON.stringify({ access_token: 'a.b.c', refresh_token: 'r', expires_at: anHourAgo, user: { id: 'me' } })
   );
@@ -84,7 +84,7 @@ test('an old sign-in without internet is not the same as signed out', async () =
       await new Promise((next) => setImmediate(next));
     }
     await asked;
-    assert.ok(await AsyncStorage.getItem('sb-localhost-auth-token'), 'still signed in on this phone');
+    assert.ok(await secureStorage.getItem('sb-localhost-auth-token'), 'still signed in on this phone');
   } finally {
     mock.timers.reset();
     globalThis.fetch = online;
