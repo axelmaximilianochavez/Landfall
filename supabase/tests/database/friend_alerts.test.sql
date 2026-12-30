@@ -6,7 +6,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(52);
+select plan(59);
 
 -- What would be sent, oldest first.
 create view pg_temp.sent as
@@ -143,6 +143,55 @@ select is(
     '77777777-0000-4000-8000-00000000000' || step)),
   'ExponentPushToken[phone-a]', 'the creator hears: deleted in ' || name
 ) from pg_temp.rows order by step desc;
+delete from net.http_request_queue;
+
+
+-- Refresh on a flight is only for the one who pressed it ----------------------------
+
+insert into public.items (id, trip_id, kind, title, details) values
+  ('77777777-0000-4000-8000-000000000010', '11111111-1111-4111-8111-111111111111', 'flight', 'TP 1',
+   '{"kind": "flight", "seat": "1A", "gate": "10", "lookedUpAt": "2027-01-01T08:00:00Z"}');
+create function pg_temp.heard_flight(news jsonb, new_title text default 'TP 1') returns text language sql as $$
+  select pg_temp.heard(format(
+    'update public.items set details = details || %L, title = %L, updated_at = updated_at + 1 where kind = %L',
+    news, new_title, 'flight'))
+$$;
+select is(
+  pg_temp.heard_flight('{"gate": "22", "liveStatus": "Expected", "departureTerminal": "1", "arrivalTerminal": "2",
+    "revisedDeparture": "09:10", "revisedArrival": "11:10", "durationMinutes": 120, "lookedUpAt": "2027-01-01T09:00:00Z"}'),
+  null, 'a refresh tells nobody'
+);
+select is(
+  (select details ->> 'gate' from public.items where kind = 'flight'), '22', 'but the new gate is saved for everyone'
+);
+select is(pg_temp.heard_flight('{"gate": "30"}'), 'ExponentPushToken[phone-a]', 'a gate typed by hand is told');
+select is(
+  pg_temp.heard_flight('{"seat": "2B", "lookedUpAt": "2027-01-01T10:00:00Z"}'),
+  'ExponentPushToken[phone-a]', 'and so is a new seat that comes with a refresh'
+);
+select is(
+  pg_temp.heard_flight('{"lookedUpAt": "2027-01-01T11:00:00Z"}', 'TP 2'),
+  'ExponentPushToken[phone-a]', 'and another flight number'
+);
+delete from public.items where kind = 'flight';
+
+
+-- An exchange rate the app fills in later is not a person's change ------------------
+
+insert into public.expenses (id, trip_id, description, amount_minor, currency, rate_to_base_micros, paid_by_person_id, spent_at)
+select ('77777777-0000-4000-8000-00000000002' || n)::uuid, '11111111-1111-4111-8111-111111111111', 'Tea', 300, 'EUR', 0,
+       '33333333-3333-4333-8333-333333333333', 1000 from generate_series(1, 2) n;
+select is(
+  pg_temp.heard($$ update public.expenses set rate_to_base_micros = 165000000, updated_at = updated_at + 1
+    where id = '77777777-0000-4000-8000-000000000021' $$),
+  null, 'a rate that arrives later tells nobody'
+);
+select is(
+  pg_temp.heard($$ update public.expenses set rate_to_base_micros = 165000000, amount_minor = 400, updated_at = updated_at + 1
+    where id = '77777777-0000-4000-8000-000000000022' $$),
+  'ExponentPushToken[phone-a]', 'a new amount that comes with it is told'
+);
+delete from public.expenses where id::text like '77777777-0000-4000-8000-00000000002%';
 delete from net.http_request_queue;
 
 

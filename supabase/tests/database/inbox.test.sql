@@ -6,7 +6,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(49);
 
 create function pg_temp.act_as(who text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', who, 'role', 'authenticated')::text, true)
@@ -145,6 +145,25 @@ select pg_temp.does(ana, $$
 $$) from pg_temp.ids;
 select is(pg_temp.list_of(ben), array['Ana plan_changed 1 Tram 28'], 'a new address is a change of the plan') from pg_temp.ids;
 select is((select thing from public.my_inbox()), '71111111-0000-4000-8000-000000000000'::uuid, 'and opens it');
+reset role;
+select pg_temp.clear();
+
+select pg_temp.does(ana, $$
+  insert into public.items (id, trip_id, kind, title, details) values
+    ('78888888-0000-4000-8000-000000000000', '11111111-1111-4111-8111-111111111111', 'flight', 'TP 1', '{"kind": "flight", "gate": "10"}');
+$$) from pg_temp.ids;
+select pg_temp.clear();
+select pg_temp.does(ana, $$
+  update public.items set details = details || '{"gate": "22", "lookedUpAt": "2027-01-01T09:00:00Z"}', updated_at = updated_at + 1
+    where id = '78888888-0000-4000-8000-000000000000'
+$$) from pg_temp.ids;
+select is(pg_temp.list_of(ben), null, 'a refresh of a flight is not a line') from pg_temp.ids;
+reset role;
+select pg_temp.does(ana, $$
+  update public.items set details = details || '{"gate": "30"}', updated_at = updated_at + 1
+    where id = '78888888-0000-4000-8000-000000000000'
+$$) from pg_temp.ids;
+select is(pg_temp.list_of(ben), array['Ana plan_changed 1 TP 1'], 'a gate typed by hand is') from pg_temp.ids;
 reset role;
 select pg_temp.clear();
 

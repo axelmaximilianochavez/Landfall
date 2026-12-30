@@ -1,3 +1,4 @@
+import { isOnlyRefresh } from '@/lib/flight';
 import { RATE_PENDING } from '@/lib/money';
 
 import type { Tx } from '../client';
@@ -24,7 +25,7 @@ function newsIn(spec: TableSpec, row: Row, old: Row | undefined, userId: string)
   const id = row.id as string;
   switch (spec.name) {
     case 'items':
-      return { id, kind: 'item' };
+      return old && onlyRefreshed(spec, row, old) ? null : { id, kind: 'item' };
     case 'photos':
       // You see it on its place. Later changes are the upload finishing.
       if (old) return null;
@@ -50,6 +51,12 @@ function onlyFinished(spec: TableSpec, row: Row, old: Row): boolean {
   return changedColumns(spec, row, old).every(
     (column) => column === 'storage_path' || (column === 'rate_to_base_micros' && old[column] === RATE_PENDING)
   );
+}
+
+/** A friend pressed Refresh on a flight. */
+function onlyRefreshed(spec: TableSpec, row: Row, old: Row): boolean {
+  if (changedColumns(spec, row, old).join() !== 'details') return false;
+  return isOnlyRefresh(JSON.parse((old.details as string | null) ?? '{}'), row.details ?? {});
 }
 
 function changedColumns(spec: TableSpec, row: Row, old: Row): string[] {

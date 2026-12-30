@@ -72,6 +72,31 @@ test('a changed place and expense are new again', async () => {
   assert.deepEqual(news(), ['expense', 'item']);
 });
 
+test('a flight a friend refreshed is not news, one they changed is', async () => {
+  const flight = { kind: 'flight', seat: '1A', gate: '10', from: 'NRT' } as const;
+  const id = createItem({ tripId, kind: 'flight', title: 'TP 1', details: flight });
+  await syncA();
+  // The server gives the fields back in its own order.
+  const refreshed = {
+    lookedUpAt: '2027-01-01T09:00:00Z', from: 'NRT', gate: '22', seat: '1A', kind: 'flight', liveStatus: 'Expected',
+  };
+  friendSaves('items', id, { details: refreshed });
+  await syncA();
+  assert.deepEqual(news(), []);
+  const saved = phone.raw.prepare('SELECT details FROM items WHERE id = ?').get(id)?.details as string;
+  assert.equal(JSON.parse(saved).gate, '22', 'you still get the new gate');
+
+  for (const change of [{ gate: '30' }, { seat: '2B', lookedUpAt: '2027-01-01T10:00:00Z' }]) {
+    friendSaves('items', id, { details: { ...refreshed, ...change } });
+    await syncA();
+    assert.deepEqual(news(), ['item'], JSON.stringify(change));
+    markSeen([id]);
+  }
+  friendSaves('items', id, { title: 'TP 2', details: { ...refreshed, seat: '2B', lookedUpAt: '2027-01-01T11:00:00Z' } });
+  await syncA();
+  assert.deepEqual(news(), ['item'], 'another flight number');
+});
+
 test('an exchange rate the app fills in later is not news', async () => {
   friendSaves('expenses', expenseId, { currency: 'EUR', rate_to_base_micros: RATE_PENDING });
   await syncA();
