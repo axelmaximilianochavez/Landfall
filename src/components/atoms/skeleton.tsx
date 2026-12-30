@@ -66,7 +66,8 @@ export function TextBone({
 }) {
   return (
     <View className={cn('max-w-full self-start', className)}>
-      <Text variant={variant} numberOfLines={1} className="text-transparent">
+      {/* Only gives the size. Not `text-transparent`: Android draws that text in black. */}
+      <Text variant={variant} numberOfLines={1} className="opacity-0">
         {'n'.repeat(chars)}
       </Text>
       <Bone className="absolute inset-x-0 inset-y-0.5" />
