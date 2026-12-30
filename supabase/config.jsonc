@@ -452,7 +452,8 @@
 
   // Our own server functions. A push to main puts the ones named here live.
   "functions": {
-    "maps": { "verify_jwt": true }
+    "maps": { "verify_jwt": true },
+    "flights": { "verify_jwt": true }
   },
 
   "edge_runtime": {

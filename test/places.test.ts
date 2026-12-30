@@ -38,7 +38,7 @@ test('address search asks our server, as the person who is signed in', async () 
 
 test('a no from the server is an error, and no internet is not a bug to log', async () => {
   globalThis.fetch = async () => Response.json({ error: 'too_many' }, { status: 429 });
-  await assert.rejects(autocomplete('senso', 's1'), /429/);
+  await assert.rejects(autocomplete('senso', 's1'), /too_many/);
   globalThis.fetch = async () => { throw new TypeError('Network request failed'); };
   await assert.rejects(autocomplete('senso', 's1'), (error: Error) => error instanceof ExpectedError);
 });

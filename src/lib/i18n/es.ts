@@ -324,11 +324,10 @@ export const es = {
   Diverted: 'Desviado',
   Cancelled: 'Cancelado',
   'Maybe cancelled': 'Quizá cancelado',
-  'No flight lookup key configured.': 'La búsqueda de vuelos no está configurada.',
   'Enter a flight number and a date first.': 'Primero escribe un número de vuelo y una fecha.',
   'No {number} found on that date.': 'No se encontró el {number} en esa fecha.',
   'Too many lookups just now — try again in a moment.': 'Demasiadas búsquedas seguidas. Inténtalo en un momento.',
-  'Lookup failed ({status}).': 'La búsqueda falló ({status}).',
+  'You used all your flight lookups for this month. You can still type it in.': 'Ya usaste todas tus búsquedas de vuelos de este mes. Puedes escribirlo.',
   'Could not reach the flight service.': 'No se pudo conectar con el servicio de vuelos.',
 
   // Weather

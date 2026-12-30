@@ -1,21 +1,16 @@
 /**
- * Flight lookup via AeroDataBox (RapidAPI).
- *
- * The key comes from EXPO_PUBLIC_AERODATABOX_KEY, which Expo inlines into the
- * bundle — so it ships readable to anyone who downloads the app. Acceptable
- * while developing; before release this call belongs behind a server that
- * holds the key. See .env.example.
+ * Flight lookup with AeroDataBox, through our own server
+ * (supabase/functions/flights). The key is there, not in the app.
  */
 
 import { useMutation } from '@tanstack/react-query';
 
 import { ExpectedError, messageOf } from '@/lib/error';
 import { getT } from '@/lib/i18n';
-import { fetchInTime, readAnswer } from '@/lib/online';
+import { readAnswer } from '@/lib/online';
+import { callFunction, RefusedError } from '@/lib/supabase';
 
 import { flightsAnswer, type FlightAnswer, type FlightEnd, type FlightInfo } from './flights-types';
-
-const HOST = 'aerodatabox.p.rapidapi.com';
 
 /** '2026-09-10 08:20+09:00' -> { date: '2026-09-10', time: '08:20' } */
 function splitLocal(value?: string | null): { date: string | null; time: string | null } {
@@ -104,40 +99,25 @@ function isValidDate(date: string): boolean {
  */
 export async function lookupFlight(flightNumber: string, date: string): Promise<FlightInfo[]> {
   const t = getT();
-  const key = process.env.EXPO_PUBLIC_AERODATABOX_KEY;
-  if (!key) throw new Error(t('No flight lookup key configured.'));
-
   const number = flightNumber.replace(/\s+/g, '').toUpperCase();
   if (!number || !isValidDate(date)) throw new ExpectedError(t('Enter a flight number and a date first.'));
 
-  const url =
-    `https://${HOST}/flights/number/${encodeURIComponent(number)}/${date}` +
-    '?withAircraftImage=false&withLocation=false&withFlightPlan=false&dateLocalRole=Both';
-
-  const response = await fetchInTime(url, {
-    headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': HOST },
-  }).catch(() => {
-    throw new ExpectedError(t('Could not reach the flight service.'));
+  const answer = await callFunction('flights', { number, date }).catch((error) => {
+    const reason = error instanceof RefusedError ? error.reason : null;
+    // The free plan limits per second as well as per month.
+    if (reason === 'busy') throw new ExpectedError(t('Too many lookups just now — try again in a moment.'));
+    if (reason === 'too_many') {
+      throw new ExpectedError(t('You used all your flight lookups for this month. You can still type it in.'));
+    }
+    // Not something a flight number can look like.
+    if (reason === 'bad_request') return [];
+    const text = t('Could not reach the flight service.');
+    throw reason ? new Error(text, { cause: error }) : new ExpectedError(text);
   });
-  // The free plan limits per second as well as per month.
-  if (response.status === 429) throw new ExpectedError(t('Too many lookups just now — try again in a moment.'));
-  // 204 is what it answers when that number does not fly that day.
-  const none = response.status === 204 || response.status === 404;
-  if (!response.ok && !none) {
-    throw new Error(t('Lookup failed ({status}).', { status: response.status }));
-  }
 
-  const flights = none ? [] : await readFlights(response);
-  if (!flights.length) throw new ExpectedError(t('No {number} found on that date.', { number }));
-  return flights;
-}
-
-async function readFlights(response: Response): Promise<FlightInfo[]> {
-  const text = getT()('Could not reach the flight service.');
-  const answer: unknown = await response.json().catch((cause) => {
-    throw new Error(text, { cause });
-  });
-  return readAnswer(flightsAnswer, [answer].flat(), text).map((flight) => toFlightInfo(flight));
+  const legs = readAnswer(flightsAnswer, [answer].flat(), t('Could not reach the flight service.'));
+  if (!legs.length) throw new ExpectedError(t('No {number} found on that date.', { number }));
+  return legs.map((leg) => toFlightInfo(leg));
 }
 
 /** Asks for a flight by its number and day, only when you press the button: the free plan is limited. */

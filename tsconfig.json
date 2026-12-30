@@ -2,6 +2,8 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
+    // The server functions (supabase/functions) must write ".ts" in their imports.
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": [
         "./src/*"

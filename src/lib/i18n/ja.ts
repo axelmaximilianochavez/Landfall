@@ -326,11 +326,10 @@ export const ja: Record<Key, string> = {
   Diverted: '目的地変更',
   Cancelled: '欠航',
   'Maybe cancelled': '欠航の可能性',
-  'No flight lookup key configured.': 'フライト検索が設定されていません。',
   'Enter a flight number and a date first.': '先に便名と日付を入力してください。',
   'No {number} found on that date.': 'その日の{number}便は見つかりませんでした。',
   'Too many lookups just now — try again in a moment.': '検索が多すぎます。少し待ってからお試しください。',
-  'Lookup failed ({status}).': '検索に失敗しました（{status}）。',
+  'You used all your flight lookups for this month. You can still type it in.': '今月のフライト検索の回数を使い切りました。直接入力できます。',
   'Could not reach the flight service.': 'フライト情報に接続できませんでした。',
 
   // Weather

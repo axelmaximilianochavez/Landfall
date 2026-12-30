@@ -1,15 +1,26 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import { lookupFlight } from '../src/api/flights/flights';
+import { ExpectedError } from '../src/lib/error';
 import { setLanguage } from '../src/lib/i18n';
 
-process.env.EXPO_PUBLIC_AERODATABOX_KEY = 'test-key';
+process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://abc.supabase.test';
+process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'public';
+await AsyncStorage.setItem(
+  'sb-abc-auth-token',
+  JSON.stringify({ access_token: 'ana', refresh_token: 'x', expires_at: Date.now() / 1000 + 3600, user: { id: 'ana' } })
+);
 setLanguage('en');
 
 const answer = (body: unknown, status = 200) => {
-  globalThis.fetch = async (url) => {
-    assert.match(String(url), /\/flights\/number\/TR885\/2027-01-16\?/);
+  globalThis.fetch = async (url, init) => {
+    assert.equal(String(url), 'https://abc.supabase.test/functions/v1/flights');
+    assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer ana');
+    assert.deepEqual(JSON.parse(String(init?.body)), { number: 'TR885', date: '2027-01-16' });
     return Response.json(body, { status });
   };
 };
@@ -37,16 +48,17 @@ test('what the service does not know is left empty', async () => {
 
 test('each problem has its own text to show', async () => {
   const look = () => lookupFlight('TR885', '2027-01-16');
-  answer({}, 404);
-  await assert.rejects(look(), /No TR885 found on that date/);
   answer([]);
   await assert.rejects(look(), /No TR885 found on that date/);
-  globalThis.fetch = async () => new Response(null, { status: 204 });
+  answer({ error: 'bad_request' }, 400);
   await assert.rejects(look(), /No TR885 found on that date/);
-  answer({}, 429);
+  answer({ error: 'busy' }, 503);
   await assert.rejects(look(), /Too many lookups/);
-  answer({}, 500);
-  await assert.rejects(look(), /Lookup failed \(500\)/);
+  answer({ error: 'too_many' }, 429);
+  await assert.rejects(look(), /used all your flight lookups/);
+  // Something to fix goes in the log, no internet does not.
+  answer({ error: 'failed' }, 502);
+  await assert.rejects(look(), (error: Error) => /Could not reach/.test(error.message) && !(error instanceof ExpectedError));
   answer({ message: 'You are not subscribed to this API.' });
   await assert.rejects(look(), /Could not reach the flight service/);
   globalThis.fetch = async () => new Response('not json');
@@ -54,6 +66,10 @@ test('each problem has its own text to show', async () => {
   globalThis.fetch = async () => {
     throw new TypeError('Network request failed');
   };
-  await assert.rejects(look(), /Could not reach the flight service/);
+  await assert.rejects(look(), (error: Error) => /Could not reach/.test(error.message) && error instanceof ExpectedError);
   await assert.rejects(lookupFlight('', '2027-01-16'), /Enter a flight number/);
+});
+
+test('the app has no flight key in its code', () => {
+  assert.doesNotMatch(readFileSync('src/api/flights/flights.ts', 'utf8'), /AERODATABOX_KEY|rapidapi/);
 });

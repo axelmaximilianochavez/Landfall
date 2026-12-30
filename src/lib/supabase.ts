@@ -74,13 +74,23 @@ export function serverError({ code, message }: PostgrestError, text?: string): E
   return text ? new Error(text, { cause: new Error(`${code}: ${message}`) }) : new Error(message);
 }
 
+/** One of our server functions said no. `reason` is its own word for it, like 'too_many'. */
+export class RefusedError extends Error {
+  reason: string;
+  constructor(name: string, reason: string) {
+    super(`The function "${name}" said ${reason}`);
+    this.reason = reason;
+  }
+}
+
 /** Calls one of our server functions (supabase/functions) as the person who is signed in. */
 export async function callFunction(name: string, body: object, signal?: AbortSignal): Promise<unknown> {
   const { data, error } = await supabase().functions.invoke(name, { body, signal });
   if (!error) return data;
   // Nobody answered: that is noAnswer(), from fetchInTime.
   if (error.context instanceof Error) throw error.context;
-  throw new Error(`The function "${name}" failed (${error.context?.status})`);
+  const answer = await error.context?.json().catch(() => null);
+  throw new RefusedError(name, String(answer?.error ?? error.context?.status));
 }
 
 /** The link of one, for a picture. It needs signInHeaders() to load. */
