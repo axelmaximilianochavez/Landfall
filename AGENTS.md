@@ -33,6 +33,7 @@ A folder may only use the ones below it in this table. Types are free to use any
 | One basic element | `src/components/atoms/` | Text, button, icon. Styles come from variants |
 | State of a form or screen | `src/hooks/use-….ts` | No JSX |
 | Something from the internet | `src/api/<service>/` | Two files. `<service>.ts`: the call and its hook, `useQuery` to read, `useMutation` to send. `<service>-types.ts`: the Zod schemas of the answers, and the types. Pick a `staleTime`, and no `retry` when a call can cost money. Waiting for it: see Loading below. Events do not go here: read them from `src/db/queries/`. Sync is in `src/db/sync/`, sign-in in `src/lib/auth.ts` |
+| A call that needs a secret key | `supabase/functions/<name>/` | Name it in `supabase/config.jsonc`. Only fixed calls, never one the app writes. Check the person and count the call in the database, like `maps`. The key is a secret on Supabase |
 | A rule or a calculation | `src/lib/` | No React when possible, so it can be tested |
 
 Answers from the internet:

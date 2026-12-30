@@ -3,9 +3,8 @@
  *
  * The Google Maps key for the Route tab's map has to be compiled into the
  * Android app, and app.json cannot read environment variables. It comes from
- * .env locally and from the EAS "preview" environment in a build — the same
- * EXPO_PUBLIC_GOOGLE_MAPS_KEY the address search uses. Its Google Cloud API
- * restrictions must include "Maps SDK for Android" for the map to draw.
+ * .env locally and from the EAS "preview" environment in a build. Anyone can
+ * read it in the app, so it may only draw this map, which is free: see README.
  *
  * Firebase's file lets Android receive notifications from the server. It is
  * git-ignored: EAS passes its path in GOOGLE_SERVICES_JSON, and on a computer

@@ -21,7 +21,7 @@ const MIN_CHARS = 3;
  * Address input with Google autocomplete underneath.
  *
  * It searches only while you are in this field, and not for the address already picked.
- * Without a key it is a plain text field, so the form still works.
+ * Without an answer it is a plain text field, so the form still works.
  */
 export function AddressField({
   label,

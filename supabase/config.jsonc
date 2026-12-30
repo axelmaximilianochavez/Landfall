@@ -450,6 +450,11 @@
     }
   },
 
+  // Our own server functions. A push to main puts the ones named here live.
+  "functions": {
+    "maps": { "verify_jwt": true }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

@@ -15,8 +15,8 @@ export const DARK_MAP: Style[] = [
   { featureType: 'water', elementType: 'geometry', stylers: [{ color: dark.transitMuted }] },
 ];
 
-/** The same for a map picture, as `style=` parts of its link. */
-export const DARK_MAP_QUERY = DARK_MAP.map(({ featureType = 'all', elementType, stylers }) => {
+/** The same for a map picture, as the `style` parts of its link. */
+export const DARK_MAP_STYLES = DARK_MAP.map(({ featureType = 'all', elementType, stylers }) => {
   const rules = stylers.flatMap(Object.entries).map(([name, value]) => `${name}:${value.replace('#', '0x')}`);
-  return `&style=${encodeURIComponent([`feature:${featureType}`, `element:${elementType}`, ...rules].join('|'))}`;
-}).join('');
+  return [`feature:${featureType}`, `element:${elementType}`, ...rules].join('|');
+});

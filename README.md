@@ -116,9 +116,9 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 | Service | Used for | Key | Cost | Code |
 |---|---|---|---|---|
 | [AeroDataBox](https://aerodatabox.com) (RapidAPI) | Flight lookup by flight number | AeroDataBox key | RapidAPI plan | [`src/api/flights/flights.ts`](src/api/flights/flights.ts) |
-| [Google Places API (New)](https://developers.google.com/maps/documentation/places/web-service/op-overview) | Address search and place details | Google key | Pay as you go | [`src/api/places/places.ts`](src/api/places/places.ts) |
-| [Google Maps Static API](https://developers.google.com/maps/documentation/maps-static/overview) | Small map image on a place | Google key | Pay as you go | [`src/api/places/places.ts`](src/api/places/places.ts) |
-| [Maps SDK for Android](https://developers.google.com/maps/documentation/android-sdk/overview) | Route map on Android | Google key | Free for mobile maps | [`app.config.js`](app.config.js) |
+| [Google Places API (New)](https://developers.google.com/maps/documentation/places/web-service/op-overview) | Address search and place details | Server key | Pay as you go | [`supabase/functions/maps`](supabase/functions/maps/index.ts) |
+| [Google Maps Static API](https://developers.google.com/maps/documentation/maps-static/overview) | Small map image on a place | Server key | Pay as you go | [`supabase/functions/maps`](supabase/functions/maps/index.ts) |
+| [Maps SDK for Android](https://developers.google.com/maps/documentation/android-sdk/overview) | Route map on Android | Android map key | Free for mobile maps | [`app.config.js`](app.config.js) |
 | [Sign in with Google](https://developer.android.com/identity/sign-in/credential-manager-siwg) | Log in (Android Credential Manager) | Web client ID | Free | [`src/lib/auth.ts`](src/lib/auth.ts) |
 | [Supabase](https://supabase.com) | Accounts, shared events and photos, and notifications about friends' changes | Project URL + publishable key | Free plan | [`src/lib/supabase.ts`](src/lib/supabase.ts) |
 | [Open-Meteo](https://open-meteo.com) | Weather forecast | No key | Free for non-commercial use (CC BY 4.0) | [`src/api/weather/weather.ts`](src/api/weather/weather.ts) |
@@ -128,9 +128,16 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 On iOS the route map uses Apple Maps, so it needs no key. See [Environment variables](#environment-variables) for where the keys go.
 
 > [!WARNING]
-> Variables that start with `EXPO_PUBLIC_` are built into the app. Anyone who downloads a build can read them. Before a public release, these calls should move behind a small server. Until then, in the Google Cloud console:
-> - allow the key to call only **Places API (New)**, **Maps Static API** and **Maps SDK for Android**
-> - set a daily quota, so a bug or a leaked key cannot run up a bill
+> Variables that start with `EXPO_PUBLIC_` are built into the app. Anyone who downloads a build can read them. So nothing that can cost money goes there.
+
+**The two Google keys.** Make both in the Google Cloud console:
+
+| Key | Where it goes | API restrictions | Application restrictions |
+|---|---|---|---|
+| Android map key | `EXPO_PUBLIC_GOOGLE_MAPS_KEY` | Maps SDK for Android | Android apps: the package and SHA-1 of the build |
+| Server key | Supabase → Edge Functions → Secrets, as `GOOGLE_MAPS_KEY` | Places API (New), Maps Static API | None (the server has no fixed address) |
+
+The app asks [`supabase/functions/maps`](supabase/functions/maps/index.ts), and that asks Google. It only answers people who are signed in, it only does the three calls the app needs, and each person has 200 a day. Set a daily quota in Google Cloud too, so a bug cannot run up a bill.
 
 **Keeping Google costs low.** Address search uses one session token per search and asks only for the cheapest fields (address and location). It also waits for you to stop typing and caches results. See the comment at the top of [`src/api/places/places.ts`](src/api/places/places.ts).
 
@@ -162,7 +169,7 @@ Then press `i` for the iOS simulator, `a` for the Android emulator, or scan the 
 | Name | What it is |
 |---|---|
 | `EXPO_PUBLIC_AERODATABOX_KEY` | RapidAPI key for AeroDataBox |
-| `EXPO_PUBLIC_GOOGLE_MAPS_KEY` | Google Maps Platform key (Places, Static Maps, Maps SDK for Android) |
+| `EXPO_PUBLIC_GOOGLE_MAPS_KEY` | Android map key, only for Maps SDK for Android |
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google sign-in Web client ID. Not a secret. An Android client (package + SHA-1) must exist in the same Google Cloud project. |
 | `EXPO_PUBLIC_SUPABASE_URL` | Supabase project URL. Not a secret. |
 | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key (`sb_publishable_...`). Not a secret: Row Level Security protects the data. Never use the secret key here. |
@@ -290,6 +297,7 @@ Landfall/
 │   └── global.css            # Loads Tailwind
 ├── drizzle/                  # Generated SQL migrations
 ├── supabase/                 # Shared database for sync
+│   ├── functions/            # Code that runs on the server. maps/ asks Google, with a key the app never sees
 │   ├── migrations/           # Tables, access and RLS rules (SQL)
 │   └── tests/                # Database tests (pgTAP)
 ├── test/                     # App tests (node --test; shims/ stand in for Expo modules)
@@ -357,7 +365,7 @@ erDiagram
 - [x] Shared expenses and balances
 - [x] Reminders
 - [x] Android builds with EAS
-- [ ] A small server to hold the API keys
+- [ ] Move the flight lookup key to the server too
 - [x] Sync with Supabase and real invite links (random tokens)
 - [ ] Test sync and invite links on two phones
 - [ ] Ask people to pay, with app notifications and WhatsApp (see [docs/backend-todo.md](docs/backend-todo.md))
