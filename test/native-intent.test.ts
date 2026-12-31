@@ -17,3 +17,15 @@ test('a link that comes while the app is open does not open again at the next st
   assert.equal(redirectSystemPath({ path: INVITE, initial: false }), INVITE);
   assert.equal(redirectSystemPath({ path: 'landfall:///', initial: true }), 'landfall:///');
 });
+
+test('a link with broken % codes opens the home screen, and cannot freeze the app', () => {
+  const broken = `${INVITE}?x=${'%80'.repeat(20000)}`;
+  setLinkingURL(broken);
+  assert.equal(redirectSystemPath({ path: 'landfall:///', initial: true }), '/');
+  assert.equal(redirectSystemPath({ path: broken, initial: false }), '/');
+});
+
+test('a link with good % codes still opens', () => {
+  const link = `${INVITE}?name=${encodeURIComponent('Añana 京都 100%')}`;
+  assert.equal(redirectSystemPath({ path: link, initial: false }), link);
+});
