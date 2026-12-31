@@ -72,7 +72,7 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 
 ### Get reminded
 
-- **Friends' changes.** When someone changes a shared event, the others get one small notification, like "Ana updated Lisbon". Changes within 10 seconds are one message, and it never goes to the person who made the change. Refresh on a flight and an exchange rate that arrives later tell nobody: friends get them quietly. A new photo album always gets its own, "Ana added a photo album to Lisbon". Settings has a switch.
+- **Friends' changes.** When someone changes a shared event, the others get one small notification, like "Ana updated Lisbon". Changes within 10 seconds are one message, and it never goes to the person who made the change. A new photo album always gets its own, "Ana added a photo album to Lisbon". Settings has a switch.
 - **Payments.** "Ana paid you" when a payment is marked as paid, and "Ana asks you to pay" from Settle up (once a day per person). A tap opens Settle up.
 - **Inbox.** The bell on the Events page keeps a list of what friends did, like "Ana added 2 expenses: Taxi, Tea", for 30 days. It says more than the notification, fills up also when notifications are off, and a tap opens the expense or the place. The server saves only who, what and when, and reads the names from the events ([`*_inbox.sql`](supabase/migrations/20261224200000_inbox.sql)).
 - **What is new.** A number on the event and its tabs counts friends' changes you have not opened yet, and a dot marks each one. Opening it clears it. Kept on the phone only.
@@ -311,7 +311,7 @@ Landfall/
 │   └── tests/                # Database tests (pgTAP)
 ├── test/                     # App tests (node --test; shims/ stand in for Expo modules)
 ├── assets/                   # App icons, splash and notification sounds
-├── docs/                     # Images for this README
+├── docs/                     # Images for this README, and to-do notes
 ├── app.json, app.config.js   # Expo config (app.config.js adds the Maps key)
 ├── eas.json                  # EAS build profiles
 └── .env.example              # Copy to .env and add your keys
@@ -377,6 +377,7 @@ erDiagram
 - [x] Sync with Supabase and real invite links (random tokens)
 - [ ] Test sync and invite links on two phones
 - [ ] Ask people to pay, with app notifications and WhatsApp (see [docs/backend-todo.md](docs/backend-todo.md))
+- [ ] Get ready for production: limits, plans and services (see [docs/before-production.md](docs/before-production.md))
 
 ## License
 

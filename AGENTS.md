@@ -8,6 +8,7 @@ Landfall keeps people's names, emails, photos, places and money. Before you call
 
 - **Who can call it?** Anyone on the internet can call the server, with any id. Check the person with `auth.uid()`, never with something the app sends.
 - **Who can read it?** Row level security on every table. Only people who are on the event now, not strangers and not someone taken off it. What the app never reads itself goes in the `private` schema.
+- **Who can fill it?** The access rules do not stop a script that saves a million rows. Every table a person writes to gets the `count_saved` triggers (`*_saved_today.sql`).
 - **A missing value means nobody**, never everybody.
 - **`security definer` functions** get `set search_path = ''`, `revoke ... from public, anon`, and a grant only for who needs it.
 - **Send back only what the screen needs.** No emails, tokens or secrets in answers, errors, logs or notifications.
@@ -17,6 +18,10 @@ Landfall keeps people's names, emails, photos, places and money. Before you call
 - **Test the attack**, not only the normal use: a stranger, a signed-out phone and a person taken off the event must all fail (`supabase/tests/database`).
 
 Not sure if something can leak? Stop, and tell Axel the risk in simple words.
+
+# README
+
+For someone who wants to know the project: what it is now, how to run it, how it works. No release notes and no list of fixes. Things to do later go in `docs/`, limits and plans in `docs/before-production.md`.
 
 # Where new code goes
 
