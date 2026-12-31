@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, type TextInputInstance, View } from 'react-native';
 
 import { Skeleton, TextBone } from '@/components/atoms/skeleton';
 import { Text } from '@/components/atoms/text';
@@ -26,7 +26,7 @@ export function AmountCard({
   onChange: (text: string) => void;
 }) {
   const t = useT();
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
   return (
     <Pressable
       onPress={() => input.current?.focus()}

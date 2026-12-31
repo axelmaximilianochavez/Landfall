@@ -1,10 +1,10 @@
 import type { RefAttributes } from 'react';
-import { Platform, TextInput, type TextInputProps } from 'react-native';
+import { Platform, TextInput, type TextInputInstance, type TextInputProps } from 'react-native';
 
 import { cn } from '@/lib/utils';
 
 /** Field from the Landfall design canvas (artboard 1b, "Inputs"). With `multiline` it is a taller box. */
-export function Input({ className, ...props }: TextInputProps & RefAttributes<TextInput>) {
+export function Input({ className, ...props }: TextInputProps & RefAttributes<TextInputInstance>) {
   return (
     <TextInput
       textAlignVertical={props.multiline ? 'top' : undefined}

@@ -22,6 +22,8 @@ const googleServicesFile = [process.env.GOOGLE_SERVICES_JSON, './google-services
 const SMALL = {
   // Leaves out the Java code nobody uses. Test the APK after a new library.
   'android.enableMinifyInReleaseBuilds': 'true',
+  // Keeps what old libraries (react-native-maps) need to start. Try 'true' after updating them.
+  'android.r8.strictFullModeForKeepRules': 'false',
   // For React Native's own <Image>. Ours is expo-image.
   'expo.gif.enabled': 'false',
   'expo.webp.enabled': 'false',

@@ -7,8 +7,7 @@ import { clearInitialURL, getLinkingURL } from 'expo-linking';
  * home screen, so a slow start can lose an invite. expo-linking has the link
  * at once. It is cleared after use, so an old invite never opens again.
  *
- * Anyone can send a link. One with broken % codes can keep the router busy for
- * minutes (decode-uri-component), so it opens the home screen instead.
+ * Anyone can send a link. One with broken % codes opens the home screen.
  */
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string {
   const link = initial ? getLinkingURL() : null;

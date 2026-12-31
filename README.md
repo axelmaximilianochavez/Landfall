@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Expo-SDK%2057-000020?logo=expo&logoColor=white" alt="Expo SDK 57">
-  <img src="https://img.shields.io/badge/React%20Native-0.86-61DAFB?logo=react&logoColor=black" alt="React Native 0.86">
+  <img src="https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo&logoColor=white" alt="Expo SDK 58">
+  <img src="https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react&logoColor=black" alt="React Native 0.88">
   <img src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white" alt="TypeScript 6">
   <img src="https://img.shields.io/badge/platform-iOS%20%7C%20Android-lightgrey" alt="Platforms: iOS and Android">
   <img src="https://img.shields.io/badge/status-in%20development-FF6A3D" alt="Status: in development">
@@ -97,8 +97,8 @@ It is **local first**. Every event is saved in SQLite on the phone, so the app w
 
 | Area | Tools |
 |---|---|
-| App | [Expo](https://expo.dev) SDK 57, React Native 0.86, React 19.2 with the React Compiler, TypeScript 6 |
-| Navigation | [Expo Router](https://docs.expo.dev/router/introduction/) (file-based, typed routes), React Navigation bottom tabs |
+| App | [Expo](https://expo.dev) SDK 58, React Native 0.88, React 19.3 with the React Compiler, TypeScript 6 |
+| Navigation | [Expo Router](https://docs.expo.dev/router/introduction/) (file-based, typed routes) |
 | Styling | [NativeWind](https://www.nativewind.dev) 4 (Tailwind CSS for React Native), shadcn-style UI components with `class-variance-authority` and `tailwind-merge` |
 | Data | `expo-sqlite`, [Drizzle ORM](https://orm.drizzle.team) with `drizzle-kit` migrations, Drizzle Studio plugin |
 | Online data | [TanStack Query](https://tanstack.com/query) 5, for everything a screen asks the internet ([`src/api/`](src/api)), with React Suspense and skeletons while it loads |

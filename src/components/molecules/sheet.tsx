@@ -46,7 +46,9 @@ export function Sheet({
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={() => !card.locked && back()}
+      onRequestClose={() => {
+        if (!card.locked) back();
+      }}
       onShow={onShow}
       statusBarTranslucent
     >

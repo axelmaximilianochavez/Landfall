@@ -1,3 +1,18 @@
 allowBuilds:
   unrs-resolver: false
   esbuild: true
+
+# Wait 7 days before using a new version, so a hacked one is found first.
+minimumReleaseAge: 10080
+# Security fixes that are newer. Their code was read first (2026-12-31).
+minimumReleaseAgeExclude:
+  - node-forge@1.5.0
+  - minimatch@11.0.25
+  - '@isaacs/nonrecursive-glob-match@1.1.13'
+
+# Fixed versions that these packages do not ask for yet.
+# Remove a line when "pnpm audit" is still clean without it.
+overrides:
+  react-native-svg>css-select: ^7.0.0
+  '@expo/fingerprint>minimatch': ^11.0.25
+  '@esbuild-kit/core-utils>esbuild': ^0.25.12
